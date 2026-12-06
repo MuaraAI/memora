@@ -1,0 +1,36 @@
+name: Feature Request
+description: Propose a new feature, provider adapter, or improvement for Memora
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Share your idea or feature request with the **MuaraAI** team! Please check `docs/roadmap.md` first to see what is already planned for v0.2 and v0.3.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem Statement
+      description: What problem does this feature solve or what Mem0 capability is missing?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe the API, CLI flag, MCP tool, or behavior you would like.
+    validations:
+      required: true
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Target Surface
+      options:
+        - Core Memory Engine
+        - REST API
+        - MCP Server
+        - CLI
+        - Storage / Vector Adapter
+        - Documentation / Benchmarks
+    validations:
+      required: true

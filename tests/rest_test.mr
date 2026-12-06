@@ -1,0 +1,84 @@
+import "../src/types.mr"
+import "../src/config.mr"
+import "../src/traits.mr"
+import "../src/memory.mr"
+import "../src/server/rest.mr"
+schema RestMockLlm {
+    tag: str
+}
+
+impl LlmClient for RestMockLlm {
+    fn complete_json(self, system_prompt: str, user_prompt: str) -> Result[str, str] {
+        if str.contains(system_prompt, "Organizer") {
+            return Ok("{\"facts\": [\"Prefers dark mode\"]}")
+        }
+        return Ok("{\"memory\": [{\"id\": \"0\", \"text\": \"Prefers dark mode\", \"event\": \"ADD\"}]}")
+    }
+}
+
+schema RestMockEmbedder {
+    dim: i64
+}
+
+impl Embedder for RestMockEmbedder {
+    fn embed(self, text: str) -> Result[list[f32], str] {
+        return Ok([1.0, 0.2, 0.0])
+    }
+}
+
+test "rest health auth and crud lifecycle" {
+    let db_path = "/tmp/memora_rest_test_" + crypto.random_hex(4) + ".db"
+    var cfg = MemoraConfig::from_env()
+    cfg.store.db_path = db_path
+    let mem = create_memora[RestMockLlm, RestMockEmbedder](cfg, RestMockLlm { tag: "t" }, RestMockEmbedder { dim: 3 })
+
+    let h = handle_http_parts[RestMockLlm, RestMockEmbedder]("GET", "/health", "", "", "", mem, "secret-key")
+    assert_eq(h.status, 200)
+
+    let unauth = handle_http_parts[RestMockLlm, RestMockEmbedder]("GET", "/memories", "user_id=u1", "", "", mem, "secret-key")
+    assert_eq(unauth.status, 401)
+
+    let add_resp = handle_http_parts[RestMockLlm, RestMockEmbedder](
+        "POST", "/memories", "", "{\"messages\":[{\"role\":\"user\",\"content\":\"I prefer dark mode\"}],\"user_id\":\"u1\"}", "Bearer secret-key",
+        mem,
+        "secret-key"
+    )
+    assert_eq(add_resp.status, 200)
+    let added = json.parse(add_resp.body, AddResponse)
+    assert_eq(len(added.results), 1)
+    let mid = added.results[0].id
+
+    let get_resp = handle_http_parts[RestMockLlm, RestMockEmbedder]("GET", "/memories/" + mid, "", "", "Bearer secret-key", mem, "secret-key")
+    assert_eq(get_resp.status, 200)
+
+    let search_resp = handle_http_parts[RestMockLlm, RestMockEmbedder](
+        "POST", "/search", "", "{\"query\":\"dark mode\",\"user_id\":\"u1\"}", "Bearer secret-key",
+        mem,
+        "secret-key"
+    )
+    assert_eq(search_resp.status, 200)
+    let sr = json.parse(search_resp.body, SearchResponse)
+    assert_eq(len(sr.results), 1)
+
+    let upd_resp = handle_http_parts[RestMockLlm, RestMockEmbedder](
+        "PUT", "/memories/" + mid, "", "{\"data\":\"Prefers OLED dark mode\"}", "Bearer secret-key",
+        mem,
+        "secret-key"
+    )
+    assert_eq(upd_resp.status, 200)
+
+    let hist_resp = handle_http_parts[RestMockLlm, RestMockEmbedder]("GET", "/memories/" + mid + "/history", "", "", "Bearer secret-key", mem, "secret-key")
+    assert_eq(hist_resp.status, 200)
+    let hr = json.parse(hist_resp.body, ListHistoryResp)
+    assert_eq(len(hr.results), 2)
+
+    let del_resp = handle_http_parts[RestMockLlm, RestMockEmbedder]("DELETE", "/memories/" + mid, "", "", "Bearer secret-key", mem, "secret-key")
+    assert_eq(del_resp.status, 200)
+
+    let missing_resp = handle_http_parts[RestMockLlm, RestMockEmbedder]("GET", "/memories/" + mid, "", "", "Bearer secret-key", mem, "secret-key")
+    assert_eq(missing_resp.status, 404)
+
+    if fs.exists(db_path) {
+        fs.remove(db_path)
+    }
+}

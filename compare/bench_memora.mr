@@ -1,0 +1,99 @@
+import "../src/types.mr"
+import "../src/store/sqlite_vector.mr"
+import "../src/store/sqlite_history.mr"
+schema BenchSummary {
+    count: i64
+    insert_ms: i64
+    search_ms: i64
+    update_ms: i64
+    delete_ms: i64
+    hits: i64
+}
+
+fn make_vec(i: i64) -> list[f32] {
+    var v: list[f32] = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8]
+    if i % 3 == 0 {
+        v[0] = 1.0
+    } else if i % 3 == 1 {
+        v[1] = 1.0
+    } else {
+        v[2] = 1.0
+    }
+    return v
+}
+
+fn id_str(n: i64) -> str {
+    if n == 0 {
+        return "0"
+    }
+    let digits = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+    var v = n
+    var out = ""
+    while v > 0 {
+        out = digits[v % 10] + out
+        v = v / 10
+    }
+    return out
+}
+
+fn main() {
+    let db_path = "/tmp/memora_bench_" + crypto.random_hex(4) + ".db"
+    let vs = SqliteVectorStore { db_path: db_path }
+    let hs = SqliteHistoryStore { db_path: db_path }
+    vs.init()
+    hs.init()
+
+    let n: i64 = 500
+    let scope = MemoryScope { user_id: Some("bench_user"), agent_id: None, run_id: None }
+    var meta: map[str, str] = {}
+    meta["suite"] = "bench"
+
+    let t0 = time.now_ms()
+    for i in 0..n {
+        let mid = "m_" + id_str(i)
+        let txt = "Memory item number " + id_str(i)
+        let item = MemoryItem {
+            id: mid,
+            memory: txt,
+            hash: crypto.sha256(txt),
+            user_id: Some("bench_user"),
+            agent_id: None,
+            run_id: None,
+            metadata: meta,
+            created_at: "2026-12-07T00:00:00Z",
+            updated_at: "2026-12-07T00:00:00Z",
+            expiration_date: None,
+            score: None
+        }
+        vs.insert(item, make_vec(i))
+        hs.add_history(mid, None, Some(txt), "ADD", "2026-12-07T00:00:00Z", "2026-12-07T00:00:00Z", 0, Some("bench_user"), Some("user"))
+    }
+    let t1 = time.now_ms()
+
+    var empty_filter: map[str, str] = {}
+    let hits = vs.search([1.0, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8], scope, empty_filter, 10, 0.5, "2026-12-07T00:00:00Z")
+    let t2 = time.now_ms()
+
+    for i in 0..50 {
+        let mid = "m_" + id_str(i)
+        vs.update(mid, "Updated " + id_str(i), "h", make_vec(i + 1), "2026-12-07T00:01:00Z")
+    }
+    let t3 = time.now_ms()
+
+    vs.delete_by_scope(scope)
+    let t4 = time.now_ms()
+
+    if fs.exists(db_path) {
+        fs.remove(db_path)
+    }
+
+    let summary = BenchSummary {
+        count: n,
+        insert_ms: t1 - t0,
+        search_ms: t2 - t1,
+        update_ms: t3 - t2,
+        delete_ms: t4 - t3,
+        hits: len(hits)
+    }
+    print(json.stringify(summary))
+}

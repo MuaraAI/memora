@@ -1,0 +1,13 @@
+/memora
+*.db
+*.db-wal
+*.db-shm
+.env
+*.o
+*.a
+*.so
+*.tmp
+docs/superpowers/
+.agent/
+scratch/
+compare/results/

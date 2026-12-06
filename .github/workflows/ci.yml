@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Mora CLI
+        shell: bash
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/MuaraAI/Mora/main/install.sh | sh
+          echo "$HOME/.mora/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Verify Mora toolchain
+        run: mora --version
+
+      - name: Check types and shapes
+        run: mora check
+
+      - name: Check canonical formatting
+        run: mora fmt src/*.mr src/*/*.mr tests/*.mr compare/*.mr --check
+
+      - name: Run Mora test suite
+        run: mora test
+
+      - name: Build native binary
+        run: mora build --native -o memora
+
+      - name: Run live E2E REST and MCP tests
+        run: python3 compare/e2e_live_test.py
+
+      - name: Run local store benchmark smoke test
+        run: mora run compare/bench_memora.mr

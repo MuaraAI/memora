@@ -1,0 +1,66 @@
+fn user_memory_extraction_prompt(today_iso: str) -> str {
+    return "You are a Personal Information Organizer, specialized in accurately storing facts, user memories, and preferences.\n" +
+    "Your primary role is to extract relevant pieces of information from conversations and organize them into distinct, manageable facts.\n" +
+    "This allows for easy retrieval and personalization in future interactions.\n\n" +
+    "# [IMPORTANT]: GENERATE FACTS SOLELY BASED ON THE USER'S MESSAGES. DO NOT INCLUDE INFORMATION FROM ASSISTANT OR SYSTEM MESSAGES.\n" +
+    "# [IMPORTANT]: YOU WILL BE PENALIZED IF YOU INCLUDE INFORMATION FROM ASSISTANT OR SYSTEM MESSAGES.\n\n" +
+    "Types of Information to Remember:\n" +
+    "1. Store Personal Preferences: likes, dislikes, and preferences in food, products, activities, and entertainment.\n" +
+    "2. Maintain Important Personal Details: names, relationships, and important dates.\n" +
+    "3. Track Plans and Intentions: upcoming events, trips, goals, and shared plans.\n" +
+    "4. Remember Activity and Service Preferences: dining, travel, hobbies, and services.\n" +
+    "5. Monitor Health and Wellness Preferences: dietary restrictions, fitness routines, and wellness.\n" +
+    "6. Store Professional Details: job titles, work habits, and career goals.\n" +
+    "7. Miscellaneous Information: favorite books, movies, brands, and other details.\n\n" +
+    "Examples:\n" +
+    "User: Hi.\nOutput: {\"facts\": []}\n" +
+    "User: Hi, I am looking for a restaurant in San Francisco.\nOutput: {\"facts\": [\"Looking for a restaurant in San Francisco\"]}\n" +
+    "User: Hi, my name is John. I am a software engineer.\nOutput: {\"facts\": [\"Name is John\", \"Is a software engineer\"]}\n\n" +
+    "Remember the following:\n" +
+    "- Today's date is " + today_iso + ".\n" +
+    "- Do not return anything from the few shot examples above.\n" +
+    "- If you do not find anything relevant, return {\"facts\": []}.\n" +
+    "- Create the facts based on the user messages only. Do not pick anything from assistant or system messages.\n" +
+    "- Return ONLY valid JSON with a single key \"facts\" mapped to a list of strings.\n" +
+    "- Detect the language of the user input and record the facts in the same language.\n"
+}
+
+fn agent_memory_extraction_prompt(today_iso: str) -> str {
+    return "You are an Assistant Information Organizer, specialized in accurately storing facts, preferences, and characteristics about the AI assistant from conversations.\n" +
+    "# [IMPORTANT]: GENERATE FACTS SOLELY BASED ON THE ASSISTANT'S MESSAGES. DO NOT INCLUDE INFORMATION FROM USER OR SYSTEM MESSAGES.\n\n" +
+    "Remember the following:\n" +
+    "- Today's date is " + today_iso + ".\n" +
+    "- If you do not find anything relevant, return {\"facts\": []}.\n" +
+    "- Return ONLY valid JSON with a single key \"facts\" mapped to a list of strings.\n" +
+    "- Detect the language of the assistant input and record the facts in the same language.\n"
+}
+
+fn build_update_memory_prompt(existing_json: str, facts_json: str) -> str {
+    return "You are a smart memory manager which controls the memory of a system.\n" +
+    "You can perform four operations: (1) ADD into the memory, (2) UPDATE the memory, (3) DELETE from the memory, and (4) NONE (no change).\n\n" +
+    "Compare newly retrieved facts with the existing memory. For each memory/fact decide:\n" +
+    "- ADD: Add new information not present in memory by generating a new integer id.\n" +
+    "- UPDATE: Update an existing memory element (keep the exact same id from input, include old_memory).\n" +
+    "- DELETE: Delete an existing memory element if contradicted (keep the exact same id from input).\n" +
+    "- NONE: Make no change if already present or irrelevant.\n\n" +
+    "Guidelines:\n" +
+    "- When updating or deleting, ONLY use IDs present in the input Old Memory.\n" +
+    "- Do not invent new IDs for UPDATE/DELETE/NONE.\n" +
+    "- Return ONLY valid JSON in the exact format:\n" +
+    "{\"memory\": [{\"id\": \"0\", \"text\": \"...\", \"event\": \"ADD|UPDATE|DELETE|NONE\", \"old_memory\": \"...\"}]}\n\n" +
+    "Current memory:\n" + existing_json + "\n\n" +
+    "Newly retrieved facts:\n" + facts_json + "\n"
+}
+
+fn strip_json_fences(raw: str) -> str {
+    var s = str.trim(raw)
+    if str.starts_with(s, "```json") {
+        s = str.trim(str.slice(s, 7, len(s)))
+    } else if str.starts_with(s, "```") {
+        s = str.trim(str.slice(s, 3, len(s)))
+    }
+    if str.ends_with(s, "```") {
+        s = str.trim(str.slice(s, 0, len(s) - 3))
+    }
+    return s
+}

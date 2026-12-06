@@ -1,0 +1,153 @@
+import "../src/types.mr"
+import "../src/config.mr"
+import "../src/traits.mr"
+import "../src/memory.mr"
+schema MockLlm {
+    mode: str
+}
+
+impl LlmClient for MockLlm {
+    fn complete_json(self, system_prompt: str, user_prompt: str) -> Result[str, str] {
+        if str.contains(system_prompt, "fact") || str.contains(system_prompt, "Organizer") {
+            if self.mode == "update_flow" {
+                return Ok("{\"facts\": [\"Loves nasi goreng pedas\", \"Lives in Bandung\"]}")
+            }
+            if self.mode == "delete_flow" {
+                return Ok("{\"facts\": [\"Moved away from Jakarta\"]}")
+            }
+            return Ok("{\"facts\": [\"Likes nasi goreng\", \"Works as a systems engineer\"]}")
+        }
+        // Update prompt
+        if self.mode == "update_flow" {
+            return Ok("{\"memory\": [{\"id\": \"0\", \"text\": \"Loves nasi goreng pedas\", \"event\": \"UPDATE\", \"old_memory\": \"Likes nasi goreng\"}, {\"id\": \"1\", \"text\": \"Lives in Bandung\", \"event\": \"ADD\"}]}")
+        }
+        if self.mode == "delete_flow" {
+            return Ok("{\"memory\": [{\"id\": \"0\", \"text\": \"Likes nasi goreng\", \"event\": \"DELETE\"}]}")
+        }
+        return Ok("{\"memory\": [{\"id\": \"0\", \"text\": \"Likes nasi goreng\", \"event\": \"ADD\"}, {\"id\": \"1\", \"text\": \"Works as a systems engineer\", \"event\": \"ADD\"}]}")
+    }
+}
+
+schema MockEmbedder {
+    dim: i64
+}
+
+impl Embedder for MockEmbedder {
+    fn embed(self, text: str) -> Result[list[f32], str] {
+        let lower = str.lower(text)
+        var v0: f32 = 0.1
+        var v1: f32 = 0.1
+        var v2: f32 = 0.1
+        var v3: f32 = 0.1
+        if str.contains(lower, "nasi") || str.contains(lower, "goreng") || str.contains(lower, "food") {
+            v0 = 1.0
+        }
+        if str.contains(lower, "engineer") || str.contains(lower, "mora") || str.contains(lower, "work") {
+            v1 = 1.0
+        }
+        if str.contains(lower, "bandung") || str.contains(lower, "jakarta") || str.contains(lower, "live") {
+            v2 = 1.0
+        }
+        return Ok([v0, v1, v2, v3])
+    }
+}
+
+fn new_test_memora(mode: str, db_path: str) -> Memora[MockLlm, MockEmbedder] {
+    var cfg = MemoraConfig::from_env()
+    cfg.store.db_path = db_path
+    return create_memora[MockLlm, MockEmbedder](cfg, MockLlm { mode: mode }, MockEmbedder { dim: 4 })
+}
+
+test "memora add with infer=false stores raw messages and history" {
+    let db_path = "/tmp/memora_engine_raw_" + crypto.random_hex(4) + ".db"
+    let mem = new_test_memora("add_flow", db_path)
+    let scope = MemoryScope { user_id: Some("alice"), agent_id: None, run_id: None }
+    var msgs: list[Message] = [
+        Message { role: "user", content: "I like nasi goreng" }
+    ]
+    var meta: map[str, str] = {}
+    meta["source"] = "chat"
+
+    let res = mem.add(msgs, scope, meta, false, None)
+    assert(res.is_ok())
+    let add_out = res.unwrap_or(AddResponse { results: [] })
+    assert_eq(len(add_out.results), 1)
+    assert_eq(add_out.results[0].event, "ADD")
+    assert_eq(add_out.results[0].memory, "I like nasi goreng")
+
+    let all_items = mem.get_all(scope, 10)
+    assert_eq(len(all_items), 1)
+    let hist = mem.history(add_out.results[0].id)
+    assert_eq(len(hist), 1)
+    assert_eq(hist[0].event, "ADD")
+
+    if fs.exists(db_path) {
+        fs.remove(db_path)
+    }
+}
+
+test "memora rejects empty scope" {
+    let db_path = "/tmp/memora_engine_scope_" + crypto.random_hex(4) + ".db"
+    let mem = new_test_memora("add_flow", db_path)
+    let empty_scope = MemoryScope { user_id: None, agent_id: None, run_id: None }
+    var msgs: list[Message] = [Message { role: "user", content: "hello" }]
+    var meta: map[str, str] = {}
+    let res = mem.add(msgs, empty_scope, meta, false, None)
+    assert(res.is_err())
+    if fs.exists(db_path) {
+        fs.remove(db_path)
+    }
+}
+
+test "memora add infer=true extracts facts updates deletes and searches" {
+    let db_path = "/tmp/memora_engine_infer_" + crypto.random_hex(4) + ".db"
+    let mem = new_test_memora("add_flow", db_path)
+    let scope = MemoryScope { user_id: Some("budi"), agent_id: None, run_id: None }
+    var msgs: list[Message] = [
+        Message { role: "user", content: "I like nasi goreng and I work as a systems engineer" }
+    ]
+    var meta: map[str, str] = {}
+
+    let res1 = mem.add(msgs, scope, meta, true, None)
+    assert(res1.is_ok())
+    let out1 = res1.unwrap_or(AddResponse { results: [] })
+    assert_eq(len(out1.results), 2)
+
+    // Search for food
+    var f_filter: map[str, str] = {}
+    let sres = mem.search("food nasi goreng", scope, f_filter, 5, 0.5)
+    assert(sres.is_ok())
+    let hits = sres.unwrap_or(SearchResponse { results: [] })
+    assert(len(hits.results) >= 1)
+    assert_eq(hits.results[0].memory, "Likes nasi goreng")
+
+    // Update flow using a second Memora instance pointing to the same DB
+    let mem_upd = new_test_memora("update_flow", db_path)
+    var msgs2: list[Message] = [
+        Message { role: "user", content: "Actually I love nasi goreng pedas and I live in Bandung" }
+    ]
+    let res2 = mem_upd.add(msgs2, scope, meta, true, None)
+    assert(res2.is_ok())
+    let out2 = res2.unwrap_or(AddResponse { results: [] })
+    assert_eq(len(out2.results), 2)
+
+    let all_after_upd = mem_upd.get_all(scope, 10)
+    assert_eq(len(all_after_upd), 3)
+
+    // Delete flow
+    let mem_del = new_test_memora("delete_flow", db_path)
+    var msgs3: list[Message] = [
+        Message { role: "user", content: "Forget nasi goreng" }
+    ]
+    let res3 = mem_del.add(msgs3, scope, meta, true, None)
+    assert(res3.is_ok())
+    let all_after_del = mem_del.get_all(scope, 10)
+    assert_eq(len(all_after_del), 2)
+
+    mem_del.delete_all(scope)
+    assert_eq(len(mem_del.get_all(scope, 10)), 0)
+
+    if fs.exists(db_path) {
+        fs.remove(db_path)
+    }
+}

@@ -1,0 +1,82 @@
+import "../types.mr"
+schema SqlHistoryRow {
+    id: str
+    memory_id: str
+    old_memory: str
+    new_memory: str
+    event: str
+    created_at: str
+    updated_at: str
+    is_deleted: i64
+    actor_id: str
+    role: str
+}
+
+schema SqliteHistoryStore {
+    db_path: str
+}
+
+fn hist_opt_or_empty(v: Option[str]) -> str {
+    return v.unwrap_or("")
+}
+
+fn hist_empty_to_opt(v: str) -> Option[str] {
+    if len(v) == 0 {
+        return None
+    }
+    return Some(v)
+}
+
+impl SqliteHistoryStore {
+    fn init(self) {
+        db.exec(self.db_path, "CREATE TABLE IF NOT EXISTS history (id TEXT PRIMARY KEY, memory_id TEXT NOT NULL, old_memory TEXT NOT NULL, new_memory TEXT NOT NULL, event TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, is_deleted INTEGER NOT NULL, actor_id TEXT NOT NULL, role TEXT NOT NULL)")
+        db.exec(self.db_path, "CREATE INDEX IF NOT EXISTS idx_history_memory_id ON history(memory_id)")
+    }
+
+    fn add_history(self, memory_id: str, old_memory: Option[str], new_memory: Option[str], event: str, created_at: str, updated_at: str, is_deleted: i64, actor_id: Option[str], role: Option[str]) {
+        let hid = crypto.uuid4()
+        var del_str = "0"
+        if is_deleted != 0 {
+            del_str = "1"
+        }
+        var params: list[str] = [
+            hid,
+            memory_id,
+            hist_opt_or_empty(old_memory),
+            hist_opt_or_empty(new_memory),
+            event,
+            created_at,
+            updated_at,
+            del_str,
+            hist_opt_or_empty(actor_id),
+            hist_opt_or_empty(role)
+        ]
+        db.exec_params(self.db_path, "INSERT INTO history (id, memory_id, old_memory, new_memory, event, created_at, updated_at, is_deleted, actor_id, role) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, CAST(?8 AS INTEGER), ?9, ?10)", params)
+    }
+
+    fn get_history(self, memory_id: str) -> list[HistoryItem] {
+        var params: list[str] = [memory_id]
+        let rows: list[SqlHistoryRow] = db.query_params(self.db_path, "SELECT id, memory_id, old_memory, new_memory, event, created_at, updated_at, is_deleted, actor_id, role FROM history WHERE memory_id = ?1 ORDER BY created_at ASC, updated_at ASC", params, SqlHistoryRow)
+        var out: list[HistoryItem] = []
+        for r in rows {
+            out.push(HistoryItem {
+                    id: r.id,
+                    memory_id: r.memory_id,
+                    old_memory: hist_empty_to_opt(r.old_memory),
+                    new_memory: hist_empty_to_opt(r.new_memory),
+                    event: r.event,
+                    created_at: r.created_at,
+                    updated_at: r.updated_at,
+                    is_deleted: r.is_deleted,
+                    actor_id: hist_empty_to_opt(r.actor_id),
+                    role: hist_empty_to_opt(r.role)
+                }
+            )
+        }
+        return out
+    }
+
+    fn reset(self) {
+        db.exec(self.db_path, "DELETE FROM history")
+    }
+}

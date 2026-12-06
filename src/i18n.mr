@@ -1,0 +1,135 @@
+fn normalize_lang(raw: str) -> str {
+    let s = str.lower(str.trim(raw))
+    if s == "id" || s == "id-id" || s == "id_id" || s == "bahasa" || s == "indonesian" {
+        return "id"
+    }
+    return "en"
+}
+
+fn is_supported_lang(raw: str) -> bool {
+    let s = str.lower(str.trim(raw))
+    return s == "en" || s == "id" || s == "id-id" || s == "id_id" || s == "bahasa" || s == "indonesian"
+}
+
+fn t(lang: str, key: str) -> str {
+    let l = normalize_lang(lang)
+    if l == "id" {
+        if key == "unauthorized" {
+            return "Tidak diizinkan"
+        }
+        if key == "invalid_json" {
+            return "Body JSON tidak valid"
+        }
+        if key == "scope_required" {
+            return "Minimal salah satu dari user_id, agent_id, atau run_id wajib diisi"
+        }
+        if key == "all_memories_deleted" {
+            return "Semua memori berhasil dihapus"
+        }
+        if key == "all_memories_reset" {
+            return "Semua memori berhasil direset"
+        }
+        if key == "config_updated" {
+            return "Konfigurasi berhasil diperbarui"
+        }
+        if key == "memory_not_found" {
+            return "Memori tidak ditemukan"
+        }
+        if key == "data_required" {
+            return "Field 'data' atau 'text' wajib diisi"
+        }
+        if key == "memory_deleted" {
+            return "Memori berhasil dihapus"
+        }
+        if key == "not_found" {
+            return "Endpoint tidak ditemukan"
+        }
+        if key == "lang_updated" {
+            return "Bahasa diubah ke: id"
+        }
+        if key == "lang_invalid" {
+            return "Bahasa tidak didukung. Gunakan 'en' atau 'id'."
+        }
+        if key == "unknown_cmd" {
+            return "Perintah tidak dikenal: "
+        }
+        return key
+    }
+
+    if key == "unauthorized" {
+        return "Unauthorized"
+    }
+    if key == "invalid_json" {
+        return "Invalid JSON body"
+    }
+    if key == "scope_required" {
+        return "At least one of user_id, agent_id, or run_id is required"
+    }
+    if key == "all_memories_deleted" {
+        return "All memories deleted"
+    }
+    if key == "all_memories_reset" {
+        return "All memories reset"
+    }
+    if key == "config_updated" {
+        return "Configuration updated"
+    }
+    if key == "memory_not_found" {
+        return "Memory not found"
+    }
+    if key == "data_required" {
+        return "Field 'data' or 'text' is required"
+    }
+    if key == "memory_deleted" {
+        return "Memory deleted successfully"
+    }
+    if key == "not_found" {
+        return "Not found"
+    }
+    if key == "lang_updated" {
+        return "Language set to: en"
+    }
+    if key == "lang_invalid" {
+        return "Unsupported language. Use 'en' or 'id'."
+    }
+    if key == "unknown_cmd" {
+        return "Unknown command: "
+    }
+    return key
+}
+
+fn usage_text(lang: str) -> str {
+    let l = normalize_lang(lang)
+    if l == "id" {
+        return "Memora v0.1.0 - Lapisan memori AI kompatibel Mem0 dalam 100% Mora\n\n" +
+        "Penggunaan:\n" +
+        "  memora serve [--addr 127.0.0.1:8000]     Jalankan server REST API kompatibel Mem0\n" +
+        "  memora mcp [--http 127.0.0.1:8001]       Jalankan server MCP (stdio default, atau --http)\n" +
+        "  memora add <teks> --user <id> [--no-infer]\n" +
+        "  memora search <kueri> --user <id> [--limit 10]\n" +
+        "  memora list --user <id> [--limit 100]\n" +
+        "  memora get <memory_id>\n" +
+        "  memora update <memory_id> <teks_baru>\n" +
+        "  memora delete <memory_id>\n" +
+        "  memora history <memory_id>\n" +
+        "  memora reset\n" +
+        "  memora lang [en|id]                      Lihat atau ubah bahasa (persisten)\n" +
+        "  memora version\n" +
+        "  memora help [--lang en|id]"
+    }
+    return "Memora v0.1.0 - Mem0-compatible AI memory layer in 100% Mora\n\n" +
+    "Usage:\n" +
+    "  memora serve [--addr 127.0.0.1:8000]     Start Mem0-compatible REST API server\n" +
+    "  memora mcp [--http 127.0.0.1:8001]       Start MCP server (stdio by default, or --http)\n" +
+    "  memora add <text> --user <id> [--no-infer]\n" +
+    "  memora search <query> --user <id> [--limit 10]\n" +
+    "  memora list --user <id> [--limit 100]\n" +
+    "  memora get <memory_id>\n" +
+    "  memora update <memory_id> <new_text>\n" +
+    "  memora delete <memory_id>\n" +
+    "  memora history <memory_id>\n" +
+    "  memora reset\n" +
+    "  memora lang [en|id]                      Get or set active language (persisted)\n" +
+    "  memora version\n" +
+    "  memora help [--lang en|id]"
+}

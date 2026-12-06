@@ -1,0 +1,58 @@
+import "../config.mr"
+import "../traits.mr"
+schema EmbedReqPayload {
+    model: str
+    input: str
+}
+
+schema EmbedDataItem {
+    embedding: list[f32]
+}
+
+schema EmbedRespPayload {
+    data: list[EmbedDataItem]
+}
+
+schema OpenAiCompatEmbedder {
+    config: EmbedderConfig
+}
+
+fn embed_trim_slash(url: str) -> str {
+    var s = str.trim(url)
+    while len(s) > 0 && str.ends_with(s, "/") {
+        s = str.slice(s, 0, len(s) - 1)
+    }
+    return s
+}
+
+impl Embedder for OpenAiCompatEmbedder {
+    fn embed(self, text: str) -> Result[list[f32], str] {
+        let base = embed_trim_slash(self.config.base_url)
+        let url = base + "/embeddings"
+
+        let payload = EmbedReqPayload {
+            model: self.config.model,
+            input: text
+        }
+        let body = json.stringify(payload)
+
+        var hdrs: map[str, str] = {}
+        hdrs["Content-Type"] = "application/json"
+        if len(self.config.api_key) > 0 {
+            hdrs["Authorization"] = "Bearer " + self.config.api_key
+        }
+
+        var opts: map[str, str] = {}
+        opts["timeout_ms"] = "30000"
+
+        let resp = http.request_ex("POST", url, hdrs, body, opts)
+        if resp.status < 200 || resp.status >= 300 {
+            return Err("Embedder HTTP error: " + resp.body)
+        }
+        let parsed = json.parse(resp.body, EmbedRespPayload)
+        if len(parsed.data) == 0 {
+            return Err("Embedder response contained no data")
+        }
+        return Ok(parsed.data[0].embedding)
+    }
+}

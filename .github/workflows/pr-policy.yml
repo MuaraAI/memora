@@ -1,0 +1,52 @@
+name: PR Policy (MuaraAI Members Only)
+
+on:
+  pull_request_target:
+    types: [opened, reopened]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  enforce-org-member-pr:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check PR author association
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const assoc = context.payload.pull_request.author_association;
+            const allowed = new Set(["OWNER", "MEMBER"]);
+            if (!allowed.has(assoc)) {
+              const body = [
+                "Thanks for your interest in **Memora**!",
+                "",
+                "Direct code contributions and Pull Requests to `MuaraAI/memora` are restricted to **MuaraAI GitHub Organization members**.",
+                "",
+                "- You are very welcome to **open a GitHub Issue** for bug reports, feature requests, or benchmark feedback.",
+                "- You can also **fork** this repository under the **Apache License 2.0**.",
+                "",
+                "---",
+                "",
+                "Terima kasih atas minat Anda pada **Memora**!",
+                "",
+                "Kontribusi kode langsung dan Pull Request ke `MuaraAI/memora` hanya dibuka untuk **anggota organisasi GitHub MuaraAI**.",
+                "",
+                "- Anda dipersilakan untuk **membuka GitHub Issue** terkait laporan bug, permintaan fitur, atau masukan benchmark.",
+                "- Anda juga bebas melakukan **fork** repositori ini di bawah lisensi **Apache License 2.0**."
+              ].join("\n");
+
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body
+              });
+
+              await github.rest.pulls.update({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                pull_number: context.issue.number,
+                state: "closed"
+              });
+            }

@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Memora: Mem0-Compatible Memory Layer in 100% Mora</title>
+  <meta name="description" content="Memora is a Mem0-compatible AI memory layer written 100% in Mora (.mr) by MuaraAI. Compiles to a single 258 KB native binary with REST API, MCP server, and CLI.">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content" data-i18n="skip_to_content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="Memora home">
+        <img src="assets/logo.svg" alt="" width="32" height="32" fetchpriority="high">
+        <span class="brand-name">Memora</span>
+      </a>
+
+      <nav class="desktop-nav" aria-label="Primary navigation">
+        <a href="#benchmarks" data-i18n="nav_benchmarks">Benchmarks</a>
+        <a href="#pipeline" data-i18n="nav_pipeline">Pipeline</a>
+        <a href="#interfaces" data-i18n="nav_interfaces">Interfaces</a>
+        <a href="#roadmap" data-i18n="nav_roadmap">Roadmap</a>
+        <a href="https://github.com/MuaraAI/memora" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+
+      <div class="header-controls">
+        <button type="button" id="lang-toggle" class="ctrl-btn" aria-label="Switch language">EN / ID</button>
+        <button type="button" id="theme-toggle" class="ctrl-btn" aria-pressed="true" data-i18n="theme_to_light">Light</button>
+        <button type="button" id="menu-toggle" class="ctrl-btn mobile-only" aria-expanded="false" aria-controls="mobile-nav" data-i18n="menu_label">Menu</button>
+      </div>
+    </div>
+
+    <nav id="mobile-nav" class="mobile-nav" aria-label="Mobile navigation" hidden>
+      <a href="#benchmarks" data-i18n="nav_benchmarks">Benchmarks</a>
+      <a href="#pipeline" data-i18n="nav_pipeline">Pipeline</a>
+      <a href="#interfaces" data-i18n="nav_interfaces">Interfaces</a>
+      <a href="#roadmap" data-i18n="nav_roadmap">Roadmap</a>
+      <a href="https://github.com/MuaraAI/memora" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="main-content">
+    <section id="top" class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <h1 data-i18n="hero_title">Memory layer for AI agents in one 258 KB binary</h1>
+          <p class="hero-sub" data-i18n="hero_sub">Memora is a clean-room Mem0-compatible memory engine written 100% in Mora (.mr). Run it as a native REST server, an MCP stdio/HTTP server, a CLI, or a Mora library without Python or Docker.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#interfaces" data-i18n="cta_interfaces">Run Memora Locally</a>
+            <a class="btn btn-secondary" href="#benchmarks" data-i18n="cta_benchmarks">Inspect Benchmarks</a>
+          </div>
+        </div>
+
+        <aside class="spec-panel" aria-label="Runtime specifications">
+          <div class="spec-panel-head">
+            <span class="spec-title" data-i18n="spec_title">v0.1.0 Build &amp; Runtime Specs</span>
+            <span class="spec-tag">Apache-2.0</span>
+          </div>
+          <dl class="spec-list">
+            <div class="spec-row">
+              <dt data-i18n="spec_lang_k">Language</dt>
+              <dd class="mono">Mora v0.5.0 (.mr)</dd>
+            </div>
+            <div class="spec-row">
+              <dt data-i18n="spec_bin_k">Native Binary</dt>
+              <dd class="mono">264,160 B (~258 KB ELF64)</dd>
+            </div>
+            <div class="spec-row">
+              <dt data-i18n="spec_cold_k">CLI Cold-Start</dt>
+              <dd class="mono">2.90 ms</dd>
+            </div>
+            <div class="spec-row">
+              <dt data-i18n="spec_store_k">Default Store</dt>
+              <dd class="mono">SQLite WAL + Cosine</dd>
+            </div>
+            <div class="spec-row">
+              <dt data-i18n="spec_surface_k">Surfaces</dt>
+              <dd class="mono" data-i18n="spec_surface_v">12 REST / 6 MCP / CLI / Lib</dd>
+            </div>
+            <div class="spec-row">
+              <dt data-i18n="spec_tests_k">Verified Tests</dt>
+              <dd class="mono" data-i18n="spec_tests_v">9 unit + 2 live E2E suites</dd>
+            </div>
+          </dl>
+        </aside>
+      </div>
+    </section>
+
+    <section id="benchmarks" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2 data-i18n="bench_title">Measured Head-to-Head Benchmarks</h2>
+          <p class="section-sub" data-i18n="bench_sub">Workload: 500 memory inserts with 500 history audit rows, top-10 cosine search (8D vector), 50 updates, and scope deletion on Linux x86_64.</p>
+        </div>
+
+        <div class="bench-layout">
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Benchmark comparison table">
+            <table class="bench-table">
+              <thead>
+                <tr>
+                  <th data-i18n="tbl_metric">Metric</th>
+                  <th>Memora Native</th>
+                  <th>Memora Interpreter</th>
+                  <th>Mem0 Python (SQLiteManager)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td data-i18n="tbl_cold">CLI Cold-Start</td>
+                  <td class="mono highlight">2.90 ms</td>
+                  <td class="mono">-</td>
+                  <td class="mono">52.15 ms (stdlib only)</td>
+                </tr>
+                <tr>
+                  <td data-i18n="tbl_ins">500 Inserts + History</td>
+                  <td class="mono highlight">85 ms</td>
+                  <td class="mono">68 ms</td>
+                  <td class="mono">296 ms</td>
+                </tr>
+                <tr>
+                  <td data-i18n="tbl_search">Top-10 Cosine Search</td>
+                  <td class="mono highlight">2 ms</td>
+                  <td class="mono">46 ms</td>
+                  <td class="mono">4 ms</td>
+                </tr>
+                <tr>
+                  <td data-i18n="tbl_upd">50 Updates</td>
+                  <td class="mono highlight">1 ms</td>
+                  <td class="mono">2 ms</td>
+                  <td class="mono">10 ms</td>
+                </tr>
+                <tr>
+                  <td data-i18n="tbl_del">Scope Delete</td>
+                  <td class="mono highlight">1 ms</td>
+                  <td class="mono">1 ms</td>
+                  <td class="mono">1 ms</td>
+                </tr>
+                <tr class="total-row">
+                  <td data-i18n="tbl_total">Total Workload</td>
+                  <td class="mono highlight">89 ms</td>
+                  <td class="mono">117 ms</td>
+                  <td class="mono">311 ms</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="bar-panel" aria-label="Total workload duration chart">
+            <h3 data-i18n="chart_title">Total 500-Memory Workload (Lower is Faster)</h3>
+            <div class="bar-group">
+              <div class="bar-meta">
+                <span>Memora Native</span>
+                <span class="mono">89 ms</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill bar-accent" style="width: 28.6%"></div></div>
+            </div>
+            <div class="bar-group">
+              <div class="bar-meta">
+                <span>Memora Interpreter</span>
+                <span class="mono">117 ms</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill bar-mid" style="width: 37.6%"></div></div>
+            </div>
+            <div class="bar-group">
+              <div class="bar-meta">
+                <span>Mem0 Python (SQLiteManager)</span>
+                <span class="mono">311 ms</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill bar-base" style="width: 100%"></div></div>
+            </div>
+            <p class="bench-repro">
+              <span data-i18n="repro_label">Reproduce locally:</span>
+              <code>bash compare/run_compare.sh</code>
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pipeline" class="section section-tinted">
+      <div class="container">
+        <div class="section-head">
+          <h2 data-i18n="pipe_title">How Memory Reconciliation Works</h2>
+          <p class="section-sub" data-i18n="pipe_sub">Memora ports Mem0's fact-extraction and deduplication pipeline so agent memory stays concise instead of appending duplicate transcripts.</p>
+        </div>
+
+        <ol class="pipeline-list">
+          <li class="pipe-step">
+            <span class="pipe-num mono">01</span>
+            <h3 data-i18n="pipe_1_t">Scope &amp; Extract</h3>
+            <p data-i18n="pipe_1_d">Validates user_id, agent_id, or run_id. When infer=true, calls your OpenAI-compatible LLM to extract structured facts in the input language.</p>
+          </li>
+          <li class="pipe-step">
+            <span class="pipe-num mono">02</span>
+            <h3 data-i18n="pipe_2_t">Embed &amp; Retrieve</h3>
+            <p data-i18n="pipe_2_d">Embeds each fact via HTTP and queries SQLite WAL for the top-K closest existing memories in the same scope using pure-Mora cosine similarity.</p>
+          </li>
+          <li class="pipe-step">
+            <span class="pipe-num mono">03</span>
+            <h3 data-i18n="pipe_3_t">Reconcile Decisions</h3>
+            <p data-i18n="pipe_3_d">Maps UUIDs to short integer IDs and asks the LLM to output ADD, UPDATE, DELETE, or NONE actions, preventing duplicate or stale facts.</p>
+          </li>
+          <li class="pipe-step">
+            <span class="pipe-num mono">04</span>
+            <h3 data-i18n="pipe_4_t">Persist &amp; Audit</h3>
+            <p data-i18n="pipe_4_d">Applies mutations atomically to SQLite and appends every state transition to the Mem0-compatible history table for full auditability.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="interfaces" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2 data-i18n="iface_title">Four Ways to Run Memora</h2>
+          <p class="section-sub" data-i18n="iface_sub">Use one compiled binary as a REST server, MCP server, or CLI, or import the engine directly into your Mora (.mr) project.</p>
+        </div>
+
+        <div class="tabs-shell">
+          <div class="tablist" role="tablist" aria-label="Memora interfaces">
+            <button type="button" role="tab" id="tab-rest" aria-selected="true" aria-controls="panel-rest" tabindex="0">REST API</button>
+            <button type="button" role="tab" id="tab-mcp" aria-selected="false" aria-controls="panel-mcp" tabindex="-1">MCP Server</button>
+            <button type="button" role="tab" id="tab-cli" aria-selected="false" aria-controls="panel-cli" tabindex="-1">CLI</button>
+            <button type="button" role="tab" id="tab-lib" aria-selected="false" aria-controls="panel-lib" tabindex="-1" data-i18n="tab_lib">Mora Library</button>
+          </div>
+
+          <div class="code-toolbar">
+            <span id="active-panel-label" class="mono code-label">memora serve</span>
+            <button type="button" id="copy-code-btn" class="ctrl-btn" data-i18n="copy_btn">Copy</button>
+          </div>
+          <span id="copy-status" class="sr-only" aria-live="polite"></span>
+
+          <div id="panel-rest" role="tabpanel" aria-labelledby="tab-rest" class="tabpanel">
+            <pre><code id="code-rest">mora build --native -o memora
+./memora serve --addr 127.0.0.1:8000
+
+curl -s -X POST http://127.0.0.1:8000/memories \
+  -H "Content-Type: application/json" \
+  -d '{"messages":[{"role":"user","content":"I like nasi goreng"}],"user_id":"alice"}'</code></pre>
+          </div>
+
+          <div id="panel-mcp" role="tabpanel" aria-labelledby="tab-mcp" class="tabpanel" hidden>
+            <pre><code id="code-mcp"># stdio (Claude Desktop, Cursor, Windsurf)
+./memora mcp
+
+# Streamable HTTP
+./memora mcp --http 127.0.0.1:8001
+
+# Tools: add_memory, search_memories, get_all_memories,
+#        update_memory, delete_memory, memory_history</code></pre>
+          </div>
+
+          <div id="panel-cli" role="tabpanel" aria-labelledby="tab-cli" class="tabpanel" hidden>
+            <pre><code id="code-cli">./memora add "I build compilers in Mora" --user alice
+./memora search "what does alice build?" --user alice --limit 5
+./memora list --user alice
+./memora lang id
+./memora help --lang id</code></pre>
+          </div>
+
+          <div id="panel-lib" role="tabpanel" aria-labelledby="tab-lib" class="tabpanel" hidden>
+            <pre><code id="code-lib">import "./src/memory.mr"
+import "./src/llm/openai_compat.mr"
+import "./src/embedder/openai_compat.mr"
+
+fn main() {
+    let cfg = MemoraConfig::from_env()
+    let mem = create_memora[OpenAiCompatLlm, OpenAiCompatEmbedder](
+        cfg,
+        OpenAiCompatLlm { config: cfg.llm },
+        OpenAiCompatEmbedder { config: cfg.embedder }
+    )
+    let scope = MemoryScope { user_id: Some("alice"), agent_id: None, run_id: None }
+    print(len(mem.get_all(scope, 10)))
+}</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="roadmap" class="section section-tinted">
+      <div class="container split-grid">
+        <div>
+          <h2 data-i18n="road_title">Roadmap</h2>
+          <ul class="roadmap-list">
+            <li>
+              <span class="ver mono">v0.1</span>
+              <span data-i18n="road_v01">Shipped: Core engine, SQLite WAL store, OpenAI-compat HTTP, REST API, MCP server, CLI, and EN/ID i18n.</span>
+            </li>
+            <li>
+              <span class="ver mono">v0.2</span>
+              <span data-i18n="road_v02">Planned: GraphStore entity/relation extraction, Reranker trait, and advanced metadata operators ($in, $gt, $lt, $ne).</span>
+            </li>
+            <li>
+              <span class="ver mono">v0.3</span>
+              <span data-i18n="road_v03">Planned: HTTP adapters for Qdrant, pgvector, and Neo4j, plus optional lightweight dashboard.</span>
+            </li>
+            <li>
+              <span class="ver mono">v1.0</span>
+              <span data-i18n="road_v10">Release gate: Cross-platform native binaries (Linux, macOS, Windows PE64) and Mora Registry package.</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="license-box">
+          <h2 data-i18n="lic_title">Open-Source License &amp; Attribution</h2>
+          <p data-i18n="lic_p1">Memora is licensed under Apache License 2.0 by MuaraAI.</p>
+          <p data-i18n="lic_p2">Memora is a clean-room port in Mora (.mr) inspired by and compatible with Mem0 (github.com/mem0ai/mem0, Copyright 2023 Taranjeet Singh, Apache-2.0).</p>
+          <p data-i18n="support_note">Support open-source development by MuaraAI:</p>
+          <div class="license-links">
+            <a class="btn btn-secondary" href="https://github.com/MuaraAI/memora/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">LICENSE</a>
+            <a class="btn btn-secondary" href="https://github.com/MuaraAI/memora/blob/main/NOTICE" target="_blank" rel="noopener noreferrer">NOTICE</a>
+            <a class="btn btn-primary" href="https://saweria.co/MuaraAI" target="_blank" rel="noopener noreferrer" data-i18n="donate_saweria">Donate via Saweria</a>
+            <a class="btn btn-secondary" href="https://sociabuzz.com/muaraai" target="_blank" rel="noopener noreferrer" data-i18n="donate_sociabuzz">Support on SociaBuzz</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <span class="brand-name">Memora</span>
+        <span class="footer-note" data-i18n="footer_note">Built by MuaraAI in 100% Mora (.mr).</span>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/MuaraAI/memora" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/MuaraAI/memora/tree/main/docs" target="_blank" rel="noopener noreferrer" data-i18n="footer_docs">Docs</a>
+        <a href="https://github.com/MuaraAI/memora/tree/main/compare" target="_blank" rel="noopener noreferrer" data-i18n="footer_compare">Compare</a>
+        <a href="https://github.com/MuaraAI/memora/tree/main/skills/memora" target="_blank" rel="noopener noreferrer" data-i18n="footer_skill">Agent Skill</a>
+        <a href="https://saweria.co/MuaraAI" target="_blank" rel="noopener noreferrer">Saweria</a>
+        <a href="https://sociabuzz.com/muaraai" target="_blank" rel="noopener noreferrer">SociaBuzz</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

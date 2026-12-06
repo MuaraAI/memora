@@ -1,0 +1,365 @@
+import "../types.mr"
+import "../i18n.mr"
+import "../config.mr"
+import "../traits.mr"
+import "../memory.mr"
+import "../llm/openai_compat.mr"
+import "../embedder/openai_compat.mr"
+schema CreateMemoryReq {
+    messages: list[Message]
+    user_id: Option[str]
+    agent_id: Option[str]
+    run_id: Option[str]
+    metadata: Option[map[str, str]]
+    infer: Option[bool]
+    expiration_date: Option[str]
+}
+
+schema SearchMemoryReq {
+    query: str
+    user_id: Option[str]
+    agent_id: Option[str]
+    run_id: Option[str]
+    filters: Option[map[str, str]]
+    limit: Option[i64]
+    threshold: Option[f32]
+}
+
+schema UpdateMemoryReq {
+    data: Option[str]
+    text: Option[str]
+}
+
+schema ConfigureReq {
+    lang: Option[str]
+    llm_base_url: Option[str]
+    llm_model: Option[str]
+    llm_api_key: Option[str]
+    embed_base_url: Option[str]
+    embed_model: Option[str]
+    embed_api_key: Option[str]
+}
+
+schema ErrorResp {
+    error: str
+}
+
+schema MsgResp {
+    message: str
+}
+
+schema HealthResp {
+    status: str
+    service: str
+    version: str
+}
+
+schema ListMemoriesResp {
+    results: list[MemoryItem]
+}
+
+schema ListHistoryResp {
+    results: list[HistoryItem]
+}
+
+schema SettingRow {
+    key: str
+    val: str
+}
+
+fn json_err(status: i64, msg: str) -> Response {
+    return http.json(status, ErrorResp { error: msg })
+}
+
+fn parse_i64_str(s: str, fallback: i64) -> i64 {
+    let trimmed = str.trim(s)
+    if len(trimmed) == 0 {
+        return fallback
+    }
+    var acc: i64 = 0
+    for i in 0..len(trimmed) {
+        let ch = str.byte_at(trimmed, i)
+        if ch < 48 || ch > 57 {
+            return fallback
+        }
+        acc = acc * 10 + (ch - 48)
+    }
+    return acc
+}
+
+fn looks_like_json_object(body: str) -> bool {
+    let s = str.trim(body)
+    return len(s) >= 2 && str.starts_with(s, "{") && str.ends_with(s, "}")
+}
+
+fn get_query_param(query: str, key: str) -> Option[str] {
+    if len(query) == 0 {
+        return None
+    }
+    let val = http.query_param(query, key)
+    if val.is_none() {
+        return None
+    }
+    if len(val.unwrap_or("")) == 0 {
+        return None
+    }
+    return val
+}
+
+fn check_bearer_auth(auth_header: str, expected_key: str) -> bool {
+    if len(expected_key) == 0 {
+        return true
+    }
+    let prefix = "Bearer "
+    if !str.starts_with(auth_header, prefix) {
+        return false
+    }
+    let token = str.slice(auth_header, len(prefix), len(auth_header))
+    return crypto.ct_eq(token, expected_key)
+}
+
+fn load_effective_config() -> MemoraConfig {
+    var cfg = MemoraConfig::from_env()
+    let db_path = cfg.store.db_path
+    db.exec(db_path, "CREATE TABLE IF NOT EXISTS memora_settings (key TEXT PRIMARY KEY, val TEXT NOT NULL)")
+    var empty_params: list[str] = []
+    let rows: list[SettingRow] = db.query_params(db_path, "SELECT key, val FROM memora_settings", empty_params, SettingRow)
+    for r in rows {
+        if r.key == "lang" && len(r.val) > 0 {
+            cfg.lang = normalize_lang(r.val)
+        } else if r.key == "llm_base_url" && len(r.val) > 0 {
+            cfg.llm.base_url = r.val
+        } else if r.key == "llm_model" && len(r.val) > 0 {
+            cfg.llm.model = r.val
+        } else if r.key == "llm_api_key" && len(r.val) > 0 {
+            cfg.llm.api_key = r.val
+        } else if r.key == "embed_base_url" && len(r.val) > 0 {
+            cfg.embedder.base_url = r.val
+        } else if r.key == "embed_model" && len(r.val) > 0 {
+            cfg.embedder.model = r.val
+        } else if r.key == "embed_api_key" && len(r.val) > 0 {
+            cfg.embedder.api_key = r.val
+        }
+    }
+    return cfg
+}
+
+fn save_setting(db_path: str, k: str, v: str) {
+    db.exec(db_path, "CREATE TABLE IF NOT EXISTS memora_settings (key TEXT PRIMARY KEY, val TEXT NOT NULL)")
+    var params: list[str] = [k, v]
+    db.exec_params(db_path, "INSERT OR REPLACE INTO memora_settings (key, val) VALUES (?1, ?2)", params)
+}
+
+fn redact_key(k: str) -> str {
+    if len(k) == 0 {
+        return ""
+    }
+    return "***"
+}
+
+fn handle_http_parts[L: LlmClient, E: Embedder](method: str, path: str, query: str, body: str, auth_header: str, mem: Memora[L, E], api_key: str) -> Response {
+    let lang = mem.config.lang
+    if method == "GET" && path == "/health" {
+        return http.json(200, HealthResp { status: "ok", service: "memora", version: "0.1.0" })
+    }
+
+    if !check_bearer_auth(auth_header, api_key) {
+        return json_err(401, t(lang, "unauthorized"))
+    }
+
+    if method == "POST" && path == "/memories" {
+        if !looks_like_json_object(body) {
+            return json_err(400, t(lang, "invalid_json"))
+        }
+        let payload = json.parse(body, CreateMemoryReq)
+        let scope = MemoryScope {
+            user_id: payload.user_id,
+            agent_id: payload.agent_id,
+            run_id: payload.run_id
+        }
+        var empty_meta: map[str, str] = {}
+        let meta = payload.metadata.unwrap_or(empty_meta)
+        let infer = payload.infer.unwrap_or(true)
+        let res = mem.add(payload.messages, scope, meta, infer, payload.expiration_date)
+        if res.is_err() {
+            return json_err(400, res.err().unwrap_or("Failed to add memory"))
+        }
+        return http.json(200, res.unwrap_or(AddResponse { results: [] }))
+    }
+
+    if method == "GET" && path == "/memories" {
+        let scope = MemoryScope {
+            user_id: get_query_param(query, "user_id"),
+            agent_id: get_query_param(query, "agent_id"),
+            run_id: get_query_param(query, "run_id")
+        }
+        if scope.is_empty() {
+            return json_err(400, t(lang, "scope_required"))
+        }
+        let lim_str = get_query_param(query, "limit").unwrap_or("100")
+        let limit = parse_i64_str(lim_str, 100)
+        let items = mem.get_all(scope, limit)
+        return http.json(200, ListMemoriesResp { results: items })
+    }
+
+    if method == "DELETE" && path == "/memories" {
+        let scope = MemoryScope {
+            user_id: get_query_param(query, "user_id"),
+            agent_id: get_query_param(query, "agent_id"),
+            run_id: get_query_param(query, "run_id")
+        }
+        if scope.is_empty() {
+            return json_err(400, t(lang, "scope_required"))
+        }
+        mem.delete_all(scope)
+        return http.json(200, MsgResp { message: t(lang, "all_memories_deleted") })
+    }
+
+    if method == "POST" && path == "/search" {
+        if !looks_like_json_object(body) {
+            return json_err(400, t(lang, "invalid_json"))
+        }
+        let payload = json.parse(body, SearchMemoryReq)
+        let scope = MemoryScope {
+            user_id: payload.user_id,
+            agent_id: payload.agent_id,
+            run_id: payload.run_id
+        }
+        if scope.is_empty() {
+            return json_err(400, t(lang, "scope_required"))
+        }
+        var empty_meta: map[str, str] = {}
+        let filters = payload.filters.unwrap_or(empty_meta)
+        let limit = payload.limit.unwrap_or(10)
+        let threshold = payload.threshold.unwrap_or(0.0)
+        let res = mem.search(payload.query, scope, filters, limit, threshold)
+        if res.is_err() {
+            return json_err(400, res.err().unwrap_or("Search failed"))
+        }
+        return http.json(200, res.unwrap_or(SearchResponse { results: [] }))
+    }
+
+    if method == "POST" && path == "/reset" {
+        mem.reset()
+        return http.json(200, MsgResp { message: t(lang, "all_memories_reset") })
+    }
+
+    if method == "GET" && path == "/configure" {
+        var redacted = mem.config
+        redacted.llm.api_key = redact_key(redacted.llm.api_key)
+        redacted.embedder.api_key = redact_key(redacted.embedder.api_key)
+        redacted.api_key = redact_key(redacted.api_key)
+        return http.json(200, redacted)
+    }
+
+    if method == "POST" && path == "/configure" {
+        if !looks_like_json_object(body) {
+            return json_err(400, t(lang, "invalid_json"))
+        }
+        let payload = json.parse(body, ConfigureReq)
+        let db_path = mem.config.store.db_path
+        var active_lang = lang
+        if payload.lang.is_some() {
+            let req_lang = payload.lang.unwrap_or("")
+            if !is_supported_lang(req_lang) {
+                return json_err(400, t(lang, "lang_invalid"))
+            }
+            active_lang = normalize_lang(req_lang)
+            save_setting(db_path, "lang", active_lang)
+        }
+        if payload.llm_base_url.is_some() {
+            save_setting(db_path, "llm_base_url", payload.llm_base_url.unwrap_or(""))
+        }
+        if payload.llm_model.is_some() {
+            save_setting(db_path, "llm_model", payload.llm_model.unwrap_or(""))
+        }
+        if payload.llm_api_key.is_some() {
+            save_setting(db_path, "llm_api_key", payload.llm_api_key.unwrap_or(""))
+        }
+        if payload.embed_base_url.is_some() {
+            save_setting(db_path, "embed_base_url", payload.embed_base_url.unwrap_or(""))
+        }
+        if payload.embed_model.is_some() {
+            save_setting(db_path, "embed_model", payload.embed_model.unwrap_or(""))
+        }
+        if payload.embed_api_key.is_some() {
+            save_setting(db_path, "embed_api_key", payload.embed_api_key.unwrap_or(""))
+        }
+        return http.json(200, MsgResp { message: t(active_lang, "config_updated") })
+    }
+
+    // Dynamic routes under /memories/{id} and /memories/{id}/history
+    let mem_prefix = "/memories/"
+    if str.starts_with(path, mem_prefix) {
+        let rest = str.slice(path, len(mem_prefix), len(path))
+        if str.ends_with(rest, "/history") && method == "GET" {
+            let mid = str.slice(rest, 0, len(rest) - 8)
+            let hist = mem.history(mid)
+            return http.json(200, ListHistoryResp { results: hist })
+        }
+        if len(rest) > 0 && !str.contains(rest, "/") {
+            let mid = rest
+            if method == "GET" {
+                let item_opt = mem.get(mid)
+                if item_opt.is_none() {
+                    return json_err(404, t(lang, "memory_not_found"))
+                }
+                var empty_meta: map[str, str] = {}
+                let item = item_opt.unwrap_or(MemoryItem {
+                        id: mid, memory: "", hash: "", user_id: None, agent_id: None, run_id: None,
+                        metadata: empty_meta, created_at: "", updated_at: "", expiration_date: None, score: None
+                    }
+                )
+                return http.json(200, item)
+            }
+            if method == "PUT" {
+                if !looks_like_json_object(body) {
+                    return json_err(400, t(lang, "invalid_json"))
+                }
+                let payload = json.parse(body, UpdateMemoryReq)
+                var new_text = payload.data.unwrap_or("")
+                if len(new_text) == 0 {
+                    new_text = payload.text.unwrap_or("")
+                }
+                if len(str.trim(new_text)) == 0 {
+                    return json_err(400, t(lang, "data_required"))
+                }
+                let res = mem.update(mid, new_text)
+                if res.is_err() {
+                    return json_err(404, res.err().unwrap_or(t(lang, "memory_not_found")))
+                }
+                var empty_meta: map[str, str] = {}
+                let updated = res.unwrap_or(MemoryItem {
+                        id: mid, memory: new_text, hash: "", user_id: None, agent_id: None, run_id: None,
+                        metadata: empty_meta, created_at: "", updated_at: "", expiration_date: None, score: None
+                    }
+                )
+                return http.json(200, updated)
+            }
+            if method == "DELETE" {
+                let res = mem.delete(mid)
+                if res.is_err() {
+                    return json_err(404, res.err().unwrap_or(t(lang, "memory_not_found")))
+                }
+                return http.json(200, MsgResp { message: t(lang, "memory_deleted") })
+            }
+        }
+    }
+
+    return json_err(404, t(lang, "not_found"))
+}
+
+fn runtime_http_handler(req: Request) -> Response {
+    let cfg = load_effective_config()
+    let mem = create_memora[OpenAiCompatLlm, OpenAiCompatEmbedder](
+        cfg,
+        OpenAiCompatLlm { config: cfg.llm },
+        OpenAiCompatEmbedder { config: cfg.embedder }
+    )
+    return handle_http_parts[OpenAiCompatLlm, OpenAiCompatEmbedder](req.method, req.path, req.query, req.body, req.header("authorization"), mem, cfg.api_key)
+}
+
+fn serve_rest(addr: str) {
+    io.eprint("Memora REST server listening on http://" + addr)
+    http.serve(addr, runtime_http_handler)
+}

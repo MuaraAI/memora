@@ -1,0 +1,229 @@
+import "./types.mr"
+import "./i18n.mr"
+import "./config.mr"
+import "./memory.mr"
+import "./llm/openai_compat.mr"
+import "./embedder/openai_compat.mr"
+import "./server/rest.mr"
+import "./mcp/server.mr"
+fn flag_val(args: list[str], flag: str, fallback: str) -> str {
+    let n = len(args)
+    var i = 0
+    while i < n - 1 {
+        if args[i] == flag {
+            return args[i + 1]
+        }
+        i = i + 1
+    }
+    return fallback
+}
+
+fn has_flag(args: list[str], flag: str) -> bool {
+    for a in args {
+        if a == flag {
+            return true
+        }
+    }
+    return false
+}
+
+fn opt_flag(args: list[str], flag: str) -> Option[str] {
+    let v = flag_val(args, flag, "")
+    if len(v) == 0 {
+        return None
+    }
+    return Some(v)
+}
+
+fn resolve_cli_lang(args: list[str]) -> str {
+    let flag_lang = flag_val(args, "--lang", "")
+    if len(flag_lang) > 0 {
+        return normalize_lang(flag_lang)
+    }
+    let cfg = load_effective_config()
+    return cfg.lang
+}
+
+fn cli_memora(lang: str) -> Memora[OpenAiCompatLlm, OpenAiCompatEmbedder] {
+    var cfg = load_effective_config()
+    cfg.lang = lang
+    return create_memora[OpenAiCompatLlm, OpenAiCompatEmbedder](
+        cfg,
+        OpenAiCompatLlm { config: cfg.llm },
+        OpenAiCompatEmbedder { config: cfg.embedder }
+    )
+}
+
+fn main() {
+    let args = os.args()
+    let lang = resolve_cli_lang(args)
+
+    if len(args) == 0 {
+        print(usage_text(lang))
+        return
+    }
+
+    let cmd = args[0]
+    if cmd == "version" || cmd == "--version" || cmd == "-v" {
+        print("memora 0.1.0")
+        return
+    }
+    if cmd == "help" || cmd == "--help" || cmd == "-h" {
+        print(usage_text(lang))
+        return
+    }
+
+    if cmd == "lang" {
+        let cfg = load_effective_config()
+        if len(args) < 2 {
+            print(cfg.lang)
+            return
+        }
+        let target = args[1]
+        if !is_supported_lang(target) {
+            io.eprint(t(lang, "lang_invalid"))
+            os.exit(1)
+        }
+        let norm = normalize_lang(target)
+        save_setting(cfg.store.db_path, "lang", norm)
+        print(t(norm, "lang_updated"))
+        return
+    }
+
+    if cmd == "serve" {
+        let addr = flag_val(args, "--addr", env.get_or("MEMORA_ADDR", "127.0.0.1:8000"))
+        serve_rest(addr)
+        return
+    }
+
+    if cmd == "mcp" {
+        let http_addr = flag_val(args, "--http", "")
+        if len(http_addr) > 0 {
+            run_mcp_http(http_addr)
+        } else {
+            run_mcp_stdio()
+        }
+        return
+    }
+
+    let mem = cli_memora(lang)
+    let scope = MemoryScope {
+        user_id: opt_flag(args, "--user"),
+        agent_id: opt_flag(args, "--agent"),
+        run_id: opt_flag(args, "--run")
+    }
+
+    if cmd == "add" {
+        if len(args) < 2 {
+            io.eprint("Error: memora add <text> --user <id>")
+            os.exit(1)
+        }
+        let text = args[1]
+        let infer = !has_flag(args, "--no-infer")
+        var msgs: list[Message] = [Message { role: "user", content: text }]
+        var empty_meta: map[str, str] = {}
+        let res = mem.add(msgs, scope, empty_meta, infer, None)
+        if res.is_err() {
+            io.eprint("Error: " + res.err().unwrap_or("add failed"))
+            os.exit(1)
+        }
+        print(json.stringify(res.unwrap_or(AddResponse { results: [] })))
+        return
+    }
+
+    if cmd == "search" {
+        if len(args) < 2 {
+            io.eprint("Error: memora search <query> --user <id>")
+            os.exit(1)
+        }
+        let query = args[1]
+        let lim = parse_i64_str(flag_val(args, "--limit", "10"), 10)
+        var empty_meta: map[str, str] = {}
+        let res = mem.search(query, scope, empty_meta, lim, 0.0)
+        if res.is_err() {
+            io.eprint("Error: " + res.err().unwrap_or("search failed"))
+            os.exit(1)
+        }
+        print(json.stringify(res.unwrap_or(SearchResponse { results: [] })))
+        return
+    }
+
+    if cmd == "list" {
+        let lim = parse_i64_str(flag_val(args, "--limit", "100"), 100)
+        let items = mem.get_all(scope, lim)
+        print(json.stringify(ListMemoriesResp { results: items }))
+        return
+    }
+
+    if cmd == "get" {
+        if len(args) < 2 {
+            io.eprint("Error: memora get <memory_id>")
+            os.exit(1)
+        }
+        let item_opt = mem.get(args[1])
+        if item_opt.is_none() {
+            io.eprint(t(lang, "memory_not_found"))
+            os.exit(1)
+        }
+        var empty_meta: map[str, str] = {}
+        print(json.stringify(item_opt.unwrap_or(MemoryItem {
+                        id: args[1], memory: "", hash: "", user_id: None, agent_id: None, run_id: None,
+                        metadata: empty_meta, created_at: "", updated_at: "", expiration_date: None, score: None
+                    }
+        )))
+        return
+    }
+
+    if cmd == "update" {
+        if len(args) < 3 {
+            io.eprint("Error: memora update <memory_id> <new_text>")
+            os.exit(1)
+        }
+        let res = mem.update(args[1], args[2])
+        if res.is_err() {
+            io.eprint("Error: " + res.err().unwrap_or("update failed"))
+            os.exit(1)
+        }
+        var empty_meta: map[str, str] = {}
+        print(json.stringify(res.unwrap_or(MemoryItem {
+                        id: args[1], memory: args[2], hash: "", user_id: None, agent_id: None, run_id: None,
+                        metadata: empty_meta, created_at: "", updated_at: "", expiration_date: None, score: None
+                    }
+        )))
+        return
+    }
+
+    if cmd == "delete" {
+        if len(args) < 2 {
+            io.eprint("Error: memora delete <memory_id>")
+            os.exit(1)
+        }
+        let res = mem.delete(args[1])
+        if res.is_err() {
+            io.eprint("Error: " + res.err().unwrap_or("delete failed"))
+            os.exit(1)
+        }
+        print(json.stringify(MsgResp { message: t(lang, "memory_deleted") }))
+        return
+    }
+
+    if cmd == "history" {
+        if len(args) < 2 {
+            io.eprint("Error: memora history <memory_id>")
+            os.exit(1)
+        }
+        let hist = mem.history(args[1])
+        print(json.stringify(ListHistoryResp { results: hist }))
+        return
+    }
+
+    if cmd == "reset" {
+        mem.reset()
+        print(json.stringify(MsgResp { message: t(lang, "all_memories_reset") }))
+        return
+    }
+
+    io.eprint(t(lang, "unknown_cmd") + cmd)
+    print(usage_text(lang))
+    os.exit(1)
+}

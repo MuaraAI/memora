@@ -1,0 +1,269 @@
+import "../types.mr"
+schema SqlMemoryRow {
+    id: str
+    memory: str
+    hash: str
+    embedding_json: str
+    user_id: str
+    agent_id: str
+    run_id: str
+    metadata_json: str
+    created_at: str
+    updated_at: str
+    expiration_date: str
+}
+
+schema ScopeQuery {
+    where_sql: str
+    params: list[str]
+}
+
+schema SqliteVectorStore {
+    db_path: str
+}
+
+fn opt_str_or_empty(v: Option[str]) -> str {
+    return v.unwrap_or("")
+}
+
+fn empty_to_opt(v: str) -> Option[str] {
+    if len(v) == 0 {
+        return None
+    }
+    return Some(v)
+}
+
+fn placeholder_idx(n: i64) -> str {
+    if n == 1 {
+        return "?1"
+    }
+    if n == 2 {
+        return "?2"
+    }
+    return "?3"
+}
+
+fn build_scope_query(scope: MemoryScope) -> ScopeQuery {
+    var params: list[str] = []
+    var clauses: list[str] = []
+    if scope.user_id.is_some() {
+        params.push(scope.user_id.unwrap_or(""))
+        clauses.push("user_id = " + placeholder_idx(len(params)))
+    }
+    if scope.agent_id.is_some() {
+        params.push(scope.agent_id.unwrap_or(""))
+        clauses.push("agent_id = " + placeholder_idx(len(params)))
+    }
+    if scope.run_id.is_some() {
+        params.push(scope.run_id.unwrap_or(""))
+        clauses.push("run_id = " + placeholder_idx(len(params)))
+    }
+    var where_sql = "1=1"
+    if len(clauses) > 0 {
+        where_sql = str.join(clauses, " AND ")
+    }
+    return ScopeQuery { where_sql: where_sql, params: params }
+}
+
+fn decode_metadata(raw: str) -> map[str, str] {
+    var empty: map[str, str] = {}
+    let s = str.trim(raw)
+    if len(s) == 0 || !str.starts_with(s, "{") {
+        return empty
+    }
+    return json.parse(s, map[str, str])
+}
+
+fn decode_embedding(raw: str) -> list[f32] {
+    var empty: list[f32] = []
+    let s = str.trim(raw)
+    if len(s) == 0 || !str.starts_with(s, "[") {
+        return empty
+    }
+    return json.parse(s, list[f32])
+}
+
+fn row_to_item(r: SqlMemoryRow, score_opt: Option[f32]) -> MemoryItem {
+    return MemoryItem {
+        id: r.id,
+        memory: r.memory,
+        hash: r.hash,
+        user_id: empty_to_opt(r.user_id),
+        agent_id: empty_to_opt(r.agent_id),
+        run_id: empty_to_opt(r.run_id),
+        metadata: decode_metadata(r.metadata_json),
+        created_at: r.created_at,
+        updated_at: r.updated_at,
+        expiration_date: empty_to_opt(r.expiration_date),
+        score: score_opt
+    }
+}
+
+fn map_has_str_key(m: map[str, str], target: str) -> bool {
+    let ks = m.keys()
+    for k in ks {
+        if k == target {
+            return true
+        }
+    }
+    return false
+}
+
+fn matches_metadata(item_meta: map[str, str], filter_meta: map[str, str]) -> bool {
+    let fkeys = filter_meta.keys()
+    for k in fkeys {
+        if !map_has_str_key(item_meta, k) {
+            return false
+        }
+        if item_meta[k] != filter_meta[k] {
+            return false
+        }
+    }
+    return true
+}
+
+fn is_expired(exp: str, now_iso: str) -> bool {
+    if len(exp) == 0 {
+        return false
+    }
+    return exp <= now_iso
+}
+
+impl SqliteVectorStore {
+    fn init(self) {
+        db.exec(self.db_path, "CREATE TABLE IF NOT EXISTS memories (id TEXT PRIMARY KEY, memory TEXT NOT NULL, hash TEXT NOT NULL, embedding_json TEXT NOT NULL, user_id TEXT NOT NULL, agent_id TEXT NOT NULL, run_id TEXT NOT NULL, metadata_json TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, expiration_date TEXT NOT NULL)")
+        db.exec(self.db_path, "CREATE INDEX IF NOT EXISTS idx_memories_user ON memories(user_id)")
+        db.exec(self.db_path, "CREATE INDEX IF NOT EXISTS idx_memories_agent ON memories(agent_id)")
+        db.exec(self.db_path, "CREATE INDEX IF NOT EXISTS idx_memories_run ON memories(run_id)")
+    }
+
+    fn insert(self, item: MemoryItem, embedding: list[f32]) {
+        let emb_json = json.stringify(embedding)
+        let meta_json = json.stringify(item.metadata)
+        var params: list[str] = [
+            item.id,
+            item.memory,
+            item.hash,
+            emb_json,
+            opt_str_or_empty(item.user_id),
+            opt_str_or_empty(item.agent_id),
+            opt_str_or_empty(item.run_id),
+            meta_json,
+            item.created_at,
+            item.updated_at,
+            opt_str_or_empty(item.expiration_date)
+        ]
+        db.exec_params(self.db_path, "INSERT OR REPLACE INTO memories (id, memory, hash, embedding_json, user_id, agent_id, run_id, metadata_json, created_at, updated_at, expiration_date) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)", params)
+    }
+
+    fn get(self, memory_id: str) -> Option[MemoryItem] {
+        var params: list[str] = [memory_id]
+        let rows: list[SqlMemoryRow] = db.query_params(self.db_path, "SELECT id, memory, hash, embedding_json, user_id, agent_id, run_id, metadata_json, created_at, updated_at, expiration_date FROM memories WHERE id = ?1", params, SqlMemoryRow)
+        if len(rows) == 0 {
+            return None
+        }
+        return Some(row_to_item(rows[0], None))
+    }
+
+    fn update(self, memory_id: str, new_memory: str, new_hash: str, new_embedding: list[f32], updated_at: str) {
+        let emb_json = json.stringify(new_embedding)
+        var params: list[str] = [new_memory, new_hash, emb_json, updated_at, memory_id]
+        db.exec_params(self.db_path, "UPDATE memories SET memory = ?1, hash = ?2, embedding_json = ?3, updated_at = ?4 WHERE id = ?5", params)
+    }
+
+    fn delete(self, memory_id: str) {
+        var params: list[str] = [memory_id]
+        db.exec_params(self.db_path, "DELETE FROM memories WHERE id = ?1", params)
+    }
+
+    fn delete_by_scope(self, scope: MemoryScope) {
+        let sq = build_scope_query(scope)
+        if len(sq.params) == 0 {
+            return
+        }
+        let sql = "DELETE FROM memories WHERE " + sq.where_sql
+        db.exec_params(self.db_path, sql, sq.params)
+    }
+
+    fn list_by_scope(self, scope: MemoryScope, limit: i64) -> list[MemoryItem] {
+        let sq = build_scope_query(scope)
+        let sql = "SELECT id, memory, hash, embedding_json, user_id, agent_id, run_id, metadata_json, created_at, updated_at, expiration_date FROM memories WHERE " + sq.where_sql + " ORDER BY created_at DESC"
+        let rows: list[SqlMemoryRow] = db.query_params(self.db_path, sql, sq.params, SqlMemoryRow)
+        var out: list[MemoryItem] = []
+        for r in rows {
+            if limit > 0 && len(out) >= limit {
+                break
+            }
+            out.push(row_to_item(r, None))
+        }
+        return out
+    }
+
+    fn search(self, query_vec: list[f32], scope: MemoryScope, meta_filter: map[str, str], limit: i64, threshold: f32, now_iso: str) -> list[MemoryItem] {
+        let sq = build_scope_query(scope)
+        let sql = "SELECT id, memory, hash, embedding_json, user_id, agent_id, run_id, metadata_json, created_at, updated_at, expiration_date FROM memories WHERE " + sq.where_sql
+        let rows: list[SqlMemoryRow] = db.query_params(self.db_path, sql, sq.params, SqlMemoryRow)
+
+        var candidates: list[MemoryItem] = []
+        var scores: list[f32] = []
+        for r in rows {
+            if is_expired(r.expiration_date, now_iso) {
+                continue
+            }
+            let item = row_to_item(r, None)
+            if !matches_metadata(item.metadata, meta_filter) {
+                continue
+            }
+            let vec = decode_embedding(r.embedding_json)
+            let sc = cosine_similarity(query_vec, vec)
+            if sc >= threshold {
+                let scored = MemoryItem {
+                    id: item.id,
+                    memory: item.memory,
+                    hash: item.hash,
+                    user_id: item.user_id,
+                    agent_id: item.agent_id,
+                    run_id: item.run_id,
+                    metadata: item.metadata,
+                    created_at: item.created_at,
+                    updated_at: item.updated_at,
+                    expiration_date: item.expiration_date,
+                    score: Some(sc)
+                }
+                candidates.push(scored)
+                scores.push(sc)
+            }
+        }
+
+        let n = len(candidates)
+        var sorted: list[MemoryItem] = []
+        var used: list[bool] = []
+        for i in 0..n {
+            used.push(false)
+        }
+        var target = n
+        if limit > 0 && limit < target {
+            target = limit
+        }
+        for step in 0..target {
+            var best_idx = -1
+            var best_score: f32 = -2.0
+            for j in 0..n {
+                if !used[j] && scores[j] > best_score {
+                    best_score = scores[j]
+                    best_idx = j
+                }
+            }
+            if best_idx < 0 {
+                break
+            }
+            used[best_idx] = true
+            sorted.push(candidates[best_idx])
+        }
+        return sorted
+    }
+
+    fn reset(self) {
+        db.exec(self.db_path, "DELETE FROM memories")
+    }
+}

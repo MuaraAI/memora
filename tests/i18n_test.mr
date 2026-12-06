@@ -1,0 +1,65 @@
+import "../src/i18n.mr"
+import "../src/types.mr"
+import "../src/config.mr"
+import "../src/traits.mr"
+import "../src/memory.mr"
+import "../src/server/rest.mr"
+schema I18nMockLlm {
+    tag: str
+}
+
+impl LlmClient for I18nMockLlm {
+    fn complete_json(self, system_prompt: str, user_prompt: str) -> Result[str, str] {
+        return Ok("{\"facts\": []}")
+    }
+}
+
+schema I18nMockEmbedder {
+    dim: i64
+}
+
+impl Embedder for I18nMockEmbedder {
+    fn embed(self, text: str) -> Result[list[f32], str] {
+        return Ok([1.0, 0.0, 0.0])
+    }
+}
+
+test "i18n normalize_lang and localized strings" {
+    assert_eq(normalize_lang("id"), "id")
+    assert_eq(normalize_lang("ID-ID"), "id")
+    assert_eq(normalize_lang("bahasa"), "id")
+    assert_eq(normalize_lang("en"), "en")
+    assert_eq(normalize_lang("unknown"), "en")
+
+    assert(is_supported_lang("id"))
+    assert(is_supported_lang("en"))
+    assert(!is_supported_lang("fr"))
+
+    assert_eq(t("en", "memory_not_found"), "Memory not found")
+    assert_eq(t("id", "memory_not_found"), "Memori tidak ditemukan")
+    assert(str.contains(usage_text("id"), "Penggunaan:"))
+    assert(str.contains(usage_text("en"), "Usage:"))
+}
+
+test "rest configure updates lang and localizes responses" {
+    let db_path = "/tmp/memora_i18n_test_" + crypto.random_hex(4) + ".db"
+    var cfg = MemoraConfig::from_env()
+    cfg.store.db_path = db_path
+    cfg.lang = "en"
+    let mem = create_memora[I18nMockLlm, I18nMockEmbedder](cfg, I18nMockLlm { tag: "t" }, I18nMockEmbedder { dim: 3 })
+
+    let cfg_resp = handle_http_parts[I18nMockLlm, I18nMockEmbedder](
+        "POST", "/configure", "", "{\"lang\":\"id\"}", "", mem, ""
+    )
+    assert_eq(cfg_resp.status, 200)
+    assert(str.contains(cfg_resp.body, "Konfigurasi berhasil diperbarui"))
+
+    let bad_lang = handle_http_parts[I18nMockLlm, I18nMockEmbedder](
+        "POST", "/configure", "", "{\"lang\":\"jp\"}", "", mem, ""
+    )
+    assert_eq(bad_lang.status, 400)
+
+    if fs.exists(db_path) {
+        fs.remove(db_path)
+    }
+}

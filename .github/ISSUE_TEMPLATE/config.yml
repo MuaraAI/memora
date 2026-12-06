@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation Hub
+    url: https://github.com/MuaraAI/memora/blob/main/docs/README.md
+    about: Read REST API, MCP, CLI, and library documentation (EN & ID).
+  - name: Roadmap
+    url: https://github.com/MuaraAI/memora/blob/main/docs/roadmap.md
+    about: Check planned features for v0.2, v0.3, and v1.0.

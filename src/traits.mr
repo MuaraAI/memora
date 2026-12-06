@@ -1,0 +1,7 @@
+trait LlmClient {
+    fn complete_json(self, system_prompt: str, user_prompt: str) -> Result[str, str]
+}
+
+trait Embedder {
+    fn embed(self, text: str) -> Result[list[f32], str]
+}

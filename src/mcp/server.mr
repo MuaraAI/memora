@@ -1,0 +1,129 @@
+import "../types.mr"
+import "../config.mr"
+import "../memory.mr"
+import "../llm/openai_compat.mr"
+import "../embedder/openai_compat.mr"
+import "../server/rest.mr"
+schema McpAddArgs {
+    text: str
+    user_id: Option[str]
+    agent_id: Option[str]
+    run_id: Option[str]
+    infer: Option[bool]
+}
+
+schema McpSearchArgs {
+    query: str
+    user_id: Option[str]
+    agent_id: Option[str]
+    run_id: Option[str]
+    limit: Option[i64]
+    threshold: Option[f32]
+}
+
+schema McpListArgs {
+    user_id: Option[str]
+    agent_id: Option[str]
+    run_id: Option[str]
+    limit: Option[i64]
+}
+
+schema McpUpdateArgs {
+    memory_id: str
+    data: str
+}
+
+schema McpIdArgs {
+    memory_id: str
+}
+
+fn new_mcp_memora() -> Memora[OpenAiCompatLlm, OpenAiCompatEmbedder] {
+    let cfg = load_effective_config()
+    return create_memora[OpenAiCompatLlm, OpenAiCompatEmbedder](
+        cfg,
+        OpenAiCompatLlm { config: cfg.llm },
+        OpenAiCompatEmbedder { config: cfg.embedder }
+    )
+}
+
+fn tool_add_memory(args: McpAddArgs) -> str {
+    let mem = new_mcp_memora()
+    let scope = MemoryScope { user_id: args.user_id, agent_id: args.agent_id, run_id: args.run_id }
+    var msgs: list[Message] = [Message { role: "user", content: args.text }]
+    var empty_meta: map[str, str] = {}
+    let infer = args.infer.unwrap_or(true)
+    let res = mem.add(msgs, scope, empty_meta, infer, None)
+    if res.is_err() {
+        return json.stringify(ErrorResp { error: res.err().unwrap_or("add_memory failed") })
+    }
+    return json.stringify(res.unwrap_or(AddResponse { results: [] }))
+}
+
+fn tool_search_memories(args: McpSearchArgs) -> str {
+    let mem = new_mcp_memora()
+    let scope = MemoryScope { user_id: args.user_id, agent_id: args.agent_id, run_id: args.run_id }
+    var empty_meta: map[str, str] = {}
+    let limit = args.limit.unwrap_or(10)
+    let threshold = args.threshold.unwrap_or(0.0)
+    let res = mem.search(args.query, scope, empty_meta, limit, threshold)
+    if res.is_err() {
+        return json.stringify(ErrorResp { error: res.err().unwrap_or("search_memories failed") })
+    }
+    return json.stringify(res.unwrap_or(SearchResponse { results: [] }))
+}
+
+fn tool_get_all_memories(args: McpListArgs) -> str {
+    let mem = new_mcp_memora()
+    let scope = MemoryScope { user_id: args.user_id, agent_id: args.agent_id, run_id: args.run_id }
+    let items = mem.get_all(scope, args.limit.unwrap_or(100))
+    return json.stringify(ListMemoriesResp { results: items })
+}
+
+fn tool_update_memory(args: McpUpdateArgs) -> str {
+    let mem = new_mcp_memora()
+    let res = mem.update(args.memory_id, args.data)
+    if res.is_err() {
+        return json.stringify(ErrorResp { error: res.err().unwrap_or("update_memory failed") })
+    }
+    var empty_meta: map[str, str] = {}
+    return json.stringify(res.unwrap_or(MemoryItem {
+                id: args.memory_id, memory: args.data, hash: "", user_id: None, agent_id: None, run_id: None,
+                metadata: empty_meta, created_at: "", updated_at: "", expiration_date: None, score: None
+            }
+    ))
+}
+
+fn tool_delete_memory(args: McpIdArgs) -> str {
+    let mem = new_mcp_memora()
+    let res = mem.delete(args.memory_id)
+    if res.is_err() {
+        return json.stringify(ErrorResp { error: res.err().unwrap_or("delete_memory failed") })
+    }
+    return json.stringify(MsgResp { message: "Memory deleted" })
+}
+
+fn tool_memory_history(args: McpIdArgs) -> str {
+    let mem = new_mcp_memora()
+    let hist = mem.history(args.memory_id)
+    return json.stringify(ListHistoryResp { results: hist })
+}
+
+fn register_mcp_tools() {
+    mcp.tool("add_memory", "Extract and store memories from text for a user_id, agent_id, or run_id.", tool_add_memory)
+    mcp.tool("search_memories", "Search stored memories semantically by query and scope.", tool_search_memories)
+    mcp.tool("get_all_memories", "List all memories for a user_id, agent_id, or run_id.", tool_get_all_memories)
+    mcp.tool("update_memory", "Update an existing memory by memory_id.", tool_update_memory)
+    mcp.tool("delete_memory", "Delete a memory by memory_id.", tool_delete_memory)
+    mcp.tool("memory_history", "Get the audit history of a memory by memory_id.", tool_memory_history)
+}
+
+fn run_mcp_stdio() {
+    register_mcp_tools()
+    mcp.serve_stdio("memora", "0.1.0")
+}
+
+fn run_mcp_http(addr: str) {
+    register_mcp_tools()
+    io.eprint("Memora MCP HTTP server listening on http://" + addr)
+    mcp.serve_http(addr, "memora", "0.1.0")
+}

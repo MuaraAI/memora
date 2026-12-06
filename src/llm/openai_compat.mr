@@ -1,0 +1,92 @@
+import "../config.mr"
+import "../prompts.mr"
+import "../traits.mr"
+schema ChatMsgPayload {
+    role: str
+    content: str
+}
+
+schema ResponseFormatPayload {
+    type: str
+}
+
+schema ChatReqPayload {
+    model: str
+    messages: list[ChatMsgPayload]
+    temperature: f32
+    max_tokens: i64
+    response_format: ResponseFormatPayload
+}
+
+schema ChatChoiceMsg {
+    role: Option[str]
+    content: Option[str]
+}
+
+schema ChatChoice {
+    message: ChatChoiceMsg
+}
+
+schema ChatRespPayload {
+    choices: list[ChatChoice]
+}
+
+schema OpenAiCompatLlm {
+    config: LlmConfig
+}
+
+fn trim_trailing_slash(url: str) -> str {
+    var s = str.trim(url)
+    while len(s) > 0 && str.ends_with(s, "/") {
+        s = str.slice(s, 0, len(s) - 1)
+    }
+    return s
+}
+
+impl LlmClient for OpenAiCompatLlm {
+    fn complete_json(self, system_prompt: str, user_prompt: str) -> Result[str, str] {
+        let base = trim_trailing_slash(self.config.base_url)
+        let url = base + "/chat/completions"
+
+        var msgs: list[ChatMsgPayload] = [
+            ChatMsgPayload { role: "system", content: system_prompt },
+            ChatMsgPayload { role: "user", content: user_prompt }
+        ]
+        let payload = ChatReqPayload {
+            model: self.config.model,
+            messages: msgs,
+            temperature: self.config.temperature,
+            max_tokens: self.config.max_tokens,
+            response_format: ResponseFormatPayload { type: "json_object" }
+        }
+        let body = json.stringify(payload)
+
+        var hdrs: map[str, str] = {}
+        hdrs["Content-Type"] = "application/json"
+        if len(self.config.api_key) > 0 {
+            hdrs["Authorization"] = "Bearer " + self.config.api_key
+        }
+
+        var opts: map[str, str] = {}
+        opts["timeout_ms"] = "30000"
+
+        var attempt = 0
+        while attempt < 2 {
+            let resp = http.request_ex("POST", url, hdrs, body, opts)
+            if resp.status >= 200 && resp.status < 300 {
+                let parsed = json.parse(resp.body, ChatRespPayload)
+                if len(parsed.choices) == 0 {
+                    return Err("LLM response contained no choices")
+                }
+                let raw_content = parsed.choices[0].message.content.unwrap_or("")
+                return Ok(strip_json_fences(raw_content))
+            }
+            if attempt == 1 {
+                return Err("LLM HTTP error: " + resp.body)
+            }
+            attempt = attempt + 1
+            time.sleep_ms(300)
+        }
+        return Err("LLM request exhausted retries")
+    }
+}

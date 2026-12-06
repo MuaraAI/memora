@@ -1,0 +1,111 @@
+schema Message {
+    role: str
+    content: str
+}
+
+schema MemoryScope {
+    user_id: Option[str]
+    agent_id: Option[str]
+    run_id: Option[str]
+}
+
+impl MemoryScope {
+    fn is_empty(self) -> bool {
+        return self.user_id.is_none() && self.agent_id.is_none() && self.run_id.is_none()
+    }
+}
+
+schema MemoryItem {
+    id: str
+    memory: str
+    hash: str
+    user_id: Option[str]
+    agent_id: Option[str]
+    run_id: Option[str]
+    metadata: map[str, str]
+    created_at: str
+    updated_at: str
+    expiration_date: Option[str]
+    score: Option[f32]
+}
+
+schema MemoryEventResult {
+    id: str
+    memory: str
+    event: str
+    previous_memory: Option[str]
+}
+
+schema AddResponse {
+    results: list[MemoryEventResult]
+}
+
+schema SearchResponse {
+    results: list[MemoryItem]
+}
+
+schema HistoryItem {
+    id: str
+    memory_id: str
+    old_memory: Option[str]
+    new_memory: Option[str]
+    event: str
+    created_at: str
+    updated_at: str
+    is_deleted: i64
+    actor_id: Option[str]
+    role: Option[str]
+}
+
+schema LlmFactResponse {
+    facts: list[str]
+}
+
+schema LlmMemoryAction {
+    id: str
+    text: str
+    event: str
+    old_memory: Option[str]
+}
+
+schema LlmUpdateResponse {
+    memory: list[LlmMemoryAction]
+}
+
+fn sqrt_f32(x: f32) -> f32 {
+    if x <= 0.0 {
+        return 0.0
+    }
+    var g = x
+    if g < 1.0 {
+        g = 1.0
+    }
+    var i = 0
+    while i < 16 {
+        g = 0.5 * (g + x / g)
+        i = i + 1
+    }
+    return g
+}
+
+fn cosine_similarity(a: list[f32], b: list[f32]) -> f32 {
+    let n = len(a)
+    if n == 0 || n != len(b) {
+        return 0.0
+    }
+    var dot: f32 = 0.0
+    var norm_a: f32 = 0.0
+    var norm_b: f32 = 0.0
+    for i in 0..n {
+        let va = a[i]
+        let vb = b[i]
+        dot = dot + va * vb
+        norm_a = norm_a + va * va
+        norm_b = norm_b + vb * vb
+    }
+    let denom = sqrt_f32(norm_a) * sqrt_f32(norm_b)
+    if denom <= 0.0 {
+        return 0.0
+    }
+    return dot / denom
+}

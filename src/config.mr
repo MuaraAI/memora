@@ -1,0 +1,89 @@
+import "./i18n.mr"
+schema LlmConfig {
+    provider: str
+    base_url: str
+    api_key: str
+    model: str
+    temperature: f32
+    max_tokens: i64
+}
+
+schema EmbedderConfig {
+    provider: str
+    base_url: str
+    api_key: str
+    model: str
+}
+
+schema StoreConfig {
+    db_path: str
+}
+
+schema MemoraConfig {
+    lang: str
+    llm: LlmConfig
+    embedder: EmbedderConfig
+    store: StoreConfig
+    top_k_candidates: i64
+    api_key: str
+}
+
+fn first_non_empty(a: str, b: str, c: str, fallback: str) -> str {
+    if len(a) > 0 {
+        return a
+    }
+    if len(b) > 0 {
+        return b
+    }
+    if len(c) > 0 {
+        return c
+    }
+    return fallback
+}
+
+impl MemoraConfig {
+    fn from_env() -> MemoraConfig {
+        let lang = normalize_lang(env.get_or("MEMORA_LANG", "en"))
+        let openai_key = env.get_or("OPENAI_API_KEY", "")
+        let mora_key = env.get_or("MORA_LLM_API_KEY", "")
+        let llm_key = first_non_empty(env.get_or("MEMORA_LLM_API_KEY", ""), mora_key, openai_key, "")
+        let embed_key = first_non_empty(env.get_or("MEMORA_EMBED_API_KEY", ""), llm_key, openai_key, "")
+
+        let mora_url = env.get_or("MORA_LLM_BASE_URL", "")
+        let llm_url = first_non_empty(env.get_or("MEMORA_LLM_BASE_URL", ""), mora_url, "", "https://api.openai.com/v1")
+        let embed_url = first_non_empty(env.get_or("MEMORA_EMBED_BASE_URL", ""), llm_url, "", "https://api.openai.com/v1")
+
+        let mora_model = env.get_or("MORA_LLM_MODEL", "")
+        let llm_model = first_non_empty(env.get_or("MEMORA_LLM_MODEL", ""), mora_model, "", "gpt-4o-mini")
+        let embed_model = first_non_empty(env.get_or("MEMORA_EMBED_MODEL", ""), env.get_or("MORA_EMBED_MODEL", ""), "", "text-embedding-3-small")
+
+        let db_path = env.get_or("MEMORA_DB_PATH", "./memora.db")
+        let server_api_key = env.get_or("MEMORA_API_KEY", "")
+
+        return MemoraConfig {
+            lang: lang,
+            llm: LlmConfig {
+                provider: env.get_or("MEMORA_LLM_PROVIDER", "openai"),
+                base_url: llm_url,
+                api_key: llm_key,
+                model: llm_model,
+                temperature: 0.1,
+                max_tokens: 2000
+            }
+            ,
+            embedder: EmbedderConfig {
+                provider: env.get_or("MEMORA_EMBED_PROVIDER", "openai"),
+                base_url: embed_url,
+                api_key: embed_key,
+                model: embed_model
+            }
+            ,
+            store: StoreConfig {
+                db_path: db_path
+            }
+            ,
+            top_k_candidates: 5,
+            api_key: server_api_key
+        }
+    }
+}
