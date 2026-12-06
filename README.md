@@ -23,7 +23,17 @@ It compiles into a **single zero-dependency native binary** (`mora build --nativ
 
 ## Prerequisites & Installation
 
-### 1. Install Mora (`>= 0.5.0`) & C Compiler
+### Option A: One-Line Prebuilt Binary (Linux / macOS / Windows)
+
+```bash
+# Linux (x86_64) & macOS (arm64)
+curl -fsSL https://memora.muaraai.com/install.sh | sh
+
+# Windows (x86_64 PowerShell)
+irm https://memora.muaraai.com/install.ps1 | iex
+```
+
+### Option B: Build from Source (`mora >= 0.5.0`)
 
 Memora is written in Mora (`.mr`). Install the Mora toolchain first (plus `gcc` or `clang` for `--native` builds):
 

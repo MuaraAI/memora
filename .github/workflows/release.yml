@@ -7,8 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (e.g. v0.1.0)"
+        description: "Release tag (e.g. v0.2.0)"
         required: true
+        type: string
 
 permissions:
   contents: write
@@ -22,15 +23,12 @@ jobs:
           - os: ubuntu-latest
             target: linux-x86_64
             bin_name: memora-linux-x86_64
-            shell: bash
           - os: macos-latest
             target: macos-arm64
             bin_name: memora-macos-arm64
-            shell: bash
           - os: windows-latest
             target: windows-x86_64
             bin_name: memora-windows-x86_64.exe
-            shell: pwsh
 
     runs-on: ${{ matrix.os }}
     steps:
@@ -50,28 +48,26 @@ jobs:
         shell: pwsh
         run: |
           irm https://raw.githubusercontent.com/MuaraAI/Mora/main/install.ps1 | iex
-          "$HOME\.mora\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          "$env:USERPROFILE\.mora\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
 
-      - name: Check and test
-        shell: ${{ matrix.shell }}
+      - name: Check, test, and build (POSIX)
+        if: runner.os != 'Windows'
+        shell: bash
         run: |
           mora --version
           mora check
           mora test
+          mora build --native --portable -o ${{ matrix.bin_name }}
+          shasum -a 256 ${{ matrix.bin_name }} > ${{ matrix.bin_name }}.sha256
 
-      - name: Build portable native binary
-        shell: ${{ matrix.shell }}
-        run: mora build --native --portable -o ${{ matrix.bin_name }}
-
-      - name: Generate SHA-256 checksum (POSIX)
-        if: runner.os != 'Windows'
-        shell: bash
-        run: shasum -a 256 ${{ matrix.bin_name }} > ${{ matrix.bin_name }}.sha256
-
-      - name: Generate SHA-256 checksum (Windows)
+      - name: Check, test, and build (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
+          mora --version
+          mora check
+          mora test
+          mora build --native --portable -o ${{ matrix.bin_name }}
           $h = (Get-FileHash -Algorithm SHA256 ${{ matrix.bin_name }}).Hash.ToLower()
           "$h  ${{ matrix.bin_name }}" | Out-File -FilePath "${{ matrix.bin_name }}.sha256" -Encoding ascii
 

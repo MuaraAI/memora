@@ -23,7 +23,17 @@ Memora dapat dikompilasi menjadi **satu binary native tanpa dependensi** (`mora 
 
 ## Prasyarat & Instalasi
 
-### 1. Instal Mora (`>= 0.5.0`) & Compiler C
+### Opsi A: Instalasi Satu Baris Binary Siap Pakai (Linux / macOS / Windows)
+
+```bash
+# Linux (x86_64) & macOS (arm64)
+curl -fsSL https://memora.muaraai.com/install.sh | sh
+
+# Windows (x86_64 PowerShell)
+irm https://memora.muaraai.com/install.ps1 | iex
+```
+
+### Opsi B: Build dari Source (`mora >= 0.5.0`)
 
 Memora ditulis dalam bahasa Mora (`.mr`). Instal toolchain Mora terlebih dahulu (serta `gcc` atau `clang` untuk kompilasi `--native`):
 
