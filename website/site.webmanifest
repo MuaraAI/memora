@@ -1,0 +1,16 @@
+{
+  "name": "Memora",
+  "short_name": "Memora",
+  "description": "Mem0-compatible AI memory layer written 100% in Mora (.mr) by MuaraAI.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0F1115",
+  "theme_color": "#0F1115",
+  "icons": [
+    {
+      "src": "assets/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

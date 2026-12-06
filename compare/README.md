@@ -6,6 +6,8 @@ Before releasing **Memora v1.0**, this suite benchmarks and verifies **Memora (1
 
 ## Measured Results (Linux x86_64, `mora 0.5.0`)
 
+![Memora vs Mem0 Benchmark](benchmark.svg)
+
 Workload: 500 memory inserts + 500 `history` audit rows, top-10 cosine similarity search (`8D` vector), 50 updates, and scope deletion (`compare/bench_memora.mr` vs `compare/bench_mem0.py` using `mem0/memory/storage.py` `SQLiteManager`).
 
 | Metric | Memora Native (`--native`) | Memora Interpreter (`mora run`) | Mem0 Python (`SQLiteManager`) |

@@ -44,3 +44,7 @@ echo -n "Memora Interpreter: "
 mora run compare/bench_memora.mr
 echo -n "Mem0 Python:        "
 python3 compare/bench_mem0.py
+
+echo ""
+echo "=== 4. Generate SVG Benchmark Chart ==="
+python3 compare/generate_svg.py "$BENCH_BIN"

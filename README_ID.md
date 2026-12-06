@@ -80,6 +80,8 @@ cp .env.example .env
   - [Panduan CLI & Library](docs/cli_ID.md)
   - [Roadmap](docs/roadmap_ID.md)
 - **Perbandingan & Benchmark Mem0**: [compare/README_ID.md](compare/README_ID.md) ([English](compare/README.md)) — binary ELF64 native **258 KB**, cold-start **2,90 ms**, **89 ms** vs **311 ms** (~3,5x lebih cepat dari Mem0 Python `SQLiteManager` pada beban 500 memori)
+
+![Benchmark Memora vs Mem0](compare/benchmark.svg)
 - **Skill AI Agent**: [skills/memora/SKILL.md](skills/memora/SKILL.md) (`npx skills add MuaraAI/memora`)
 - **Sistem Desain & Website (`memora.muaraai.com`)**: [DESIGN.md](DESIGN.md) & [website/](website/)
 

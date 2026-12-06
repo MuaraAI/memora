@@ -6,6 +6,8 @@ Sebelum merilis **Memora v1.0**, suite ini melakukan benchmark dan verifikasi **
 
 ## Hasil Pengukuran Nyata (Linux x86_64, `mora 0.5.0`)
 
+![Benchmark Memora vs Mem0](benchmark.svg)
+
 Beban uji: 500 insert memori + 500 baris audit `history`, pencarian cosine similarity top-10 (vektor `8D`), 50 update, dan hapus berdasarkan scope (`compare/bench_memora.mr` vs `compare/bench_mem0.py` menggunakan `SQLiteManager` dari `mem0/memory/storage.py`).
 
 | Metrik | Memora Native (`--native`) | Memora Interpreter (`mora run`) | Mem0 Python (`SQLiteManager`) |

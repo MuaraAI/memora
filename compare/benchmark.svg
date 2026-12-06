@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 520" width="920" height="520" role="img" aria-labelledby="bench-title bench-desc">
+  <title id="bench-title">Memora Native vs Mem0 Python Benchmark</title>
+  <desc id="bench-desc">Measured cold-start, total 500-memory workload, and per-operation latency comparison.</desc>
+  <defs>
+    <style>
+      .bg { fill: #0F1115; }
+      .card { fill: #171A20; stroke: #2C323D; stroke-width: 1; }
+      .title { fill: #F0EEE9; font-family: system-ui, -apple-system, sans-serif; font-size: 18px; font-weight: 700; }
+      .subtitle { fill: #A3A8B2; font-family: system-ui, -apple-system, sans-serif; font-size: 12px; }
+      .panel-title { fill: #F0EEE9; font-family: system-ui, -apple-system, sans-serif; font-size: 13px; font-weight: 600; }
+      .label { fill: #F0EEE9; font-family: system-ui, -apple-system, sans-serif; font-size: 12px; }
+      .muted { fill: #A3A8B2; font-family: ui-monospace, monospace; font-size: 11px; }
+      .val { fill: #F0EEE9; font-family: ui-monospace, monospace; font-size: 11px; font-weight: 600; }
+      .accent { fill: #2DC49A; }
+      .mid { fill: #748094; }
+      .base { fill: #4A5260; }
+      .track { fill: #1E232B; }
+    </style>
+  </defs>
+  <rect class="bg" x="0" y="0" width="920" height="520" rx="12"/>
+  <text class="title" x="28" y="38">Memora (Mora Native) vs Mem0 (Python SQLiteManager)</text>
+  <text class="subtitle" x="28" y="58">Measured on Linux x86_64 | Binary: 258 KB ELF64 | Workload: 500 memories + history + top-10 cosine search + 50 updates + delete (lower is faster)</text>
+
+  <!-- Legend -->
+  <rect class="accent" x="28" y="74" width="12" height="12" rx="2"/>
+  <text class="label" x="46" y="84">Memora Native (--native)</text>
+  <rect class="mid" x="220" y="74" width="12" height="12" rx="2"/>
+  <text class="label" x="238" y="84">Memora Interpreter (mora run)</text>
+  <rect class="base" x="450" y="74" width="12" height="12" rx="2"/>
+  <text class="label" x="468" y="84">Mem0 Python (SQLiteManager)</text>
+
+  <!-- Panel 1: Cold-Start -->
+  <rect class="card" x="28" y="102" width="420" height="145" rx="8"/>
+  <text class="panel-title" x="46" y="128">1. CLI Cold-Start Latency (ms)</text>
+  <text class="label" x="46" y="160">Memora Native</text>
+  <rect class="track" x="46" y="168" width="320" height="14" rx="3"/>
+  <rect class="accent" x="46" y="168" width="18.0" height="14" rx="3"/>
+  <text class="val" x="374" y="179">5.44 ms</text>
+  <text class="label" x="46" y="206">Python3 stdlib (sqlite3+json)</text>
+  <rect class="track" x="46" y="214" width="320" height="14" rx="3"/>
+  <rect class="base" x="46" y="214" width="320.0" height="14" rx="3"/>
+  <text class="val" x="374" y="225">96.97 ms</text>
+
+  <!-- Panel 2: Total Workload -->
+  <rect class="card" x="472" y="102" width="420" height="145" rx="8"/>
+  <text class="panel-title" x="490" y="128">2. Total 500-Memory Workload (ms)</text>
+  <text class="label" x="490" y="156">Memora Native</text>
+  <rect class="track" x="625" y="145" width="200" height="13" rx="3"/>
+  <rect class="accent" x="625" y="145" width="39.9" height="13" rx="3"/>
+  <text class="val" x="833" y="156">162 ms</text>
+  <text class="label" x="490" y="186">Memora Interpreter</text>
+  <rect class="track" x="625" y="175" width="200" height="13" rx="3"/>
+  <rect class="mid" x="625" y="175" width="52.9" height="13" rx="3"/>
+  <text class="val" x="833" y="186">215 ms</text>
+  <text class="label" x="490" y="216">Mem0 Python</text>
+  <rect class="track" x="625" y="205" width="200" height="13" rx="3"/>
+  <rect class="base" x="625" y="205" width="200.0" height="13" rx="3"/>
+  <text class="val" x="833" y="216">813 ms</text>
+
+  <!-- Panel 3: Operation Breakdown -->
+  <rect class="card" x="28" y="264" width="864" height="232" rx="8"/>
+  <text class="panel-title" x="46" y="290">3. Operation Breakdown (ms, lower is faster)</text>
+  <text class="label" x="46" y="320">500 Inserts + History</text>
+  <rect class="track" x="225" y="310" width="160" height="11" rx="2"/>
+  <rect class="accent" x="225" y="310" width="32.4" height="11" rx="2"/>
+  <text class="val" x="391" y="320">154 ms</text>
+  <rect class="track" x="445" y="310" width="160" height="11" rx="2"/>
+  <rect class="mid" x="445" y="310" width="21.7" height="11" rx="2"/>
+  <text class="val" x="611" y="320">103 ms</text>
+  <rect class="track" x="665" y="310" width="160" height="11" rx="2"/>
+  <rect class="base" x="665" y="310" width="160.0" height="11" rx="2"/>
+  <text class="val" x="831" y="320">761 ms</text>
+  <text class="label" x="46" y="362">Top-10 Cosine Search</text>
+  <rect class="track" x="225" y="352" width="160" height="11" rx="2"/>
+  <rect class="accent" x="225" y="352" width="5.9" height="11" rx="2"/>
+  <text class="val" x="391" y="362">4 ms</text>
+  <rect class="track" x="445" y="352" width="160" height="11" rx="2"/>
+  <rect class="mid" x="445" y="352" width="160.0" height="11" rx="2"/>
+  <text class="val" x="611" y="362">108 ms</text>
+  <rect class="track" x="665" y="352" width="160" height="11" rx="2"/>
+  <rect class="base" x="665" y="352" width="25.2" height="11" rx="2"/>
+  <text class="val" x="831" y="362">17 ms</text>
+  <text class="label" x="46" y="404">50 Updates</text>
+  <rect class="track" x="225" y="394" width="160" height="11" rx="2"/>
+  <rect class="accent" x="225" y="394" width="14.5" height="11" rx="2"/>
+  <text class="val" x="391" y="404">3 ms</text>
+  <rect class="track" x="445" y="394" width="160" height="11" rx="2"/>
+  <rect class="mid" x="445" y="394" width="9.7" height="11" rx="2"/>
+  <text class="val" x="611" y="404">2 ms</text>
+  <rect class="track" x="665" y="394" width="160" height="11" rx="2"/>
+  <rect class="base" x="665" y="394" width="160.0" height="11" rx="2"/>
+  <text class="val" x="831" y="404">33 ms</text>
+  <text class="label" x="46" y="446">Scope Delete</text>
+  <rect class="track" x="225" y="436" width="160" height="11" rx="2"/>
+  <rect class="accent" x="225" y="436" width="80.0" height="11" rx="2"/>
+  <text class="val" x="391" y="446">1 ms</text>
+  <rect class="track" x="445" y="436" width="160" height="11" rx="2"/>
+  <rect class="mid" x="445" y="436" width="160.0" height="11" rx="2"/>
+  <text class="val" x="611" y="446">2 ms</text>
+  <rect class="track" x="665" y="436" width="160" height="11" rx="2"/>
+  <rect class="base" x="665" y="436" width="160.0" height="11" rx="2"/>
+  <text class="val" x="831" y="446">2 ms</text>
+  <text class="muted" x="46" y="484">Generated by compare/generate_svg.py via compare/run_compare.sh</text>
+</svg>

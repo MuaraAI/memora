@@ -1,0 +1,27 @@
+# Memora
+
+> Mem0-compatible AI memory layer written 100% in Mora (.mr) by MuaraAI.
+
+- Website: https://memora.muaraai.com/
+- Repository: https://github.com/MuaraAI/memora
+- Release v0.1.0: https://github.com/MuaraAI/memora/releases/tag/v0.1.0
+- License: Apache-2.0 (clean-room port inspired by and compatible with Mem0, Copyright 2023 Taranjeet Singh)
+
+## Key Facts
+
+- Written 100% in Mora v0.5.0 (.mr) and compiled to a single 258 KB (264,160 bytes) ELF64 native binary (`mora build --native -o memora`).
+- Zero Python or Docker required at runtime; built-in SQLite WAL vector + history store (`db.*`) with pure-Mora cosine similarity.
+- Supports OpenAI-compatible LLM & Embedding providers (OpenAI, OpenRouter, Groq, Ollama, vLLM, Gemini OpenAI-compat) via `http.request_ex`.
+- Bilingual runtime (`en` and `id`) via `MEMORA_LANG`, `memora lang <en|id>`, `--lang <en|id>`, and `POST /configure`.
+
+## Measured Benchmarks (Linux x86_64)
+
+- CLI cold-start: 2.90 ms (Memora native) vs 52.15 ms (Python3 stdlib sqlite3+json).
+- 500-memory workload (500 inserts + history, top-10 cosine search, 50 updates, scope delete): 89 ms total (Memora native) vs 311 ms (Mem0 Python SQLiteManager).
+
+## Surfaces
+
+- REST API (`memora serve --addr 127.0.0.1:8000`): 12 Mem0-compatible endpoints + optional `MEMORA_API_KEY` Bearer auth.
+- MCP Server (`memora mcp` / `memora mcp --http 127.0.0.1:8001`): exposes `add_memory`, `search_memories`, `get_all_memories`, `update_memory`, `delete_memory`, `memory_history`.
+- CLI (`memora add`, `search`, `list`, `get`, `update`, `delete`, `history`, `reset`, `lang`).
+- Mora Library (`import "./src/memory.mr"`).

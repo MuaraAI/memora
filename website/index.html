@@ -5,7 +5,57 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Memora: Mem0-Compatible Memory Layer in 100% Mora</title>
   <meta name="description" content="Memora is a Mem0-compatible AI memory layer written 100% in Mora (.mr) by MuaraAI. Compiles to a single 258 KB native binary with REST API, MCP server, and CLI.">
+  <meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#0F1115">
+  <link rel="canonical" href="https://memora.muaraai.com/">
+  <link rel="manifest" href="site.webmanifest">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Memora">
+  <meta property="og:title" content="Memora: Mem0-Compatible Memory Layer in 100% Mora">
+  <meta property="og:description" content="Clean-room Mem0-compatible AI memory engine written 100% in Mora (.mr). Compiles to a single 258 KB ELF64 binary with 2.90 ms cold-start, REST API, MCP server, and CLI.">
+  <meta property="og:url" content="https://memora.muaraai.com/">
+  <meta property="og:image" content="https://memora.muaraai.com/assets/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Memora: Mem0-Compatible AI Memory Layer in 100% Mora">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="id_ID">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Memora: Mem0-Compatible Memory Layer in 100% Mora">
+  <meta name="twitter:description" content="Clean-room Mem0-compatible AI memory engine in 100% Mora (.mr). 258 KB native binary, 2.90 ms cold-start, REST + MCP + CLI.">
+  <meta name="twitter:image" content="https://memora.muaraai.com/assets/og-image.png">
+  <meta name="twitter:image:alt" content="Memora: Mem0-Compatible AI Memory Layer in 100% Mora">
+
+  <!-- Structured Data (JSON-LD) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Memora",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Linux, macOS, Windows",
+    "softwareVersion": "0.1.0",
+    "description": "Mem0-compatible AI memory layer written 100% in Mora (.mr) by MuaraAI, with REST API, MCP server, CLI, and SQLite WAL vector store.",
+    "url": "https://memora.muaraai.com/",
+    "codeRepository": "https://github.com/MuaraAI/memora",
+    "license": "https://www.apache.org/licenses/LICENSE-2.0",
+    "author": {
+      "@type": "Organization",
+      "name": "MuaraAI",
+      "url": "https://github.com/MuaraAI"
+    },
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet">
@@ -292,11 +342,11 @@ fn main() {
           <ul class="roadmap-list">
             <li>
               <span class="ver mono">v0.1</span>
-              <span data-i18n="road_v01">Shipped: Core engine, SQLite WAL store, OpenAI-compat HTTP, REST API, MCP server, CLI, and EN/ID i18n.</span>
+              <span data-i18n="road_v01">Shipped: Core engine, SQLite WAL store, OpenAI-compat HTTP, REST API, MCP server, CLI, EN/ID i18n, and Linux/macOS/Windows release CI.</span>
             </li>
             <li>
               <span class="ver mono">v0.2</span>
-              <span data-i18n="road_v02">Planned: GraphStore entity/relation extraction, Reranker trait, and advanced metadata operators ($in, $gt, $lt, $ne).</span>
+              <span data-i18n="road_v02">Next: GraphStore entity/relation extraction, Reranker trait, metadata operators ($in, $gt, $lt, $ne), and full-surface compare benchmarks.</span>
             </li>
             <li>
               <span class="ver mono">v0.3</span>
