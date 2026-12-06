@@ -72,10 +72,11 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
+          $ErrorActionPreference = "Stop"
           mora --version
           mora check
           mora test
-          mora build --native --portable -o ${{ matrix.bin_name }}
+          mora build -o ${{ matrix.bin_name }}
           $h = (Get-FileHash -Algorithm SHA256 ${{ matrix.bin_name }}).Hash.ToLower()
           "$h  ${{ matrix.bin_name }}" | Out-File -FilePath "${{ matrix.bin_name }}.sha256" -Encoding ascii
 
