@@ -1,10 +1,15 @@
 import "../src/types.mr"
 import "../src/store/sqlite_vector.mr"
 import "../src/store/sqlite_history.mr"
+import "../src/store/sqlite_graph.mr"
+import "../src/reranker/lexical.mr"
 schema BenchSummary {
     count: i64
     insert_ms: i64
     search_ms: i64
+    filter_ms: i64
+    rerank_ms: i64
+    graph_ms: i64
     update_ms: i64
     delete_ms: i64
     hits: i64
@@ -40,18 +45,25 @@ fn main() {
     let db_path = "/tmp/memora_bench_" + crypto.random_hex(4) + ".db"
     let vs = SqliteVectorStore { db_path: db_path }
     let hs = SqliteHistoryStore { db_path: db_path }
+    let gs = SqliteGraphStore { db_path: db_path }
     vs.init()
     hs.init()
+    gs.init()
 
     let n: i64 = 500
     let scope = MemoryScope { user_id: Some("bench_user"), agent_id: None, run_id: None }
-    var meta: map[str, str] = {}
-    meta["suite"] = "bench"
 
     let t0 = time.now_ms()
     for i in 0..n {
         let mid = "m_" + id_str(i)
-        let txt = "Memory item number " + id_str(i)
+        var topic = "work"
+        if i % 2 == 0 {
+            topic = "food"
+        }
+        var meta: map[str, str] = {}
+        meta["topic"] = topic
+        meta["priority"] = id_str(i % 20)
+        let txt = "Memory item number " + id_str(i) + " " + topic
         let item = MemoryItem {
             id: mid,
             memory: txt,
@@ -70,30 +82,59 @@ fn main() {
     }
     let t1 = time.now_ms()
 
+    let qvec: list[f32] = [1.0, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8]
     var empty_filter: map[str, str] = {}
-    let hits = vs.search([1.0, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8], scope, empty_filter, 10, 0.5, "2026-12-07T00:00:00Z")
+    let hits = vs.search(qvec, scope, empty_filter, 10, 0.5, "2026-12-07T00:00:00Z")
     let t2 = time.now_ms()
+
+    var adv_filter: map[str, str] = {}
+    adv_filter["topic"] = "$in:food,travel"
+    adv_filter["priority"] = "$gt:10"
+    let f_hits = vs.search(qvec, scope, adv_filter, 10, 0.5, "2026-12-07T00:00:00Z")
+    let t3 = time.now_ms()
+
+    let cand = vs.search(qvec, scope, empty_filter, 30, 0.0, "2026-12-07T00:00:00Z")
+    let reranker = HybridLexicalReranker { vec_weight: 0.7, lex_weight: 0.3 }
+    let r_hits = reranker.rerank("food number 42", cand, 10)
+    let t4 = time.now_ms()
+
+    for g in 0..100 {
+        let src = "entity_" + id_str(g % 25)
+        let dst = "entity_" + id_str((g + 1) % 25)
+        gs.add_relation(src, "RELATES_TO", dst, scope, "2026-12-07T00:00:00Z")
+    }
+    let g_hits = gs.search_relations("entity_0", scope, 20)
+    let t5 = time.now_ms()
 
     for i in 0..50 {
         let mid = "m_" + id_str(i)
         vs.update(mid, "Updated " + id_str(i), "h", make_vec(i + 1), "2026-12-07T00:01:00Z")
     }
-    let t3 = time.now_ms()
+    let t6 = time.now_ms()
 
     vs.delete_by_scope(scope)
-    let t4 = time.now_ms()
+    gs.delete_by_scope(scope)
+    let t7 = time.now_ms()
 
     if fs.exists(db_path) {
         fs.remove(db_path)
+    }
+
+    var total_hits = len(hits)
+    if len(f_hits) == 0 || len(r_hits) == 0 || len(g_hits) == 0 {
+        total_hits = 0
     }
 
     let summary = BenchSummary {
         count: n,
         insert_ms: t1 - t0,
         search_ms: t2 - t1,
-        update_ms: t3 - t2,
-        delete_ms: t4 - t3,
-        hits: len(hits)
+        filter_ms: t3 - t2,
+        rerank_ms: t4 - t3,
+        graph_ms: t5 - t4,
+        update_ms: t6 - t5,
+        delete_ms: t7 - t6,
+        hits: total_hits
     }
     print(json.stringify(summary))
 }
