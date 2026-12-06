@@ -4,12 +4,15 @@ import "./prompts.mr"
 import "./traits.mr"
 import "./store/sqlite_vector.mr"
 import "./store/sqlite_history.mr"
+import "./store/sqlite_graph.mr"
+import "./reranker/lexical.mr"
 schema Memora[L: LlmClient, E: Embedder] {
     config: MemoraConfig
     llm: L
     embedder: E
     vector_store: SqliteVectorStore
     history_store: SqliteHistoryStore
+    graph_store: SqliteGraphStore
 }
 
 schema ExistingPromptItem {
@@ -145,14 +148,17 @@ fn actor_from_scope(scope: MemoryScope) -> Option[str] {
 fn create_memora[L: LlmClient, E: Embedder](cfg: MemoraConfig, llm_client: L, embed_client: E) -> Memora[L, E] {
     let vs = SqliteVectorStore { db_path: cfg.store.db_path }
     let hs = SqliteHistoryStore { db_path: cfg.store.db_path }
+    let gs = SqliteGraphStore { db_path: cfg.store.db_path }
     vs.init()
     hs.init()
+    gs.init()
     return Memora[L, E] {
         config: cfg,
         llm: llm_client,
         embedder: embed_client,
         vector_store: vs,
-        history_store: hs
+        history_store: hs,
+        graph_store: gs
     }
 }
 
@@ -378,6 +384,21 @@ impl[L: LlmClient, E: Embedder] Memora[L, E] {
             }
         }
 
+        if self.config.enable_graph {
+            let g_res = self.llm.complete_json(graph_extraction_prompt(), convo)
+            if g_res.is_ok() {
+                let g_raw = strip_json_fences(g_res.unwrap_or("{}"))
+                if str.starts_with(g_raw, "{") {
+                    let g_parsed = json.parse(g_raw, LlmGraphResponse)
+                    for rel in g_parsed.relations {
+                        self.graph_store.upsert_entity(rel.source, rel.source_type.unwrap_or("entity"), scope, ts)
+                        self.graph_store.upsert_entity(rel.destination, rel.destination_type.unwrap_or("entity"), scope, ts)
+                        self.graph_store.add_relation(rel.source, rel.relationship, rel.destination, scope, ts)
+                    }
+                }
+            }
+        }
+
         return Ok(AddResponse { results: results })
     }
 
@@ -391,8 +412,24 @@ impl[L: LlmClient, E: Embedder] Memora[L, E] {
             return Err(emb_res.err().unwrap_or("Embedding failed"))
         }
         let qvec = emb_res.unwrap_or([])
-        let hits = self.vector_store.search(qvec, scope, filters, limit, threshold, now_iso())
+        var fetch_limit = limit
+        if self.config.enable_rerank && limit > 0 {
+            fetch_limit = limit * 3
+        }
+        var hits = self.vector_store.search(qvec, scope, filters, fetch_limit, threshold, now_iso())
+        if self.config.enable_rerank {
+            let reranker = HybridLexicalReranker { vec_weight: 0.7, lex_weight: 0.3 }
+            hits = reranker.rerank(q, hits, limit)
+        }
         return Ok(SearchResponse { results: hits })
+    }
+
+    fn get_relations(self, scope: MemoryScope, limit: i64) -> list[GraphRelation] {
+        return self.graph_store.list_relations(scope, limit)
+    }
+
+    fn search_graph(self, query: str, scope: MemoryScope, limit: i64) -> list[GraphRelation] {
+        return self.graph_store.search_relations(query, scope, limit)
     }
 
     fn get(self, memory_id: str) -> Option[MemoryItem] {
@@ -462,6 +499,7 @@ impl[L: LlmClient, E: Embedder] Memora[L, E] {
             self.history_store.add_history(item.id, Some(item.memory), None, "DELETE", item.created_at, ts, 1, actor_from_scope(scope), Some("user"))
         }
         self.vector_store.delete_by_scope(scope)
+        self.graph_store.delete_by_scope(scope)
     }
 
     fn history(self, memory_id: str) -> list[HistoryItem] {
@@ -471,5 +509,6 @@ impl[L: LlmClient, E: Embedder] Memora[L, E] {
     fn reset(self) {
         self.vector_store.reset()
         self.history_store.reset()
+        self.graph_store.reset()
     }
 }

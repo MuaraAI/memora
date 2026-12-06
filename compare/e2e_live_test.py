@@ -32,7 +32,19 @@ class MockOpenAiHandler(http.server.BaseHTTPRequestHandler):
         if self.path.endswith("/chat/completions"):
             msgs = req.get("messages", [])
             sys_prompt = msgs[0].get("content", "") if msgs else ""
-            if "Organizer" in sys_prompt:
+            if "Knowledge Graph Extractor" in sys_prompt:
+                content = json.dumps({
+                    "relations": [
+                        {
+                            "source": "alice",
+                            "source_type": "person",
+                            "relationship": "LIKES",
+                            "destination": "nasi goreng",
+                            "destination_type": "food",
+                        }
+                    ]
+                })
+            elif "Organizer" in sys_prompt:
                 content = json.dumps({"facts": ["Likes nasi goreng", "Builds compilers in Mora"]})
             else:
                 content = json.dumps({
@@ -110,6 +122,8 @@ def run_rest_e2e(memora_bin: str, mock_url: str, db_path: str):
     env["MEMORA_DB_PATH"] = db_path
     env["MEMORA_API_KEY"] = "e2e-secret"
     env["MEMORA_LANG"] = "en"
+    env["MEMORA_ENABLE_GRAPH"] = "true"
+    env["MEMORA_ENABLE_RERANK"] = "true"
 
     proc = subprocess.Popen(
         [memora_bin, "serve", "--addr", addr],
@@ -168,6 +182,17 @@ def run_rest_e2e(memora_bin: str, mock_url: str, db_path: str):
         # 7. GET /memories/{id}/history
         st, hist = http_call(f"{base_url}/memories/{mid}/history", token="e2e-secret")
         assert st == 200 and len(hist["results"]) == 2
+
+        # 7b. GET /graph & POST /graph/search (v0.2)
+        st, g_list = http_call(f"{base_url}/graph?user_id=alice", token="e2e-secret")
+        assert st == 200 and len(g_list["relations"]) >= 1, g_list
+        st, g_search = http_call(
+            f"{base_url}/graph/search",
+            method="POST",
+            body={"query": "nasi goreng", "user_id": "alice", "limit": 10},
+            token="e2e-secret",
+        )
+        assert st == 200 and len(g_search["relations"]) >= 1, g_search
 
         # 8. POST /configure -> switch lang to "id" & GET /configure redaction
         st, cfg_upd = http_call(
@@ -245,7 +270,7 @@ def run_mcp_e2e(memora_bin: str, mock_url: str, db_path: str):
         mcp_send(proc, {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}})
         tools_resp = mcp_recv(proc)
         names = {t["name"] for t in tools_resp["result"]["tools"]}
-        expected = {"add_memory", "search_memories", "get_all_memories", "update_memory", "delete_memory", "memory_history"}
+        expected = {"add_memory", "search_memories", "get_all_memories", "update_memory", "delete_memory", "memory_history", "search_graph"}
         assert expected.issubset(names), f"Missing MCP tools: {expected - names}"
 
         mcp_send(proc, {

@@ -12,11 +12,11 @@
 - [x] `compare/` benchmark suite (`benchmark.svg`, `bench_mem0.py`, `e2e_live_test.py`) & `skills/memora/SKILL.md`
 - [x] Cross-platform Release CI workflow (`.github/workflows/release.yml`: Linux x86_64, macOS arm64, Windows x86_64 `.exe`)
 
-## v0.2.0 — Graph Memory, Reranking & Full Parity Benchmarks (Next)
-- [ ] `trait GraphStore` + SQLite entity/relation graph extraction (`entities` & `relations` tables, multi-hop neighborhood search)
-- [ ] `trait Reranker` (optional LLM / cross-encoder / score-fusion reranking after vector retrieval)
-- [ ] Advanced metadata filter operators (`$in`, `$gt`, `$lt`, `$ne`, `$contains`)
-- [ ] Expanded head-to-head `compare/` benchmark suite covering graph queries, reranked search, filtered search, and memory RSS vs Mem0
+## v0.2.0 — Graph Memory & Reranking (Shipped)
+- [x] SQLite `SqliteGraphStore` entity/relation extraction (`entities` & `relations` tables, 1-hop neighborhood search)
+- [x] `trait Reranker` + `HybridLexicalReranker` (cosine + lexical token overlap)
+- [x] Advanced metadata filter operators (`$in:`, `$gt:`, `$lt:`, `$gte:`, `$lte:`, `$ne:`, `$contains:`)
+- [x] REST (`GET /graph`, `POST /graph/search`), MCP (`search_graph`), and CLI (`memora graph`) support
 
 ## v0.3.0 — External Adapters & Tooling
 - [ ] HTTP adapters for Qdrant, pgvector, and Neo4j

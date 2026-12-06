@@ -109,13 +109,110 @@ fn map_has_str_key(m: map[str, str], target: str) -> bool {
     return false
 }
 
+fn try_parse_i64(s: str) -> Option[i64] {
+    let trimmed = str.trim(s)
+    if len(trimmed) == 0 {
+        return None
+    }
+    var start = 0
+    var neg = false
+    if str.starts_with(trimmed, "-") {
+        neg = true
+        start = 1
+    }
+    if start >= len(trimmed) {
+        return None
+    }
+    var acc: i64 = 0
+    for i in start..len(trimmed) {
+        let ch = str.byte_at(trimmed, i)
+        if ch < 48 || ch > 57 {
+            return None
+        }
+        acc = acc * 10 + (ch - 48)
+    }
+    if neg {
+        return Some(-acc)
+    }
+    return Some(acc)
+}
+
+fn compare_meta_values(actual: str, target: str) -> i64 {
+    let na = try_parse_i64(actual)
+    let nb = try_parse_i64(target)
+    if na.is_some() && nb.is_some() {
+        let a = na.unwrap_or(0)
+        let b = nb.unwrap_or(0)
+        if a < b {
+            return -1
+        }
+        if a > b {
+            return 1
+        }
+        return 0
+    }
+    if actual < target {
+        return -1
+    }
+    if actual > target {
+        return 1
+    }
+    return 0
+}
+
+fn matches_filter_expr(has_key: bool, actual: str, expr: str) -> bool {
+    if str.starts_with(expr, "$ne:") {
+        let target = str.slice(expr, 4, len(expr))
+        if !has_key {
+            return true
+        }
+        return actual != target
+    }
+    if !has_key {
+        return false
+    }
+    if str.starts_with(expr, "$in:") {
+        let raw_list = str.slice(expr, 4, len(expr))
+        let parts = str.split(raw_list, ",")
+        for p in parts {
+            if str.trim(p) == actual {
+                return true
+            }
+        }
+        return false
+    }
+    if str.starts_with(expr, "$contains:") {
+        let sub = str.slice(expr, 10, len(expr))
+        return str.contains(str.lower(actual), str.lower(sub))
+    }
+    if str.starts_with(expr, "$gte:") {
+        let target = str.slice(expr, 5, len(expr))
+        return compare_meta_values(actual, target) >= 0
+    }
+    if str.starts_with(expr, "$lte:") {
+        let target = str.slice(expr, 5, len(expr))
+        return compare_meta_values(actual, target) <= 0
+    }
+    if str.starts_with(expr, "$gt:") {
+        let target = str.slice(expr, 4, len(expr))
+        return compare_meta_values(actual, target) > 0
+    }
+    if str.starts_with(expr, "$lt:") {
+        let target = str.slice(expr, 4, len(expr))
+        return compare_meta_values(actual, target) < 0
+    }
+    return actual == expr
+}
+
 fn matches_metadata(item_meta: map[str, str], filter_meta: map[str, str]) -> bool {
     let fkeys = filter_meta.keys()
     for k in fkeys {
-        if !map_has_str_key(item_meta, k) {
-            return false
+        let has_key = map_has_str_key(item_meta, k)
+        var actual = ""
+        if has_key {
+            actual = item_meta[k]
         }
-        if item_meta[k] != filter_meta[k] {
+        if !matches_filter_expr(has_key, actual, filter_meta[k]) {
             return false
         }
     }

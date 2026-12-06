@@ -1,0 +1,186 @@
+import "../src/types.mr"
+import "../src/config.mr"
+import "../src/traits.mr"
+import "../src/store/sqlite_vector.mr"
+import "../src/store/sqlite_graph.mr"
+import "../src/reranker/lexical.mr"
+import "../src/memory.mr"
+import "../src/server/rest.mr"
+schema V02MockLlm {
+    tag: str
+}
+
+impl LlmClient for V02MockLlm {
+    fn complete_json(self, system_prompt: str, user_prompt: str) -> Result[str, str] {
+        if str.contains(system_prompt, "Knowledge Graph Extractor") {
+            return Ok("{\"relations\": [{\"source\": \"alice\", \"source_type\": \"person\", \"relationship\": \"LIKES\", \"destination\": \"nasi goreng\", \"destination_type\": \"food\"}, {\"source\": \"alice\", \"source_type\": \"person\", \"relationship\": \"LIVES_IN\", \"destination\": \"bandung\", \"destination_type\": \"city\"}]}")
+        }
+        if str.contains(system_prompt, "Organizer") {
+            return Ok("{\"facts\": [\"Likes nasi goreng\", \"Lives in Bandung\"]}")
+        }
+        return Ok("{\"memory\": [{\"id\": \"0\", \"text\": \"Likes nasi goreng\", \"event\": \"ADD\"}, {\"id\": \"1\", \"text\": \"Lives in Bandung\", \"event\": \"ADD\"}]}")
+    }
+}
+
+schema V02MockEmbedder {
+    dim: i64
+}
+
+impl Embedder for V02MockEmbedder {
+    fn embed(self, text: str) -> Result[list[f32], str] {
+        return Ok([0.8, 0.2, 0.1])
+    }
+}
+
+test "v02 advanced metadata filter operators" {
+    let db_path = "/tmp/memora_v02_filter_" + crypto.random_hex(4) + ".db"
+    let store = SqliteVectorStore { db_path: db_path }
+    store.init()
+    let scope = MemoryScope { user_id: Some("u1"), agent_id: None, run_id: None }
+
+    var m1: map[str, str] = {}
+    m1["category"] = "food"
+    m1["priority"] = "10"
+    m1["note"] = "Spicy Indonesian Rice"
+
+    var m2: map[str, str] = {}
+    m2["category"] = "work"
+    m2["priority"] = "2"
+    m2["note"] = "Mora compiler roadmap"
+
+    store.insert(MemoryItem {
+            id: "id1", memory: "Item 1", hash: "h1", user_id: Some("u1"), agent_id: None, run_id: None,
+            metadata: m1, created_at: "2026-12-07T00:00:00Z", updated_at: "2026-12-07T00:00:00Z", expiration_date: None, score: None
+        }
+        , [1.0, 0.0])
+
+    store.insert(MemoryItem {
+            id: "id2", memory: "Item 2", hash: "h2", user_id: Some("u1"), agent_id: None, run_id: None,
+            metadata: m2, created_at: "2026-12-07T00:00:00Z", updated_at: "2026-12-07T00:00:00Z", expiration_date: None, score: None
+        }
+        , [1.0, 0.0])
+
+    var f_in: map[str, str] = {}
+    f_in["category"] = "$in:food,travel"
+    let hits_in = store.search([1.0, 0.0], scope, f_in, 10, 0.5, "2026-12-07T00:00:00Z")
+    assert_eq(len(hits_in), 1)
+    assert_eq(hits_in[0].id, "id1")
+
+    var f_ne: map[str, str] = {}
+    f_ne["category"] = "$ne:food"
+    let hits_ne = store.search([1.0, 0.0], scope, f_ne, 10, 0.5, "2026-12-07T00:00:00Z")
+    assert_eq(len(hits_ne), 1)
+    assert_eq(hits_ne[0].id, "id2")
+
+    var f_gt: map[str, str] = {}
+    f_gt["priority"] = "$gt:5"
+    let hits_gt = store.search([1.0, 0.0], scope, f_gt, 10, 0.5, "2026-12-07T00:00:00Z")
+    assert_eq(len(hits_gt), 1)
+    assert_eq(hits_gt[0].id, "id1")
+
+    var f_lt: map[str, str] = {}
+    f_lt["priority"] = "$lt:5"
+    let hits_lt = store.search([1.0, 0.0], scope, f_lt, 10, 0.5, "2026-12-07T00:00:00Z")
+    assert_eq(len(hits_lt), 1)
+    assert_eq(hits_lt[0].id, "id2")
+
+    var f_contains: map[str, str] = {}
+    f_contains["note"] = "$contains:compiler"
+    let hits_c = store.search([1.0, 0.0], scope, f_contains, 10, 0.5, "2026-12-07T00:00:00Z")
+    assert_eq(len(hits_c), 1)
+    assert_eq(hits_c[0].id, "id2")
+
+    if fs.exists(db_path) {
+        fs.remove(db_path)
+    }
+}
+
+test "v02 sqlite graph store 1-hop search and scope isolation" {
+    let db_path = "/tmp/memora_v02_graph_" + crypto.random_hex(4) + ".db"
+    let gs = SqliteGraphStore { db_path: db_path }
+    gs.init()
+
+    let s1 = MemoryScope { user_id: Some("alice"), agent_id: None, run_id: None }
+    let s2 = MemoryScope { user_id: Some("bob"), agent_id: None, run_id: None }
+
+    gs.add_relation("alice", "LIKES", "nasi goreng", s1, "2026-12-07T00:00:00Z")
+    gs.add_relation("nasi goreng", "IS_FROM", "indonesia", s1, "2026-12-07T00:00:01Z")
+    gs.add_relation("bob", "LIKES", "coffee", s2, "2026-12-07T00:00:00Z")
+
+    let alice_all = gs.list_relations(s1, 10)
+    assert_eq(len(alice_all), 2)
+
+    // Querying "alice" expands 1-hop via "nasi goreng" -> "indonesia"
+    let hop = gs.search_relations("alice", s1, 10)
+    assert_eq(len(hop), 2)
+
+    let bob_all = gs.list_relations(s2, 10)
+    assert_eq(len(bob_all), 1)
+
+    gs.delete_by_scope(s1)
+    assert_eq(len(gs.list_relations(s1, 10)), 0)
+    assert_eq(len(gs.list_relations(s2, 10)), 1)
+
+    if fs.exists(db_path) {
+        fs.remove(db_path)
+    }
+}
+
+test "v02 lexical reranker boosts exact keyword matches" {
+    var empty_meta: map[str, str] = {}
+    let item_a = MemoryItem {
+        id: "a", memory: "General software notes", hash: "ha",
+        user_id: Some("u1"), agent_id: None, run_id: None, metadata: empty_meta,
+        created_at: "t", updated_at: "t", expiration_date: None, score: Some(0.85)
+    }
+    let item_b = MemoryItem {
+        id: "b", memory: "Builds Mora compiler in Rust and C99", hash: "hb",
+        user_id: Some("u1"), agent_id: None, run_id: None, metadata: empty_meta,
+        created_at: "t", updated_at: "t", expiration_date: None, score: Some(0.80)
+    }
+    let reranker = HybridLexicalReranker { vec_weight: 0.7, lex_weight: 0.3 }
+    let ranked = reranker.rerank("Mora compiler", [item_a, item_b], 2)
+    assert_eq(len(ranked), 2)
+    assert_eq(ranked[0].id, "b")
+}
+
+test "v02 memora graph extraction rerank and rest endpoints" {
+    let db_path = "/tmp/memora_v02_e2e_" + crypto.random_hex(4) + ".db"
+    var cfg = MemoraConfig::from_env()
+    cfg.store.db_path = db_path
+    cfg.enable_graph = true
+    cfg.enable_rerank = true
+
+    let mem = create_memora[V02MockLlm, V02MockEmbedder](cfg, V02MockLlm { tag: "v2" }, V02MockEmbedder { dim: 3 })
+    let scope = MemoryScope { user_id: Some("alice"), agent_id: None, run_id: None }
+    var empty_meta: map[str, str] = {}
+    var msgs: list[Message] = [Message { role: "user", content: "I like nasi goreng and live in Bandung" }]
+
+    let add_res = mem.add(msgs, scope, empty_meta, true, None)
+    assert(add_res.is_ok())
+
+    let rels = mem.get_relations(scope, 10)
+    assert_eq(len(rels), 2)
+
+    let g_get = handle_http_parts[V02MockLlm, V02MockEmbedder]("GET", "/graph", "user_id=alice", "", "", mem, "")
+    assert_eq(g_get.status, 200)
+    let g_parsed = json.parse(g_get.body, ListGraphResp)
+    assert_eq(len(g_parsed.relations), 2)
+
+    let g_search = handle_http_parts[V02MockLlm, V02MockEmbedder](
+        "POST", "/graph/search", "", "{\"query\":\"bandung\",\"user_id\":\"alice\"}", "", mem, ""
+    )
+    assert_eq(g_search.status, 200)
+    let gs_parsed = json.parse(g_search.body, ListGraphResp)
+    assert(len(gs_parsed.relations) >= 1)
+
+    // Reranked search should rank "Bandung" memory first
+    let sr = mem.search("Bandung", scope, empty_meta, 2, 0.0)
+    assert(sr.is_ok())
+    let hits = sr.unwrap_or(SearchResponse { results: [] })
+    assert_eq(hits.results[0].memory, "Lives in Bandung")
+
+    if fs.exists(db_path) {
+        fs.remove(db_path)
+    }
+}

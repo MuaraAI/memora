@@ -32,12 +32,26 @@ schema UpdateMemoryReq {
 
 schema ConfigureReq {
     lang: Option[str]
+    enable_graph: Option[bool]
+    enable_rerank: Option[bool]
     llm_base_url: Option[str]
     llm_model: Option[str]
     llm_api_key: Option[str]
     embed_base_url: Option[str]
     embed_model: Option[str]
     embed_api_key: Option[str]
+}
+
+schema GraphSearchReq {
+    query: str
+    user_id: Option[str]
+    agent_id: Option[str]
+    run_id: Option[str]
+    limit: Option[i64]
+}
+
+schema ListGraphResp {
+    relations: list[GraphRelation]
 }
 
 schema ErrorResp {
@@ -139,6 +153,10 @@ fn load_effective_config() -> MemoraConfig {
             cfg.embedder.model = r.val
         } else if r.key == "embed_api_key" && len(r.val) > 0 {
             cfg.embedder.api_key = r.val
+        } else if r.key == "enable_graph" && len(r.val) > 0 {
+            cfg.enable_graph = parse_env_bool(r.val)
+        } else if r.key == "enable_rerank" && len(r.val) > 0 {
+            cfg.enable_rerank = parse_env_bool(r.val)
         }
     }
     return cfg
@@ -160,7 +178,7 @@ fn redact_key(k: str) -> str {
 fn handle_http_parts[L: LlmClient, E: Embedder](method: str, path: str, query: str, body: str, auth_header: str, mem: Memora[L, E], api_key: str) -> Response {
     let lang = mem.config.lang
     if method == "GET" && path == "/health" {
-        return http.json(200, HealthResp { status: "ok", service: "memora", version: "0.1.0" })
+        return http.json(200, HealthResp { status: "ok", service: "memora", version: "0.2.0" })
     }
 
     if !check_bearer_auth(auth_header, api_key) {
@@ -239,6 +257,39 @@ fn handle_http_parts[L: LlmClient, E: Embedder](method: str, path: str, query: s
         return http.json(200, res.unwrap_or(SearchResponse { results: [] }))
     }
 
+    if method == "GET" && path == "/graph" {
+        let scope = MemoryScope {
+            user_id: get_query_param(query, "user_id"),
+            agent_id: get_query_param(query, "agent_id"),
+            run_id: get_query_param(query, "run_id")
+        }
+        if scope.is_empty() {
+            return json_err(400, t(lang, "scope_required"))
+        }
+        let lim_str = get_query_param(query, "limit").unwrap_or("50")
+        let limit = parse_i64_str(lim_str, 50)
+        let rels = mem.get_relations(scope, limit)
+        return http.json(200, ListGraphResp { relations: rels })
+    }
+
+    if method == "POST" && path == "/graph/search" {
+        if !looks_like_json_object(body) {
+            return json_err(400, t(lang, "invalid_json"))
+        }
+        let payload = json.parse(body, GraphSearchReq)
+        let scope = MemoryScope {
+            user_id: payload.user_id,
+            agent_id: payload.agent_id,
+            run_id: payload.run_id
+        }
+        if scope.is_empty() {
+            return json_err(400, t(lang, "scope_required"))
+        }
+        let limit = payload.limit.unwrap_or(20)
+        let rels = mem.search_graph(payload.query, scope, limit)
+        return http.json(200, ListGraphResp { relations: rels })
+    }
+
     if method == "POST" && path == "/reset" {
         mem.reset()
         return http.json(200, MsgResp { message: t(lang, "all_memories_reset") })
@@ -284,6 +335,20 @@ fn handle_http_parts[L: LlmClient, E: Embedder](method: str, path: str, query: s
         }
         if payload.embed_api_key.is_some() {
             save_setting(db_path, "embed_api_key", payload.embed_api_key.unwrap_or(""))
+        }
+        if payload.enable_graph.is_some() {
+            var gv = "false"
+            if payload.enable_graph.unwrap_or(false) {
+                gv = "true"
+            }
+            save_setting(db_path, "enable_graph", gv)
+        }
+        if payload.enable_rerank.is_some() {
+            var rv = "false"
+            if payload.enable_rerank.unwrap_or(false) {
+                rv = "true"
+            }
+            save_setting(db_path, "enable_rerank", rv)
         }
         return http.json(200, MsgResp { message: t(active_lang, "config_updated") })
     }

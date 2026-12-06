@@ -1,0 +1,224 @@
+import "../types.mr"
+schema SqlGraphRelationRow {
+    id: str
+    source: str
+    relationship: str
+    destination: str
+    user_id: str
+    agent_id: str
+    run_id: str
+    created_at: str
+}
+
+schema GraphScopeQuery {
+    where_sql: str
+    params: list[str]
+}
+
+schema SqliteGraphStore {
+    db_path: str
+}
+
+fn g_opt_str(v: Option[str]) -> str {
+    return v.unwrap_or("")
+}
+
+fn g_empty_to_opt(v: str) -> Option[str] {
+    if len(v) == 0 {
+        return None
+    }
+    return Some(v)
+}
+
+fn g_placeholder(n: i64) -> str {
+    if n == 1 {
+        return "?1"
+    }
+    if n == 2 {
+        return "?2"
+    }
+    return "?3"
+}
+
+fn build_graph_scope_query(scope: MemoryScope) -> GraphScopeQuery {
+    var params: list[str] = []
+    var clauses: list[str] = []
+    if scope.user_id.is_some() {
+        params.push(scope.user_id.unwrap_or(""))
+        clauses.push("user_id = " + g_placeholder(len(params)))
+    }
+    if scope.agent_id.is_some() {
+        params.push(scope.agent_id.unwrap_or(""))
+        clauses.push("agent_id = " + g_placeholder(len(params)))
+    }
+    if scope.run_id.is_some() {
+        params.push(scope.run_id.unwrap_or(""))
+        clauses.push("run_id = " + g_placeholder(len(params)))
+    }
+    var where_sql = "1=1"
+    if len(clauses) > 0 {
+        where_sql = str.join(clauses, " AND ")
+    }
+    return GraphScopeQuery { where_sql: where_sql, params: params }
+}
+
+fn row_to_relation(r: SqlGraphRelationRow) -> GraphRelation {
+    return GraphRelation {
+        id: r.id,
+        source: r.source,
+        relationship: r.relationship,
+        destination: r.destination,
+        user_id: g_empty_to_opt(r.user_id),
+        agent_id: g_empty_to_opt(r.agent_id),
+        run_id: g_empty_to_opt(r.run_id),
+        created_at: r.created_at
+    }
+}
+
+fn contains_str(xs: list[str], target: str) -> bool {
+    for x in xs {
+        if x == target {
+            return true
+        }
+    }
+    return false
+}
+
+fn tokenize_query(q: str) -> list[str] {
+    let raw = str.split(str.lower(str.trim(q)), " ")
+    var out: list[str] = []
+    for tok in raw {
+        let t = str.trim(tok)
+        if len(t) >= 2 {
+            out.push(t)
+        }
+    }
+    return out
+}
+
+impl SqliteGraphStore {
+    fn init(self) {
+        db.exec(self.db_path, "CREATE TABLE IF NOT EXISTS graph_entities (id TEXT PRIMARY KEY, name TEXT NOT NULL, entity_type TEXT NOT NULL, user_id TEXT NOT NULL, agent_id TEXT NOT NULL, run_id TEXT NOT NULL, created_at TEXT NOT NULL)")
+        db.exec(self.db_path, "CREATE INDEX IF NOT EXISTS idx_ge_name ON graph_entities(name)")
+        db.exec(self.db_path, "CREATE TABLE IF NOT EXISTS graph_relations (id TEXT PRIMARY KEY, source TEXT NOT NULL, relationship TEXT NOT NULL, destination TEXT NOT NULL, user_id TEXT NOT NULL, agent_id TEXT NOT NULL, run_id TEXT NOT NULL, created_at TEXT NOT NULL)")
+        db.exec(self.db_path, "CREATE INDEX IF NOT EXISTS idx_gr_user ON graph_relations(user_id)")
+        db.exec(self.db_path, "CREATE INDEX IF NOT EXISTS idx_gr_src ON graph_relations(source)")
+        db.exec(self.db_path, "CREATE INDEX IF NOT EXISTS idx_gr_dst ON graph_relations(destination)")
+    }
+
+    fn upsert_entity(self, name: str, entity_type: str, scope: MemoryScope, created_at: str) {
+        let norm_name = str.lower(str.trim(name))
+        if len(norm_name) == 0 {
+            return
+        }
+        let u = g_opt_str(scope.user_id)
+        let a = g_opt_str(scope.agent_id)
+        let r = g_opt_str(scope.run_id)
+        let eid = crypto.sha256(norm_name + "|" + u + "|" + a + "|" + r)
+        var params: list[str] = [eid, norm_name, entity_type, u, a, r, created_at]
+        db.exec_params(self.db_path, "INSERT OR REPLACE INTO graph_entities (id, name, entity_type, user_id, agent_id, run_id, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)", params)
+    }
+
+    fn add_relation(self, source: str, relationship: str, destination: str, scope: MemoryScope, created_at: str) {
+        let src = str.lower(str.trim(source))
+        let rel = str.upper(str.trim(relationship))
+        let dst = str.lower(str.trim(destination))
+        if len(src) == 0 || len(rel) == 0 || len(dst) == 0 {
+            return
+        }
+        let u = g_opt_str(scope.user_id)
+        let a = g_opt_str(scope.agent_id)
+        let r = g_opt_str(scope.run_id)
+        let rid = crypto.sha256(src + "|" + rel + "|" + dst + "|" + u + "|" + a + "|" + r)
+        var params: list[str] = [rid, src, rel, dst, u, a, r, created_at]
+        db.exec_params(self.db_path, "INSERT OR REPLACE INTO graph_relations (id, source, relationship, destination, user_id, agent_id, run_id, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)", params)
+    }
+
+    fn list_relations(self, scope: MemoryScope, limit: i64) -> list[GraphRelation] {
+        let sq = build_graph_scope_query(scope)
+        let sql = "SELECT id, source, relationship, destination, user_id, agent_id, run_id, created_at FROM graph_relations WHERE " + sq.where_sql + " ORDER BY created_at DESC"
+        let rows: list[SqlGraphRelationRow] = db.query_params(self.db_path, sql, sq.params, SqlGraphRelationRow)
+        var out: list[GraphRelation] = []
+        for r in rows {
+            if limit > 0 && len(out) >= limit {
+                break
+            }
+            out.push(row_to_relation(r))
+        }
+        return out
+    }
+
+    fn search_relations(self, query: str, scope: MemoryScope, limit: i64) -> list[GraphRelation] {
+        let all_rels = self.list_relations(scope, 0)
+        let tokens = tokenize_query(query)
+        if len(tokens) == 0 {
+            if limit > 0 && len(all_rels) > limit {
+                var capped: list[GraphRelation] = []
+                for i in 0..limit {
+                    capped.push(all_rels[i])
+                }
+                return capped
+            }
+            return all_rels
+        }
+
+        var matched_ids: list[str] = []
+        var seed_nodes: list[str] = []
+        var out: list[GraphRelation] = []
+
+        for r in all_rels {
+            let hay = str.lower(r.source + " " + r.relationship + " " + r.destination)
+            var hit = false
+            for tok in tokens {
+                if str.contains(hay, tok) {
+                    hit = true
+                    break
+                }
+            }
+            if hit {
+                matched_ids.push(r.id)
+                out.push(r)
+                if !contains_str(seed_nodes, r.source) {
+                    seed_nodes.push(r.source)
+                }
+                if !contains_str(seed_nodes, r.destination) {
+                    seed_nodes.push(r.destination)
+                }
+            }
+        }
+
+        // 1-hop neighbor expansion
+        for r in all_rels {
+            if contains_str(matched_ids, r.id) {
+                continue
+            }
+            if contains_str(seed_nodes, r.source) || contains_str(seed_nodes, r.destination) {
+                matched_ids.push(r.id)
+                out.push(r)
+            }
+        }
+
+        if limit > 0 && len(out) > limit {
+            var capped: list[GraphRelation] = []
+            for i in 0..limit {
+                capped.push(out[i])
+            }
+            return capped
+        }
+        return out
+    }
+
+    fn delete_by_scope(self, scope: MemoryScope) {
+        let sq = build_graph_scope_query(scope)
+        if len(sq.params) == 0 {
+            return
+        }
+        db.exec_params(self.db_path, "DELETE FROM graph_entities WHERE " + sq.where_sql, sq.params)
+        db.exec_params(self.db_path, "DELETE FROM graph_relations WHERE " + sq.where_sql, sq.params)
+    }
+
+    fn reset(self) {
+        db.exec(self.db_path, "DELETE FROM graph_entities")
+        db.exec(self.db_path, "DELETE FROM graph_relations")
+    }
+}

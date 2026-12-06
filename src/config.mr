@@ -26,6 +26,13 @@ schema MemoraConfig {
     store: StoreConfig
     top_k_candidates: i64
     api_key: str
+    enable_graph: bool
+    enable_rerank: bool
+}
+
+fn parse_env_bool(raw: str) -> bool {
+    let s = str.lower(str.trim(raw))
+    return s == "1" || s == "true" || s == "yes" || s == "on"
 }
 
 fn first_non_empty(a: str, b: str, c: str, fallback: str) -> str {
@@ -59,6 +66,8 @@ impl MemoraConfig {
 
         let db_path = env.get_or("MEMORA_DB_PATH", "./memora.db")
         let server_api_key = env.get_or("MEMORA_API_KEY", "")
+        let enable_graph = parse_env_bool(env.get_or("MEMORA_ENABLE_GRAPH", "false"))
+        let enable_rerank = parse_env_bool(env.get_or("MEMORA_ENABLE_RERANK", "false"))
 
         return MemoraConfig {
             lang: lang,
@@ -83,7 +92,9 @@ impl MemoraConfig {
             }
             ,
             top_k_candidates: 5,
-            api_key: server_api_key
+            api_key: server_api_key,
+            enable_graph: enable_graph,
+            enable_rerank: enable_rerank
         }
     }
 }

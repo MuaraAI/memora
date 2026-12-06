@@ -101,7 +101,7 @@ fn t(lang: str, key: str) -> str {
 fn usage_text(lang: str) -> str {
     let l = normalize_lang(lang)
     if l == "id" {
-        return "Memora v0.1.0 - Lapisan memori AI kompatibel Mem0 dalam 100% Mora\n\n" +
+        return "Memora v0.2.0 - Lapisan memori AI kompatibel Mem0 dalam 100% Mora\n\n" +
         "Penggunaan:\n" +
         "  memora serve [--addr 127.0.0.1:8000]     Jalankan server REST API kompatibel Mem0\n" +
         "  memora mcp [--http 127.0.0.1:8001]       Jalankan server MCP (stdio default, atau --http)\n" +
@@ -112,12 +112,13 @@ fn usage_text(lang: str) -> str {
         "  memora update <memory_id> <teks_baru>\n" +
         "  memora delete <memory_id>\n" +
         "  memora history <memory_id>\n" +
+        "  memora graph --user <id> [--query <kueri>] [--limit 50]\n" +
         "  memora reset\n" +
         "  memora lang [en|id]                      Lihat atau ubah bahasa (persisten)\n" +
         "  memora version\n" +
         "  memora help [--lang en|id]"
     }
-    return "Memora v0.1.0 - Mem0-compatible AI memory layer in 100% Mora\n\n" +
+    return "Memora v0.2.0 - Mem0-compatible AI memory layer in 100% Mora\n\n" +
     "Usage:\n" +
     "  memora serve [--addr 127.0.0.1:8000]     Start Mem0-compatible REST API server\n" +
     "  memora mcp [--http 127.0.0.1:8001]       Start MCP server (stdio by default, or --http)\n" +
@@ -128,6 +129,7 @@ fn usage_text(lang: str) -> str {
     "  memora update <memory_id> <new_text>\n" +
     "  memora delete <memory_id>\n" +
     "  memora history <memory_id>\n" +
+    "  memora graph --user <id> [--query <q>] [--limit 50]\n" +
     "  memora reset\n" +
     "  memora lang [en|id]                      Get or set active language (persisted)\n" +
     "  memora version\n" +

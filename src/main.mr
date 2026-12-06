@@ -65,7 +65,7 @@ fn main() {
 
     let cmd = args[0]
     if cmd == "version" || cmd == "--version" || cmd == "-v" {
-        print("memora 0.1.0")
+        print("memora 0.2.0")
         return
     }
     if cmd == "help" || cmd == "--help" || cmd == "-h" {
@@ -214,6 +214,19 @@ fn main() {
         }
         let hist = mem.history(args[1])
         print(json.stringify(ListHistoryResp { results: hist }))
+        return
+    }
+
+    if cmd == "graph" {
+        let lim = parse_i64_str(flag_val(args, "--limit", "50"), 50)
+        let q = flag_val(args, "--query", "")
+        var rels: list[GraphRelation] = []
+        if len(str.trim(q)) > 0 {
+            rels = mem.search_graph(q, scope, lim)
+        } else {
+            rels = mem.get_relations(scope, lim)
+        }
+        print(json.stringify(ListGraphResp { relations: rels }))
         return
     }
 

@@ -37,6 +37,14 @@ schema McpIdArgs {
     memory_id: str
 }
 
+schema McpGraphSearchArgs {
+    query: str
+    user_id: Option[str]
+    agent_id: Option[str]
+    run_id: Option[str]
+    limit: Option[i64]
+}
+
 fn new_mcp_memora() -> Memora[OpenAiCompatLlm, OpenAiCompatEmbedder] {
     let cfg = load_effective_config()
     return create_memora[OpenAiCompatLlm, OpenAiCompatEmbedder](
@@ -108,6 +116,13 @@ fn tool_memory_history(args: McpIdArgs) -> str {
     return json.stringify(ListHistoryResp { results: hist })
 }
 
+fn tool_search_graph(args: McpGraphSearchArgs) -> str {
+    let mem = new_mcp_memora()
+    let scope = MemoryScope { user_id: args.user_id, agent_id: args.agent_id, run_id: args.run_id }
+    let rels = mem.search_graph(args.query, scope, args.limit.unwrap_or(20))
+    return json.stringify(ListGraphResp { relations: rels })
+}
+
 fn register_mcp_tools() {
     mcp.tool("add_memory", "Extract and store memories from text for a user_id, agent_id, or run_id.", tool_add_memory)
     mcp.tool("search_memories", "Search stored memories semantically by query and scope.", tool_search_memories)
@@ -115,15 +130,16 @@ fn register_mcp_tools() {
     mcp.tool("update_memory", "Update an existing memory by memory_id.", tool_update_memory)
     mcp.tool("delete_memory", "Delete a memory by memory_id.", tool_delete_memory)
     mcp.tool("memory_history", "Get the audit history of a memory by memory_id.", tool_memory_history)
+    mcp.tool("search_graph", "Search entity-relationship graph memories by query and scope.", tool_search_graph)
 }
 
 fn run_mcp_stdio() {
     register_mcp_tools()
-    mcp.serve_stdio("memora", "0.1.0")
+    mcp.serve_stdio("memora", "0.2.0")
 }
 
 fn run_mcp_http(addr: str) {
     register_mcp_tools()
     io.eprint("Memora MCP HTTP server listening on http://" + addr)
-    mcp.serve_http(addr, "memora", "0.1.0")
+    mcp.serve_http(addr, "memora", "0.2.0")
 }

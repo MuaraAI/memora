@@ -64,3 +64,12 @@ fn strip_json_fences(raw: str) -> str {
     }
     return s
 }
+
+fn graph_extraction_prompt() -> str {
+    return "You are a Knowledge Graph Extractor. Extract entity-relationship triples from the conversation.\n" +
+    "Normalize entity names to lowercase concise nouns (e.g. 'alice', 'nasi goreng', 'bandung', 'mora').\n" +
+    "Use uppercase snake_case for relationship names (e.g. 'LIKES', 'LIVES_IN', 'WORKS_ON', 'KNOWS').\n" +
+    "Return ONLY valid JSON with a single key \"relations\":\n" +
+    "{\"relations\": [{\"source\": \"alice\", \"source_type\": \"person\", \"relationship\": \"LIKES\", \"destination\": \"nasi goreng\", \"destination_type\": \"food\"}]}\n" +
+    "If no clear entities or relationships exist, return {\"relations\": []}.\n"
+}

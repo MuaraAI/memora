@@ -1,7 +1,12 @@
+import "./types.mr"
 trait LlmClient {
     fn complete_json(self, system_prompt: str, user_prompt: str) -> Result[str, str]
 }
 
 trait Embedder {
     fn embed(self, text: str) -> Result[list[f32], str]
+}
+
+trait Reranker {
+    fn rerank(self, query: str, items: list[MemoryItem], limit: i64) -> list[MemoryItem]
 }

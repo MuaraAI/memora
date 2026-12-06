@@ -4,6 +4,14 @@
 
 All notable changes to **Memora** are documented in this file.
 
+## [0.2.0] - 2026-12-07
+
+### Added
+- **Graph Memory (`src/store/sqlite_graph.mr`)**: SQLite `graph_entities` and `graph_relations` tables with LLM triple extraction (`MEMORA_ENABLE_GRAPH=true`), 1-hop neighborhood search, `GET /graph`, `POST /graph/search`, MCP tool `search_graph`, and CLI `memora graph`.
+- **Hybrid Lexical Reranker (`src/reranker/lexical.mr`)**: `trait Reranker` + `HybridLexicalReranker` (`MEMORA_ENABLE_RERANK=true`) combining cosine similarity with query token overlap.
+- **Advanced Metadata Filter Operators (`src/store/sqlite_vector.mr`)**: `$ne:`, `$in:`, `$contains:`, `$gt:`, `$lt:`, `$gte:`, and `$lte:` (numeric and lexicographical/ISO-date comparison).
+- **Cross-Platform Release CI (`.github/workflows/release.yml`)**: Automated builds for `memora-linux-x86_64`, `memora-macos-arm64`, and `memora-windows-x86_64.exe` with `SHA256SUMS.txt`.
+
 ## [0.1.0] - 2026-12-07
 
 ### Added

@@ -1,0 +1,106 @@
+import "../types.mr"
+import "../traits.mr"
+schema HybridLexicalReranker {
+    vec_weight: f32
+    lex_weight: f32
+}
+
+fn split_non_empty_lower(s: str) -> list[str] {
+    let parts = str.split(str.lower(str.trim(s)), " ")
+    var out: list[str] = []
+    for p in parts {
+        let t = str.trim(p)
+        if len(t) >= 2 {
+            out.push(t)
+        }
+    }
+    return out
+}
+
+fn lexical_overlap(query: str, text: str) -> f32 {
+    let q_tokens = split_non_empty_lower(query)
+    if len(q_tokens) == 0 {
+        return 0.0
+    }
+    let hay = str.lower(text)
+    var hits: i64 = 0
+    for tok in q_tokens {
+        if str.contains(hay, tok) {
+            hits = hits + 1
+        }
+    }
+    var ratio: f32 = 0.0
+    var i: i64 = 0
+    while i < hits {
+        ratio = ratio + 1.0
+        i = i + 1
+    }
+    var denom: f32 = 0.0
+    var j: i64 = 0
+    while j < len(q_tokens) {
+        denom = denom + 1.0
+        j = j + 1
+    }
+    if denom <= 0.0 {
+        return 0.0
+    }
+    return ratio / denom
+}
+
+impl Reranker for HybridLexicalReranker {
+    fn rerank(self, query: str, items: list[MemoryItem], limit: i64) -> list[MemoryItem] {
+        let n = len(items)
+        if n == 0 {
+            return items
+        }
+
+        var rescored: list[MemoryItem] = []
+        var scores: list[f32] = []
+        for item in items {
+            let v_score = item.score.unwrap_or(0.0)
+            let l_score = lexical_overlap(query, item.memory)
+            let combined = self.vec_weight * v_score + self.lex_weight * l_score
+            rescored.push(MemoryItem {
+                    id: item.id,
+                    memory: item.memory,
+                    hash: item.hash,
+                    user_id: item.user_id,
+                    agent_id: item.agent_id,
+                    run_id: item.run_id,
+                    metadata: item.metadata,
+                    created_at: item.created_at,
+                    updated_at: item.updated_at,
+                    expiration_date: item.expiration_date,
+                    score: Some(combined)
+                }
+            )
+            scores.push(combined)
+        }
+
+        var used: list[bool] = []
+        for i in 0..n {
+            used.push(false)
+        }
+        var target = n
+        if limit > 0 && limit < target {
+            target = limit
+        }
+        var sorted: list[MemoryItem] = []
+        for step in 0..target {
+            var best_idx = -1
+            var best_sc: f32 = -10.0
+            for j in 0..n {
+                if !used[j] && scores[j] > best_sc {
+                    best_sc = scores[j]
+                    best_idx = j
+                }
+            }
+            if best_idx < 0 {
+                break
+            }
+            used[best_idx] = true
+            sorted.push(rescored[best_idx])
+        }
+        return sorted
+    }
+}

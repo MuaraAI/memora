@@ -4,6 +4,14 @@
 
 Seluruh perubahan penting pada **Memora** dicatat dalam berkas ini.
 
+## [0.2.0] - 2026-12-07
+
+### Ditambahkan
+- **Graph Memory (`src/store/sqlite_graph.mr`)**: Tabel SQLite `graph_entities` dan `graph_relations` dengan ekstraksi triple LLM (`MEMORA_ENABLE_GRAPH=true`), pencarian tetangga 1-hop, `GET /graph`, `POST /graph/search`, tool MCP `search_graph`, serta CLI `memora graph`.
+- **Hybrid Lexical Reranker (`src/reranker/lexical.mr`)**: `trait Reranker` + `HybridLexicalReranker` (`MEMORA_ENABLE_RERANK=true`) yang menggabungkan cosine similarity dengan kecocokan token kueri.
+- **Operator Filter Metadata Lanjutan (`src/store/sqlite_vector.mr`)**: `$ne:`, `$in:`, `$contains:`, `$gt:`, `$lt:`, `$gte:`, dan `$lte:` (perbandingan numerik maupun string/ISO-date).
+- **Release CI Lintas Platform (`.github/workflows/release.yml`)**: Build otomatis untuk `memora-linux-x86_64`, `memora-macos-arm64`, dan `memora-windows-x86_64.exe` beserta `SHA256SUMS.txt`.
+
 ## [0.1.0] - 2026-12-07
 
 ### Ditambahkan

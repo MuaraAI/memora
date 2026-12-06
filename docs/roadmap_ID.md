@@ -12,11 +12,11 @@
 - [x] Suite benchmark `compare/` (`benchmark.svg`, `bench_mem0.py`, `e2e_live_test.py`) & `skills/memora/SKILL.md`
 - [x] Workflow Release CI lintas platform (`.github/workflows/release.yml`: Linux x86_64, macOS arm64, Windows x86_64 `.exe`)
 
-## v0.2.0 — Graph Memory, Reranking & Benchmark Paritas Lengkap (Berikutnya)
-- [ ] `trait GraphStore` + ekstraksi entity/relation graph di SQLite (tabel `entities` & `relations`, pencarian tetangga multi-hop)
-- [ ] `trait Reranker` (reranking opsional berbasis LLM / cross-encoder / score-fusion setelah retrieval vektor)
-- [ ] Operator filter metadata lanjutan (`$in`, `$gt`, `$lt`, `$ne`, `$contains`)
-- [ ] Perluasan suite `compare/` untuk mengadu graph query, reranked search, filtered search, dan penggunaan RAM vs Mem0
+## v0.2.0 — Graph Memory & Reranking (Dirilis)
+- [x] `SqliteGraphStore` ekstraksi entity/relation graph di SQLite (tabel `graph_entities` & `graph_relations`, pencarian tetangga 1-hop)
+- [x] `trait Reranker` + `HybridLexicalReranker` (cosine + kecocokan token leksikal)
+- [x] Operator filter metadata lanjutan (`$in:`, `$gt:`, `$lt:`, `$gte:`, `$lte:`, `$ne:`, `$contains:`)
+- [x] Dukungan REST (`GET /graph`, `POST /graph/search`), MCP (`search_graph`), dan CLI (`memora graph`)
 
 ## v0.3.0 — Adapter Eksternal & Tooling
 - [ ] Adapter HTTP untuk Qdrant, pgvector, dan Neo4j
