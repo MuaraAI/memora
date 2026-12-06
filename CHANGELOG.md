@@ -4,6 +4,15 @@
 
 All notable changes to **Memora** are documented in this file.
 
+## [0.3.0] - 2026-12-07
+
+### Added
+- **Built-in Web Dashboard (`src/server/dashboard.mr`)**: Lightweight, zero-dependency HTML/CSS/JS dashboard served at `GET /` and `GET /dashboard` during `memora serve` (supports Dark/Light theme, EN/ID toggle, Bearer auth, Add/Search/Delete memories, and Graph Relations view).
+- **Qdrant HTTP Vector Store Adapter (`src/store/qdrant.mr`)**: Native-compatible (`--native`) Qdrant REST client (`ensure_collection`, `upsert_point`, `search_points`, `delete_point`, `health`) configured via `MEMORA_QDRANT_URL`, `MEMORA_QDRANT_API_KEY`, and `MEMORA_QDRANT_COLLECTION`.
+- **One-Line Installers & Vercel Redirects**: Added `install.sh`, `install.ps1`, and `website/vercel.json` (`https://memora.muaraai.com/install.sh`).
+- **Multi-Agent Plugins & Auto-Recall Skill**: Added plugin manifests for Claude Code (`.claude-plugin/`), Cursor (`.cursor-plugin/`), Codex (`.codex-plugin/`), and Antigravity (`plugins/memora/antigravity-mcp.json`).
+- **VPS Self-Hosting Pack**: Added `Dockerfile`, `docker-compose.yml`, `deploy/memora.service`, `deploy/memora-mcp.service`, `deploy/Caddyfile`, and `docs/deploy.md`.
+
 ## [0.2.0] - 2026-12-07
 
 ### Added

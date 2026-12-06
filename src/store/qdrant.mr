@@ -1,0 +1,192 @@
+import "../types.mr"
+schema QdrantStore {
+    base_url: str
+    api_key: str
+    collection: str
+}
+
+schema QdrantVectorParams {
+    size: i64
+    distance: str
+}
+
+schema QdrantCreateCollectionReq {
+    vectors: QdrantVectorParams
+}
+
+schema QdrantPoint {
+    id: str
+    vector: list[f32]
+    payload: map[str, str]
+}
+
+schema QdrantUpsertReq {
+    points: list[QdrantPoint]
+}
+
+schema QdrantSearchReq {
+    vector: list[f32]
+    limit: i64
+    score_threshold: f32
+    with_payload: bool
+}
+
+schema QdrantSearchHit {
+    id: str
+    score: f32
+}
+
+schema QdrantSearchResp {
+    result: list[QdrantSearchHit]
+}
+
+schema QdrantDeleteReq {
+    points: list[str]
+}
+
+fn qdrant_trim_slash(url: str) -> str {
+    var s = str.trim(url)
+    while len(s) > 0 && str.ends_with(s, "/") {
+        s = str.slice(s, 0, len(s) - 1)
+    }
+    return s
+}
+
+fn qdrant_headers(api_key: str) -> map[str, str] {
+    var hdrs: map[str, str] = {}
+    hdrs["Content-Type"] = "application/json"
+    if len(api_key) > 0 {
+        hdrs["api-key"] = api_key
+    }
+    return hdrs
+}
+
+fn build_qdrant_payload(item: MemoryItem) -> map[str, str] {
+    var p: map[str, str] = {}
+    p["memory"] = item.memory
+    p["hash"] = item.hash
+    if item.user_id.is_some() {
+        p["user_id"] = item.user_id.unwrap_or("")
+    }
+    if item.agent_id.is_some() {
+        p["agent_id"] = item.agent_id.unwrap_or("")
+    }
+    if item.run_id.is_some() {
+        p["run_id"] = item.run_id.unwrap_or("")
+    }
+    p["created_at"] = item.created_at
+    p["updated_at"] = item.updated_at
+    return p
+}
+
+impl QdrantStore {
+    fn is_configured(self) -> bool {
+        return len(str.trim(self.base_url)) > 0
+    }
+
+    fn collection_url(self) -> str {
+        return qdrant_trim_slash(self.base_url) + "/collections/" + self.collection
+    }
+
+    fn ensure_collection(self, vector_size: i64) -> Result[bool, str] {
+        if !self.is_configured() {
+            return Err("Qdrant URL not configured")
+        }
+        let url = self.collection_url()
+        let hdrs = qdrant_headers(self.api_key)
+        var opts: map[str, str] = {}
+        opts["timeout_ms"] = "10000"
+        let get_resp = http.request_ex("GET", url, hdrs, "", opts)
+        if get_resp.status >= 200 && get_resp.status < 300 {
+            return Ok(true)
+        }
+        let body = json.stringify(QdrantCreateCollectionReq {
+                vectors: QdrantVectorParams { size: vector_size, distance: "Cosine" }
+            }
+        )
+        let put_resp = http.request_ex("PUT", url, hdrs, body, opts)
+        if put_resp.status >= 200 && put_resp.status < 300 {
+            return Ok(true)
+        }
+        return Err("Qdrant create collection failed: " + put_resp.body)
+    }
+
+    fn upsert_point(self, item: MemoryItem, embedding: list[f32]) -> Result[bool, str] {
+        if !self.is_configured() {
+            return Err("Qdrant URL not configured")
+        }
+        let ensure_res = self.ensure_collection(len(embedding))
+        if ensure_res.is_err() {
+            return ensure_res
+        }
+        let url = self.collection_url() + "/points?wait=true"
+        let hdrs = qdrant_headers(self.api_key)
+        var opts: map[str, str] = {}
+        opts["timeout_ms"] = "15000"
+        let payload = build_qdrant_payload(item)
+        let body = json.stringify(QdrantUpsertReq {
+                points: [QdrantPoint { id: item.id, vector: embedding, payload: payload }]
+            }
+        )
+        let resp = http.request_ex("PUT", url, hdrs, body, opts)
+        if resp.status >= 200 && resp.status < 300 {
+            return Ok(true)
+        }
+        return Err("Qdrant upsert failed: " + resp.body)
+    }
+
+    fn search_points(self, query_vec: list[f32], limit: i64, threshold: f32) -> Result[list[str], str] {
+        if !self.is_configured() {
+            return Err("Qdrant URL not configured")
+        }
+        let url = self.collection_url() + "/points/search"
+        let hdrs = qdrant_headers(self.api_key)
+        var opts: map[str, str] = {}
+        opts["timeout_ms"] = "15000"
+        let body = json.stringify(QdrantSearchReq {
+                vector: query_vec,
+                limit: limit,
+                score_threshold: threshold,
+                with_payload: false
+            }
+        )
+        let resp = http.request_ex("POST", url, hdrs, body, opts)
+        if resp.status < 200 || resp.status >= 300 {
+            return Err("Qdrant search failed: " + resp.body)
+        }
+        let parsed = json.parse(resp.body, QdrantSearchResp)
+        var ids: list[str] = []
+        for h in parsed.result {
+            ids.push(h.id)
+        }
+        return Ok(ids)
+    }
+
+    fn delete_point(self, memory_id: str) -> Result[bool, str] {
+        if !self.is_configured() {
+            return Err("Qdrant URL not configured")
+        }
+        let url = self.collection_url() + "/points/delete?wait=true"
+        let hdrs = qdrant_headers(self.api_key)
+        var opts: map[str, str] = {}
+        opts["timeout_ms"] = "10000"
+        let body = json.stringify(QdrantDeleteReq { points: [memory_id] })
+        let resp = http.request_ex("POST", url, hdrs, body, opts)
+        if resp.status >= 200 && resp.status < 300 {
+            return Ok(true)
+        }
+        return Err("Qdrant delete failed: " + resp.body)
+    }
+
+    fn health(self) -> bool {
+        if !self.is_configured() {
+            return false
+        }
+        let url = qdrant_trim_slash(self.base_url) + "/healthz"
+        let hdrs = qdrant_headers(self.api_key)
+        var opts: map[str, str] = {}
+        opts["timeout_ms"] = "5000"
+        let resp = http.request_ex("GET", url, hdrs, "", opts)
+        return resp.status >= 200 && resp.status < 300
+    }
+}

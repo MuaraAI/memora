@@ -1,0 +1,188 @@
+fn dashboard_html() -> str {
+    return "<!DOCTYPE html>\n" +
+    "<html lang=\"en\" data-theme=\"dark\">\n" +
+    "<head>\n" +
+    "  <meta charset=\"utf-8\">\n" +
+    "  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n" +
+    "  <title>Memora Dashboard</title>\n" +
+    "  <style>\n" +
+    "    :root { --radius: 8px; }\n" +
+    "    [data-theme=\"dark\"] { --bg: #0F1115; --surface: #171A20; --surface2: #1E232B; --text: #F0EEE9; --muted: #A3A8B2; --accent: #2DC49A; --accent-ink: #0B0E11; --border: #2C323D; --border-strong: #5C6577; --danger: #F26B6B; }\n" +
+    "    [data-theme=\"light\"] { --bg: #F5F3EE; --surface: #FFFFFF; --surface2: #EAE6DD; --text: #14171D; --muted: #4B5260; --accent: #0E7A5C; --accent-ink: #FFFFFF; --border: #D2CDC2; --border-strong: #6E7685; --danger: #B42318; }\n" +
+    "    *, *::before, *::after { box-sizing: border-box; }\n" +
+    "    body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, sans-serif; line-height: 1.5; }\n" +
+    "    a[href], button, input[type=\"checkbox\"], label { cursor: pointer; }\n" +
+    "    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }\n" +
+    "    .wrap { max-width: 1080px; margin: 0 auto; padding: 1.25rem; }\n" +
+    "    header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); margin-bottom: 1.5rem; }\n" +
+    "    h1 { margin: 0; font-size: 1.35rem; }\n" +
+    "    h2 { margin: 0 0 0.75rem; font-size: 1.05rem; }\n" +
+    "    .controls { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }\n" +
+    "    .btn { min-height: 44px; padding: 0.5rem 0.95rem; border-radius: 6px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font-weight: 600; font-size: 0.9rem; }\n" +
+    "    .btn-primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }\n" +
+    "    .btn-danger { color: var(--danger); border-color: var(--danger); }\n" +
+    "    .grid { display: grid; grid-template-columns: 1fr; gap: 1.25rem; }\n" +
+    "    @media (min-width: 820px) { .grid { grid-template-columns: 1fr 1.25fr; } }\n" +
+    "    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.15rem; }\n" +
+    "    .field { margin-bottom: 0.85rem; }\n" +
+    "    .field label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.3rem; }\n" +
+    "    .field input, .field textarea { width: 100%; min-height: 44px; padding: 0.6rem 0.75rem; border-radius: 6px; border: 1px solid var(--border-strong); background: var(--bg); color: var(--text); font-family: inherit; font-size: 0.95rem; }\n" +
+    "    .row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }\n" +
+    "    .status { font-size: 0.88rem; color: var(--muted); margin: 0.5rem 0; min-height: 1.4em; }\n" +
+    "    .status.err { color: var(--danger); }\n" +
+    "    .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.65rem; }\n" +
+    "    .item { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 0.85rem; }\n" +
+    "    .item-meta { font-family: ui-monospace, monospace; font-size: 0.78rem; color: var(--muted); margin-top: 0.4rem; display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: space-between; align-items: center; }\n" +
+    "    .mono { font-family: ui-monospace, monospace; }\n" +
+    "  </style>\n" +
+    "</head>\n" +
+    "<body>\n" +
+    "  <div class=\"wrap\">\n" +
+    "    <header>\n" +
+    "      <div>\n" +
+    "        <h1>Memora Dashboard <span class=\"mono\" style=\"font-size:0.8rem;color:var(--accent)\">v0.3.0</span></h1>\n" +
+    "      </div>\n" +
+    "      <div class=\"controls\">\n" +
+    "        <button type=\"button\" id=\"lang-btn\" class=\"btn\">EN / ID</button>\n" +
+    "        <button type=\"button\" id=\"theme-btn\" class=\"btn\">Light</button>\n" +
+    "      </div>\n" +
+    "    </header>\n" +
+    "\n" +
+    "    <main class=\"grid\">\n" +
+    "      <section class=\"panel\" aria-label=\"Scope and Add Memory\">\n" +
+    "        <h2 data-k=\"scope_h\">Scope &amp; Auth</h2>\n" +
+    "        <div class=\"field\">\n" +
+    "          <label for=\"uid\" data-k=\"uid_lbl\">User ID</label>\n" +
+    "          <input id=\"uid\" type=\"text\" value=\"alice\" placeholder=\"alice\">\n" +
+    "        </div>\n" +
+    "        <div class=\"field\">\n" +
+    "          <label for=\"token\" data-k=\"tok_lbl\">Bearer Token (optional, MEMORA_API_KEY)</label>\n" +
+    "          <input id=\"token\" type=\"password\" placeholder=\"Optional API key\">\n" +
+    "        </div>\n" +
+    "        <div class=\"row\" style=\"margin-bottom:1.25rem\">\n" +
+    "          <button type=\"button\" id=\"load-btn\" class=\"btn btn-primary\" data-k=\"load_btn\">Load Memories</button>\n" +
+    "          <button type=\"button\" id=\"graph-btn\" class=\"btn\" data-k=\"graph_btn\">Load Graph</button>\n" +
+    "        </div>\n" +
+    "\n" +
+    "        <h2 data-k=\"add_h\">Add Memory</h2>\n" +
+    "        <div class=\"field\">\n" +
+    "          <label for=\"add-text\" data-k=\"add_lbl\">Message Content</label>\n" +
+    "          <textarea id=\"add-text\" rows=\"3\" placeholder=\"Enter memory or conversation text...\"></textarea>\n" +
+    "        </div>\n" +
+    "        <div class=\"row\" style=\"justify-content:space-between\">\n" +
+    "          <label style=\"display:inline-flex;align-items:center;gap:0.45rem;min-height:44px\">\n" +
+    "            <input id=\"infer-chk\" type=\"checkbox\" checked>\n" +
+    "            <span data-k=\"infer_lbl\">Extract &amp; Reconcile (infer=true)</span>\n" +
+    "          </label>\n" +
+    "          <button type=\"button\" id=\"add-btn\" class=\"btn btn-primary\" data-k=\"add_btn\">Save Memory</button>\n" +
+    "        </div>\n" +
+    "        <p id=\"op-status\" class=\"status\" aria-live=\"polite\"></p>\n" +
+    "      </section>\n" +
+    "\n" +
+    "      <section class=\"panel\" aria-label=\"Memories and Search\">\n" +
+    "        <h2 data-k=\"search_h\">Memories &amp; Search</h2>\n" +
+    "        <div class=\"row\" style=\"margin-bottom:0.85rem\">\n" +
+    "          <label for=\"q\" class=\"sr-only\" style=\"position:absolute;left:-9999px\">Search query</label>\n" +
+    "          <input id=\"q\" type=\"text\" style=\"flex:1;min-height:44px;padding:0.55rem 0.75rem;border-radius:6px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text)\" placeholder=\"Semantic search query...\">\n" +
+    "          <button type=\"button\" id=\"search-btn\" class=\"btn\" data-k=\"search_btn\">Search</button>\n" +
+    "        </div>\n" +
+    "        <p id=\"list-status\" class=\"status\" aria-live=\"polite\">Enter a User ID and click Load Memories.</p>\n" +
+    "        <ul id=\"mem-list\" class=\"list\"></ul>\n" +
+    "        <h2 style=\"margin-top:1.25rem\" data-k=\"graph_h\">Graph Relations</h2>\n" +
+    "        <ul id=\"graph-list\" class=\"list\"></ul>\n" +
+    "      </section>\n" +
+    "    </main>\n" +
+    "  </div>\n" +
+    "  <script>\n" +
+    "    (function(){\n" +
+    "      var lang = 'en';\n" +
+    "      var T = {\n" +
+    "        en: { scope_h:'Scope & Auth', uid_lbl:'User ID', tok_lbl:'Bearer Token (optional)', load_btn:'Load Memories', graph_btn:'Load Graph', add_h:'Add Memory', add_lbl:'Message Content', infer_lbl:'Extract & Reconcile (infer=true)', add_btn:'Save Memory', search_h:'Memories & Search', search_btn:'Search', graph_h:'Graph Relations', loading:'Loading...', empty:'No memories found for this scope.', empty_g:'No graph relations found.' },\n" +
+    "        id: { scope_h:'Scope & Autentikasi', uid_lbl:'User ID', tok_lbl:'Bearer Token (opsional)', load_btn:'Muat Memori', graph_btn:'Muat Graph', add_h:'Tambah Memori', add_lbl:'Isi Pesan', infer_lbl:'Ekstrak & Rekonsiliasi (infer=true)', add_btn:'Simpan Memori', search_h:'Memori & Pencarian', search_btn:'Cari', graph_h:'Relasi Graph', loading:'Memuat...', empty:'Belum ada memori untuk scope ini.', empty_g:'Belum ada relasi graph.' }\n" +
+    "      };\n" +
+    "      function hdrs() {\n" +
+    "        var h = {'Content-Type':'application/json'};\n" +
+    "        var tok = document.getElementById('token').value.trim();\n" +
+    "        if (tok) h['Authorization'] = 'Bearer ' + tok;\n" +
+    "        return h;\n" +
+    "      }\n" +
+    "      function setStatus(id, msg, isErr) {\n" +
+    "        var el = document.getElementById(id);\n" +
+    "        el.textContent = msg;\n" +
+    "        el.className = isErr ? 'status err' : 'status';\n" +
+    "      }\n" +
+    "      function renderMemories(items) {\n" +
+    "        var ul = document.getElementById('mem-list');\n" +
+    "        ul.innerHTML = '';\n" +
+    "        if (!items || !items.length) { setStatus('list-status', T[lang].empty, false); return; }\n" +
+    "        setStatus('list-status', items.length + ' item(s)', false);\n" +
+    "        items.forEach(function(it) {\n" +
+    "          var li = document.createElement('li'); li.className = 'item';\n" +
+    "          var p = document.createElement('div'); p.textContent = it.memory;\n" +
+    "          var meta = document.createElement('div'); meta.className = 'item-meta';\n" +
+    "          var idSpan = document.createElement('span'); idSpan.textContent = it.id + (it.score != null ? ' (score: ' + Number(it.score).toFixed(3) + ')' : '');\n" +
+    "          var delBtn = document.createElement('button'); delBtn.type = 'button'; delBtn.className = 'btn btn-danger'; delBtn.textContent = 'Delete';\n" +
+    "          delBtn.onclick = function() {\n" +
+    "            fetch('/memories/' + encodeURIComponent(it.id), {method:'DELETE', headers:hdrs()}).then(function(r){ return r.json(); }).then(function(){ loadMemories(); });\n" +
+    "          };\n" +
+    "          meta.appendChild(idSpan); meta.appendChild(delBtn);\n" +
+    "          li.appendChild(p); li.appendChild(meta); ul.appendChild(li);\n" +
+    "        });\n" +
+    "      }\n" +
+    "      function loadMemories() {\n" +
+    "        var uid = document.getElementById('uid').value.trim();\n" +
+    "        setStatus('list-status', T[lang].loading, false);\n" +
+    "        fetch('/memories?user_id=' + encodeURIComponent(uid), {headers:hdrs()}).then(function(r){ return r.json().then(function(d){ return {ok:r.ok, d:d}; }); }).then(function(res){\n" +
+    "          if (!res.ok) { setStatus('list-status', res.d.error || 'Request failed', true); return; }\n" +
+    "          renderMemories(res.d.results || []);\n" +
+    "        }).catch(function(e){ setStatus('list-status', String(e), true); });\n" +
+    "      }\n" +
+    "      function loadGraph() {\n" +
+    "        var uid = document.getElementById('uid').value.trim();\n" +
+    "        fetch('/graph?user_id=' + encodeURIComponent(uid), {headers:hdrs()}).then(function(r){ return r.json(); }).then(function(d){\n" +
+    "          var ul = document.getElementById('graph-list'); ul.innerHTML = '';\n" +
+    "          var rels = d.relations || [];\n" +
+    "          if (!rels.length) { var li = document.createElement('li'); li.className='status'; li.textContent = T[lang].empty_g; ul.appendChild(li); return; }\n" +
+    "          rels.forEach(function(r){ var li = document.createElement('li'); li.className='item mono'; li.textContent = r.source + ' [' + r.relationship + '] ' + r.destination; ul.appendChild(li); });\n" +
+    "        });\n" +
+    "      }\n" +
+    "      document.getElementById('load-btn').onclick = loadMemories;\n" +
+    "      document.getElementById('graph-btn').onclick = loadGraph;\n" +
+    "      document.getElementById('add-btn').onclick = function() {\n" +
+    "        var uid = document.getElementById('uid').value.trim();\n" +
+    "        var txt = document.getElementById('add-text').value.trim();\n" +
+    "        var infer = document.getElementById('infer-chk').checked;\n" +
+    "        if (!txt) { setStatus('op-status', 'Message content required', true); return; }\n" +
+    "        setStatus('op-status', T[lang].loading, false);\n" +
+    "        fetch('/memories', {method:'POST', headers:hdrs(), body:JSON.stringify({messages:[{role:'user',content:txt}], user_id:uid, infer:infer})}).then(function(r){ return r.json().then(function(d){ return {ok:r.ok, d:d}; }); }).then(function(res){\n" +
+    "          if (!res.ok) { setStatus('op-status', res.d.error || 'Failed', true); return; }\n" +
+    "          document.getElementById('add-text').value = '';\n" +
+    "          setStatus('op-status', 'Saved (' + (res.d.results ? res.d.results.length : 0) + ' event(s))', false);\n" +
+    "          loadMemories(); loadGraph();\n" +
+    "        }).catch(function(e){ setStatus('op-status', String(e), true); });\n" +
+    "      };\n" +
+    "      document.getElementById('search-btn').onclick = function() {\n" +
+    "        var uid = document.getElementById('uid').value.trim();\n" +
+    "        var q = document.getElementById('q').value.trim();\n" +
+    "        if (!q) { loadMemories(); return; }\n" +
+    "        setStatus('list-status', T[lang].loading, false);\n" +
+    "        fetch('/search', {method:'POST', headers:hdrs(), body:JSON.stringify({query:q, user_id:uid, limit:20})}).then(function(r){ return r.json().then(function(d){ return {ok:r.ok, d:d}; }); }).then(function(res){\n" +
+    "          if (!res.ok) { setStatus('list-status', res.d.error || 'Search failed', true); return; }\n" +
+    "          renderMemories(res.d.results || []);\n" +
+    "        });\n" +
+    "      };\n" +
+    "      document.getElementById('theme-btn').onclick = function() {\n" +
+    "        var cur = document.documentElement.getAttribute('data-theme');\n" +
+    "        var nxt = cur === 'dark' ? 'light' : 'dark';\n" +
+    "        document.documentElement.setAttribute('data-theme', nxt);\n" +
+    "        this.textContent = nxt === 'dark' ? 'Light' : 'Dark';\n" +
+    "      };\n" +
+    "      document.getElementById('lang-btn').onclick = function() {\n" +
+    "        lang = lang === 'en' ? 'id' : 'en';\n" +
+    "        document.querySelectorAll('[data-k]').forEach(function(el){ var k = el.getAttribute('data-k'); if (T[lang][k]) el.textContent = T[lang][k]; });\n" +
+    "      };\n" +
+    "    })();\n" +
+    "  </script>\n" +
+    "</body>\n" +
+    "</html>\n"
+}

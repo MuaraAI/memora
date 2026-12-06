@@ -1,0 +1,29 @@
+services:
+  memora-api:
+    build: .
+    container_name: memora-api
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - MEMORA_DB_PATH=/data/memora.db
+      - MEMORA_ADDR=0.0.0.0:8000
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/data
+    command: ["serve", "--addr", "0.0.0.0:8000"]
+
+  memora-mcp:
+    build: .
+    container_name: memora-mcp
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - MEMORA_DB_PATH=/data/memora.db
+    ports:
+      - "8001:8001"
+    volumes:
+      - ./data:/data
+    command: ["mcp", "--http", "0.0.0.0:8001"]

@@ -18,9 +18,10 @@
 - [x] Operator filter metadata lanjutan (`$in:`, `$gt:`, `$lt:`, `$gte:`, `$lte:`, `$ne:`, `$contains:`)
 - [x] Dukungan REST (`GET /graph`, `POST /graph/search`), MCP (`search_graph`), dan CLI (`memora graph`)
 
-## v0.3.0 — Adapter Eksternal & Tooling
-- [ ] Adapter HTTP untuk Qdrant, pgvector, dan Neo4j
-- [ ] Web Dashboard UI ringan (opsional)
+## v0.3.0 — Adapter Eksternal & Tooling (Dirilis)
+- [x] Adapter HTTP untuk Qdrant (`src/store/qdrant.mr`, `MEMORA_QDRANT_URL`)
+- [x] Web Dashboard UI ringan bawaan (`GET /` & `GET /dashboard` di `memora serve`)
+- [ ] Adapter HTTP untuk pgvector dan Neo4j (ekspansi opsional berikutnya)
 
 ## v1.0.0 — Syarat Rilis Produksi
 - [ ] Laporan paritas & latensi lengkap dari `compare/` vs Mem0 Python di seluruh fitur

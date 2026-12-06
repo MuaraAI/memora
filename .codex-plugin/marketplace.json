@@ -1,0 +1,18 @@
+{
+  "name": "memora-plugins",
+  "owner": {
+    "name": "MuaraAI",
+    "email": "admin@muaraai.com"
+  },
+  "metadata": {
+    "description": "Official Memora memory plugins for Codex"
+  },
+  "plugins": [
+    {
+      "name": "memora",
+      "source": "./plugins/memora",
+      "description": "Mem0-compatible AI memory layer (REST, MCP, Graph, Rerank) written 100% in Mora.",
+      "version": "0.3.0"
+    }
+  ]
+}

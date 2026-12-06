@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "memora": {
+      "command": "memora",
+      "args": ["mcp"],
+      "env": {
+        "MEMORA_LLM_API_KEY": "${MEMORA_LLM_API_KEY}",
+        "MEMORA_EMBED_API_KEY": "${MEMORA_EMBED_API_KEY}",
+        "MEMORA_DB_PATH": "${MEMORA_DB_PATH:-~/.memora/memora.db}",
+        "MEMORA_ENABLE_GRAPH": "true",
+        "MEMORA_ENABLE_RERANK": "true",
+        "MEMORA_LANG": "en"
+      }
+    }
+  }
+}

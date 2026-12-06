@@ -1,0 +1,73 @@
+import "../src/types.mr"
+import "../src/config.mr"
+import "../src/traits.mr"
+import "../src/store/qdrant.mr"
+import "../src/server/dashboard.mr"
+import "../src/memory.mr"
+import "../src/server/rest.mr"
+schema V03MockLlm {
+    tag: str
+}
+
+impl LlmClient for V03MockLlm {
+    fn complete_json(self, system_prompt: str, user_prompt: str) -> Result[str, str] {
+        return Ok("{\"facts\": []}")
+    }
+}
+
+schema V03MockEmbedder {
+    dim: i64
+}
+
+impl Embedder for V03MockEmbedder {
+    fn embed(self, text: str) -> Result[list[f32], str] {
+        return Ok([1.0, 0.0, 0.0])
+    }
+}
+
+test "v03 qdrant store config detection and payload builder" {
+    let unconf = QdrantStore { base_url: "", api_key: "", collection: "memora" }
+    assert(!unconf.is_configured())
+
+    let conf = QdrantStore { base_url: "http://127.0.0.1:6333/", api_key: "qk", collection: "memora" }
+    assert(conf.is_configured())
+    assert_eq(conf.collection_url(), "http://127.0.0.1:6333/collections/memora")
+
+    var empty_meta: map[str, str] = {}
+    let item = MemoryItem {
+        id: "id-1", memory: "Test Qdrant payload", hash: "h1",
+        user_id: Some("alice"), agent_id: None, run_id: None, metadata: empty_meta,
+        created_at: "2026-12-07T00:00:00Z", updated_at: "2026-12-07T00:00:00Z", expiration_date: None, score: None
+    }
+    let payload = build_qdrant_payload(item)
+    assert_eq(payload["memory"], "Test Qdrant payload")
+    assert_eq(payload["user_id"], "alice")
+}
+
+test "v03 dashboard html and rest routes" {
+    let html = dashboard_html()
+    assert(str.contains(html, "Memora Dashboard"))
+    assert(str.contains(html, "v0.3.0"))
+    assert(!str.contains(html, "—"))
+
+    let db_path = "/tmp/memora_v03_test_" + crypto.random_hex(4) + ".db"
+    var cfg = MemoraConfig::from_env()
+    cfg.store.db_path = db_path
+    let mem = create_memora[V03MockLlm, V03MockEmbedder](cfg, V03MockLlm { tag: "t" }, V03MockEmbedder { dim: 3 })
+
+    // Dashboard loads even when Bearer API key is set on API endpoints
+    let r_root = handle_http_parts[V03MockLlm, V03MockEmbedder]("GET", "/", "", "", "", mem, "secret")
+    assert_eq(r_root.status, 200)
+    assert(str.contains(r_root.body, "Memora Dashboard"))
+
+    let r_dash = handle_http_parts[V03MockLlm, V03MockEmbedder]("GET", "/dashboard", "", "", "", mem, "secret")
+    assert_eq(r_dash.status, 200)
+
+    let r_health = handle_http_parts[V03MockLlm, V03MockEmbedder]("GET", "/health", "", "", "", mem, "secret")
+    assert_eq(r_health.status, 200)
+    assert(str.contains(r_health.body, "0.3.0"))
+
+    if fs.exists(db_path) {
+        fs.remove(db_path)
+    }
+}

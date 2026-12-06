@@ -134,6 +134,11 @@ def run_rest_e2e(memora_bin: str, mock_url: str, db_path: str):
     try:
         wait_for_health(base_url)
 
+        # 0. Built-in Web Dashboard (v0.3)
+        with urllib.request.urlopen(f"{base_url}/dashboard", timeout=5) as dr:
+            dash_html = dr.read().decode("utf-8")
+            assert dr.status == 200 and "Memora Dashboard" in dash_html
+
         # 1. Auth check
         st, _ = http_call(f"{base_url}/memories?user_id=alice")
         assert st == 401, f"Expected 401 without auth, got {st}"

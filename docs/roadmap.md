@@ -18,9 +18,10 @@
 - [x] Advanced metadata filter operators (`$in:`, `$gt:`, `$lt:`, `$gte:`, `$lte:`, `$ne:`, `$contains:`)
 - [x] REST (`GET /graph`, `POST /graph/search`), MCP (`search_graph`), and CLI (`memora graph`) support
 
-## v0.3.0 — External Adapters & Tooling
-- [ ] HTTP adapters for Qdrant, pgvector, and Neo4j
-- [ ] Optional lightweight Web Dashboard UI
+## v0.3.0 — External Adapters & Tooling (Shipped)
+- [x] HTTP adapter for Qdrant (`src/store/qdrant.mr`, `MEMORA_QDRANT_URL`)
+- [x] Lightweight built-in Web Dashboard UI (`GET /` & `GET /dashboard` on `memora serve`)
+- [ ] HTTP adapters for pgvector and Neo4j (optional next expansion)
 
 ## v1.0.0 — Production Release Gate
 - [ ] Full `compare/` parity & latency report against Mem0 Python across all surfaces

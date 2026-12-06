@@ -4,6 +4,15 @@
 
 Seluruh perubahan penting pada **Memora** dicatat dalam berkas ini.
 
+## [0.3.0] - 2026-12-07
+
+### Ditambahkan
+- **Web Dashboard Bawaan (`src/server/dashboard.mr`)**: Dashboard HTML/CSS/JS ringan tanpa dependensi yang disajikan di `GET /` dan `GET /dashboard` saat `memora serve` (mendukung tema Dark/Light, bahasa EN/ID, Bearer auth, Tambah/Cari/Hapus memori, dan daftar Relasi Graph).
+- **Adapter Vector Store HTTP Qdrant (`src/store/qdrant.mr`)**: Klien REST Qdrant kompatibel `--native` (`ensure_collection`, `upsert_point`, `search_points`, `delete_point`, `health`) melalui `MEMORA_QDRANT_URL`, `MEMORA_QDRANT_API_KEY`, dan `MEMORA_QDRANT_COLLECTION`.
+- **Installer Satu Baris & Redirect Vercel**: Menambahkan `install.sh`, `install.ps1`, dan `website/vercel.json` (`https://memora.muaraai.com/install.sh`).
+- **Plugin Multi-Agent & Skill Auto-Recall**: Menambahkan manifest plugin untuk Claude Code (`.claude-plugin/`), Cursor (`.cursor-plugin/`), Codex (`.codex-plugin/`), dan Antigravity (`plugins/memora/antigravity-mcp.json`).
+- **Paket Deploy VPS**: Menambahkan `Dockerfile`, `docker-compose.yml`, `deploy/memora.service`, `deploy/memora-mcp.service`, `deploy/Caddyfile`, dan `docs/deploy_ID.md`.
+
 ## [0.2.0] - 2026-12-07
 
 ### Ditambahkan

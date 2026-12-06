@@ -17,6 +17,9 @@ schema EmbedderConfig {
 
 schema StoreConfig {
     db_path: str
+    qdrant_url: str
+    qdrant_api_key: str
+    qdrant_collection: str
 }
 
 schema MemoraConfig {
@@ -65,6 +68,9 @@ impl MemoraConfig {
         let embed_model = first_non_empty(env.get_or("MEMORA_EMBED_MODEL", ""), env.get_or("MORA_EMBED_MODEL", ""), "", "text-embedding-3-small")
 
         let db_path = env.get_or("MEMORA_DB_PATH", "./memora.db")
+        let qdrant_url = env.get_or("MEMORA_QDRANT_URL", "")
+        let qdrant_api_key = env.get_or("MEMORA_QDRANT_API_KEY", "")
+        let qdrant_collection = env.get_or("MEMORA_QDRANT_COLLECTION", "memora")
         let server_api_key = env.get_or("MEMORA_API_KEY", "")
         let enable_graph = parse_env_bool(env.get_or("MEMORA_ENABLE_GRAPH", "false"))
         let enable_rerank = parse_env_bool(env.get_or("MEMORA_ENABLE_RERANK", "false"))
@@ -88,7 +94,10 @@ impl MemoraConfig {
             }
             ,
             store: StoreConfig {
-                db_path: db_path
+                db_path: db_path,
+                qdrant_url: qdrant_url,
+                qdrant_api_key: qdrant_api_key,
+                qdrant_collection: qdrant_collection
             }
             ,
             top_k_candidates: 5,

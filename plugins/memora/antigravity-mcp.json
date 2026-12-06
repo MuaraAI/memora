@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "memora-local": {
+      "command": "memora",
+      "args": ["mcp"],
+      "env": {
+        "MEMORA_LLM_API_KEY": "${MEMORA_LLM_API_KEY}",
+        "MEMORA_DB_PATH": "~/.memora/memora.db",
+        "MEMORA_ENABLE_GRAPH": "true",
+        "MEMORA_ENABLE_RERANK": "true"
+      }
+    },
+    "memora-vps": {
+      "url": "https://your-memora-vps.example.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${MEMORA_API_KEY}"
+      }
+    }
+  }
+}

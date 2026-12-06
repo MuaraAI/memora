@@ -8,11 +8,24 @@ license: Apache-2.0
 
 **Memora** is an open-source (**Apache-2.0**) Mem0-compatible memory layer written 100% in **Mora (`.mr`)** by **MuaraAI**. It compiles to a single zero-dependency native binary (`mora build --native -o memora`) and exposes a REST server, an MCP server (`stdio` / `--http`), a CLI, and an importable Mora library.
 
-## Install Skill
+## Install Skill & Plugins
 
 ```bash
+# Install skill (Antigravity, Claude Code, Cursor, Codex, OpenClaw)
 npx skills add MuaraAI/memora
+
+# Or install Memora native binary
+curl -fsSL https://memora.muaraai.com/install.sh | sh
 ```
+
+Plugin manifests are included for **Claude Code** (`.claude-plugin/marketplace.json`), **Cursor** (`.cursor-plugin/marketplace.json`), **Codex** (`.codex-plugin/marketplace.json`), and **Antigravity** (`plugins/memora/antigravity-mcp.json`).
+
+## Auto-Recall & Auto-Remember Protocol (For AI Agents)
+
+When Memora MCP tools are connected:
+1. **Auto-Recall (Start of Task)**: Call `search_memories` (and `search_graph` when entity relationships matter) with the active `user_id` before answering user-specific questions, preferences, or project conventions.
+2. **Auto-Remember (During Conversation)**: Whenever the user shares durable preferences, architecture decisions, or personal/project facts, call `add_memory` (`infer: true`) so Memora embeds, deduplicates (`ADD`/`UPDATE`/`DELETE`/`NONE`), and stores them automatically.
+3. **Remote VPS Mode**: When connecting to a self-hosted VPS (`memora serve` / `memora mcp --http`), always pass `Authorization: Bearer <MEMORA_API_KEY>`.
 
 ## Quick Commands
 
