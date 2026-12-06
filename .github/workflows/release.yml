@@ -52,7 +52,7 @@ jobs:
           if ($userPath) {
             $userPath -split ";" | Where-Object { $_ -ne "" } | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
           }
-          foreach ($d in @("$env:USERPROFILE\.mora\bin", "$env:USERPROFILE\.local\bin", "$env:LOCALAPPDATA\mora\bin")) {
+          foreach ($d in @("$env:LOCALAPPDATA\Programs\Mora\bin", "$env:USERPROFILE\.mora\bin", "$env:USERPROFILE\.local\bin")) {
             if (Test-Path (Join-Path $d "mora.exe")) {
               $d | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
             }
