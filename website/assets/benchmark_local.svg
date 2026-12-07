@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" role="img" aria-labelledby="local-bench-title local-bench-desc">
+  <title id="local-bench-title">Memora v1.1.0 vs Mem0 v2.2.1 Local Ollama Benchmark</title>
+  <desc id="local-bench-desc">Zero-network-latency head-to-head benchmark using local Ollama LLM and embeddings.</desc>
+  <defs>
+    <style>
+      .bg { fill: #0F1115; }
+      .card { fill: #171A20; stroke: #2C323D; stroke-width: 1; }
+      .title { fill: #F0EEE9; font-family: system-ui, -apple-system, sans-serif; font-size: 18px; font-weight: 700; }
+      .subtitle { fill: #A3A8B2; font-family: system-ui, -apple-system, sans-serif; font-size: 12px; }
+      .panel-title { fill: #F0EEE9; font-family: system-ui, -apple-system, sans-serif; font-size: 13px; font-weight: 600; }
+      .label { fill: #F0EEE9; font-family: system-ui, -apple-system, sans-serif; font-size: 12px; }
+      .muted { fill: #A3A8B2; font-family: ui-monospace, monospace; font-size: 11px; }
+      .val { fill: #F0EEE9; font-family: ui-monospace, monospace; font-size: 11px; font-weight: 600; }
+      .accent-txt { fill: #2DC49A; font-family: ui-monospace, monospace; font-size: 11px; font-weight: 700; }
+      .accent { fill: #2DC49A; }
+      .base { fill: #4A5260; }
+      .track { fill: #1E232B; }
+    </style>
+  </defs>
+  <rect class="bg" x="0" y="0" width="960" height="560" rx="12"/>
+  <text class="title" x="28" y="36">Memora v1.1.0 (Native REST) vs Mem0 v2.2.1 (Local Ollama, 0 Internet Latency)</text>
+  <text class="subtitle" x="28" y="56">Local Benchmark (v1.1.0) | LLM: muara-arus-1:latest | Embedder: all-minilm (384 dims)</text>
+
+  <!-- Legend -->
+  <rect class="accent" x="28" y="72" width="12" height="12" rx="2"/>
+  <text class="label" x="46" y="82">Memora v1.1.0 Native (REST)</text>
+  <rect class="base" x="258" y="72" width="12" height="12" rx="2"/>
+  <text class="label" x="276" y="82">Mem0 v2.2.1 (Python SDK + Qdrant Local)</text>
+
+  <!-- Panel 1: Startup / Init Time -->
+  <rect class="card" x="28" y="98" width="290" height="150" rx="8"/>
+  <text class="panel-title" x="44" y="122">1. Startup / Init (ms)</text>
+  <text class="accent-txt" x="218" y="122">24.5x faster</text>
+  <text class="label" x="44" y="152">Memora</text>
+  <rect class="track" x="44" y="160" width="180" height="13" rx="3"/>
+  <rect class="accent" x="44" y="160" width="7.4" height="13" rx="3"/>
+  <text class="val" x="232" y="171">25.8 ms</text>
+  <text class="label" x="44" y="198">Mem0 SDK</text>
+  <rect class="track" x="44" y="206" width="180" height="13" rx="3"/>
+  <rect class="base" x="44" y="206" width="180.0" height="13" rx="3"/>
+  <text class="val" x="232" y="217">631.8 ms</text>
+
+  <!-- Panel 2: Peak RAM -->
+  <rect class="card" x="334" y="98" width="292" height="150" rx="8"/>
+  <text class="panel-title" x="350" y="122">2. Peak RAM / VmHWM</text>
+  <text class="accent-txt" x="524" y="122">18.8x smaller</text>
+  <text class="label" x="350" y="152">Memora</text>
+  <rect class="track" x="350" y="160" width="175" height="13" rx="3"/>
+  <rect class="accent" x="350" y="160" width="9.3" height="13" rx="3"/>
+  <text class="val" x="533" y="171">5.92 MB</text>
+  <text class="label" x="350" y="198">Mem0 SDK</text>
+  <rect class="track" x="350" y="206" width="175" height="13" rx="3"/>
+  <rect class="base" x="350" y="206" width="175.0" height="13" rx="3"/>
+  <text class="val" x="533" y="217">111.09 MB</text>
+
+  <!-- Panel 3: Add (infer=true) -->
+  <rect class="card" x="642" y="98" width="290" height="150" rx="8"/>
+  <text class="panel-title" x="658" y="122">3. Add (infer=true)</text>
+  <text class="accent-txt" x="832" y="122">4.9x faster</text>
+  <text class="label" x="658" y="152">Memora</text>
+  <rect class="track" x="658" y="160" width="170" height="13" rx="3"/>
+  <rect class="accent" x="658" y="160" width="34.7" height="13" rx="3"/>
+  <text class="val" x="836" y="171">6.62 s</text>
+  <text class="label" x="658" y="198">Mem0 SDK</text>
+  <rect class="track" x="658" y="206" width="170" height="13" rx="3"/>
+  <rect class="base" x="658" y="206" width="170.0" height="13" rx="3"/>
+  <text class="val" x="836" y="217">32.43 s</text>
+
+  <!-- Panel 4: Local Operations Breakdown -->
+  <rect class="card" x="28" y="266" width="904" height="266" rx="8"/>
+  <text class="panel-title" x="44" y="292">4. Local-Model Operations Breakdown (v1.1.0, Lower is Better)</text>
+  <text class="muted" x="44" y="310">100% local Ollama (no internet latency). Batch embeddings + empty-scope fast-path cut add(infer=true) by 4.9x.</text>
+  <text class="label" x="44" y="350">Idle RAM (VmRSS)</text>
+  <rect class="track" x="315" y="338" width="470" height="10" rx="2"/>
+  <rect class="accent" x="315" y="338" width="19.5" height="10" rx="2"/>
+  <text class="val" x="795" y="347">4.5 MB</text>
+  <rect class="track" x="315" y="352" width="470" height="10" rx="2"/>
+  <rect class="base" x="315" y="352" width="470.0" height="10" rx="2"/>
+  <text class="muted" x="795" y="361">108.5 MB</text>
+  <text class="label" x="44" y="392">Semantic Search Avg (6 queries)</text>
+  <rect class="track" x="315" y="380" width="470" height="10" rx="2"/>
+  <rect class="accent" x="315" y="380" width="338.1" height="10" rx="2"/>
+  <text class="val" x="795" y="389">12.3 ms</text>
+  <rect class="track" x="315" y="394" width="470" height="10" rx="2"/>
+  <rect class="base" x="315" y="394" width="470.0" height="10" rx="2"/>
+  <text class="muted" x="795" y="403">17.1 ms</text>
+  <text class="label" x="44" y="434">CRUD Update (re-embed 384-dim)</text>
+  <rect class="track" x="315" y="422" width="470" height="10" rx="2"/>
+  <rect class="accent" x="315" y="422" width="305.3" height="10" rx="2"/>
+  <text class="val" x="795" y="431">15.2 ms</text>
+  <rect class="track" x="315" y="436" width="470" height="10" rx="2"/>
+  <rect class="base" x="315" y="436" width="470.0" height="10" rx="2"/>
+  <text class="muted" x="795" y="445">23.4 ms</text>
+  <text class="label" x="44" y="476">File Ingest 3 Chunks (infer=false)</text>
+  <rect class="track" x="315" y="464" width="470" height="10" rx="2"/>
+  <rect class="accent" x="315" y="464" width="470.0" height="10" rx="2"/>
+  <text class="val" x="795" y="473">468.1 ms</text>
+  <rect class="track" x="315" y="478" width="470" height="10" rx="2"/>
+  <rect class="base" x="315" y="478" width="422.0" height="10" rx="2"/>
+  <text class="muted" x="795" y="487">420.3 ms</text>
+  <text class="muted" x="44" y="516">Extracted facts: Memora 6 vs Mem0 2 | Top-1 Rust &amp; Neovim recall: Memora HIT, Mem0 hallucinated | CRUD history/delete: 0.8/0.9 ms vs 1.3/1.1 ms</text>
+</svg>
