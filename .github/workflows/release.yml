@@ -178,7 +178,23 @@ jobs:
 
           ---
           EOF
-          cat CHANGELOG.md >> RELEASE_NOTES.md
+          python3 - "$TAG" <<'PYEOF' >> RELEASE_NOTES.md
+          import sys
+          ver = sys.argv[1].lstrip("v")
+          with open("CHANGELOG.md", "r", encoding="utf-8") as f:
+              lines = f.readlines()
+          capture = False
+          out = []
+          for line in lines:
+              if line.startswith(f"## [{ver}]"):
+                  capture = True
+              elif capture and line.startswith("## ["):
+                  break
+              if capture:
+                  out.append(line)
+          if out:
+              sys.stdout.write("".join(out).strip() + "\n")
+          PYEOF
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
