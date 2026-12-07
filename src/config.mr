@@ -6,6 +6,8 @@ schema LlmConfig {
     model: str
     temperature: f32
     max_tokens: i64
+    reasoning_mode: bool
+    json_mode: bool
 }
 
 schema EmbedderConfig {
@@ -33,6 +35,7 @@ schema StoreConfig {
 schema MemoraConfig {
     lang: str
     llm: LlmConfig
+    decision_llm: LlmConfig
     embedder: EmbedderConfig
     store: StoreConfig
     top_k_candidates: i64
@@ -51,6 +54,57 @@ schema MemoraConfig {
 fn parse_env_bool(raw: str) -> bool {
     let s = str.lower(str.trim(raw))
     return s == "1" || s == "true" || s == "yes" || s == "on"
+}
+
+fn parse_env_i64(raw: str, fallback: i64) -> i64 {
+    let s = str.trim(raw)
+    if len(s) == 0 {
+        return fallback
+    }
+    var acc: i64 = 0
+    var i = 0
+    while i < len(s) {
+        let ch = str.slice(s, i, i + 1)
+        var d: i64 = -1
+        if ch == "0" {
+            d = 0
+        } else if ch == "1" {
+            d = 1
+        } else if ch == "2" {
+            d = 2
+        } else if ch == "3" {
+            d = 3
+        } else if ch == "4" {
+            d = 4
+        } else if ch == "5" {
+            d = 5
+        } else if ch == "6" {
+            d = 6
+        } else if ch == "7" {
+            d = 7
+        } else if ch == "8" {
+            d = 8
+        } else if ch == "9" {
+            d = 9
+        }
+        if d < 0 {
+            return fallback
+        }
+        acc = acc * 10 + d
+        i = i + 1
+    }
+    if acc <= 0 {
+        return fallback
+    }
+    return acc
+}
+
+fn has_separate_decision_llm(cfg: MemoraConfig) -> bool {
+    return cfg.decision_llm.model != cfg.llm.model ||
+    cfg.decision_llm.provider != cfg.llm.provider ||
+    cfg.decision_llm.base_url != cfg.llm.base_url ||
+    cfg.decision_llm.reasoning_mode != cfg.llm.reasoning_mode ||
+    cfg.decision_llm.json_mode != cfg.llm.json_mode
 }
 
 fn first_non_empty(a: str, b: str, c: str, fallback: str) -> str {
@@ -102,6 +156,44 @@ impl MemoraConfig {
 
         let mora_model = env.get_or("MORA_LLM_MODEL", "")
         let llm_model = first_non_empty(env.get_or("MEMORA_LLM_MODEL", ""), mora_model, "", default_llm_model)
+        let llm_reasoning = parse_env_bool(env.get_or("MEMORA_LLM_REASONING", "false"))
+        var default_json_mode = "true"
+        var default_max_toks: i64 = 2000
+        if llm_reasoning {
+            default_json_mode = "false"
+            default_max_toks = 4096
+        }
+        let llm_json_mode = parse_env_bool(env.get_or("MEMORA_LLM_JSON_MODE", default_json_mode))
+        let llm_max_tokens = parse_env_i64(env.get_or("MEMORA_LLM_MAX_TOKENS", ""), default_max_toks)
+
+        let dec_provider = str.lower(str.trim(first_non_empty(env.get_or("MEMORA_DECISION_LLM_PROVIDER", ""), llm_provider, "", "openai")))
+        var dec_default_url = llm_url
+        if dec_provider != llm_provider {
+            if dec_provider == "anthropic" {
+                dec_default_url = "https://api.anthropic.com/v1"
+            } else {
+                dec_default_url = "https://api.openai.com/v1"
+            }
+        }
+        let dec_url = first_non_empty(env.get_or("MEMORA_DECISION_LLM_BASE_URL", ""), dec_default_url, "", llm_url)
+        let dec_key = first_non_empty(env.get_or("MEMORA_DECISION_LLM_API_KEY", ""), llm_key, "", "")
+        let dec_model = first_non_empty(env.get_or("MEMORA_DECISION_LLM_MODEL", ""), llm_model, "", llm_model)
+        var dec_reasoning_str = "false"
+        if llm_reasoning {
+            dec_reasoning_str = "true"
+        }
+        let dec_reasoning = parse_env_bool(env.get_or("MEMORA_DECISION_LLM_REASONING", dec_reasoning_str))
+        var dec_default_json = "true"
+        var dec_default_max: i64 = llm_max_tokens
+        if dec_reasoning {
+            dec_default_json = "false"
+            if dec_default_max < 4096 {
+                dec_default_max = 4096
+            }
+        }
+        let dec_json_mode = parse_env_bool(env.get_or("MEMORA_DECISION_LLM_JSON_MODE", dec_default_json))
+        let dec_max_tokens = parse_env_i64(env.get_or("MEMORA_DECISION_LLM_MAX_TOKENS", ""), dec_default_max)
+
         let embed_model = first_non_empty(env.get_or("MEMORA_EMBED_MODEL", ""), env.get_or("MORA_EMBED_MODEL", ""), "", default_embed_model)
 
         let db_path = env.get_or("MEMORA_DB_PATH", "./memora.db")
@@ -144,7 +236,20 @@ impl MemoraConfig {
                 api_key: llm_key,
                 model: llm_model,
                 temperature: 0.1,
-                max_tokens: 2000
+                max_tokens: llm_max_tokens,
+                reasoning_mode: llm_reasoning,
+                json_mode: llm_json_mode
+            }
+            ,
+            decision_llm: LlmConfig {
+                provider: dec_provider,
+                base_url: dec_url,
+                api_key: dec_key,
+                model: dec_model,
+                temperature: 0.1,
+                max_tokens: dec_max_tokens,
+                reasoning_mode: dec_reasoning,
+                json_mode: dec_json_mode
             }
             ,
             embedder: EmbedderConfig {

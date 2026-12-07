@@ -5,6 +5,9 @@
 ## Provider LLM (`MEMORA_LLM_PROVIDER`)
 - `openai` (default) — OpenAI, OpenRouter, Groq, Ollama `/v1`, vLLM, Gemini OpenAI-compat (`MEMORA_LLM_BASE_URL`, `MEMORA_LLM_API_KEY`, `MEMORA_LLM_MODEL`).
 - `anthropic` — Native Claude `/v1/messages` (`ANTHROPIC_API_KEY` atau `MEMORA_LLM_API_KEY`, default `claude-3-5-haiku-latest`).
+- **Model Reasoning & Decision (Opsional)**:
+  - Aktifkan `MEMORA_LLM_REASONING=true` (menghilangkan `temperature`/`response_format`, menaikkan `max_tokens` ke `4096`, dan membuang tag `<think>`/`<thought>`), `MEMORA_LLM_JSON_MODE=false`, `MEMORA_LLM_MAX_TOKENS`, serta `MEMORA_HTTP_TIMEOUT_MS` (default `120000` ms).
+  - Pisahkan model ekstraksi vs rekonsiliasi secara opsional lewat `MEMORA_DECISION_LLM_MODEL` (beserta `_PROVIDER`, `_BASE_URL`, `_API_KEY`, `_REASONING`, `_JSON_MODE`, `_MAX_TOKENS` opsional) agar ekstraksi cepat sementara keputusan `ADD`/`UPDATE`/`DELETE` memakai model decision/reasoning.
 
 ## Provider Embedding (`MEMORA_EMBED_PROVIDER`)
 - `openai` (default) — `/embeddings` (`text-embedding-3-small`).

@@ -1,6 +1,8 @@
 import "../src/types.mr"
 import "../src/config.mr"
 import "../src/traits.mr"
+import "../src/prompts.mr"
+import "../src/llm/openai_compat.mr"
 import "../src/memory.mr"
 fn append_log(path: str, line: str) {
     if len(path) == 0 {
@@ -128,4 +130,53 @@ test "v11 reconciliation runs when scope has existing memories or custom update 
     if fs.exists(log2) {
         fs.remove(log2)
     }
+}
+
+test "v11 strip_json_fences handles think tags and prose" {
+    let raw1 = "<think>analyzing user facts...</think>\n```json\n{\"facts\": [\"Likes Rust\"]}\n```"
+    assert_eq(strip_json_fences(raw1), "{\"facts\": [\"Likes Rust\"]}")
+
+    let raw2 = "<thought>step 1</thought> Here is the JSON:\n{\"memory\": []}\nHope that helps!"
+    assert_eq(strip_json_fences(raw2), "{\"memory\": []}")
+}
+
+test "v11 build_chat_req_body reasoning and json_mode flags" {
+    var msgs: list[ChatMsgPayload] = [ChatMsgPayload { role: "user", content: "hi" }]
+
+    let def_cfg = LlmConfig {
+        provider: "openai", base_url: "https://api.openai.com/v1", api_key: "k",
+        model: "gpt-4o-mini", temperature: 0.1, max_tokens: 2000,
+        reasoning_mode: false, json_mode: true
+    }
+    let b_def = build_chat_req_body(def_cfg, msgs)
+    assert(str.contains(b_def, "response_format"))
+    assert(str.contains(b_def, "temperature"))
+
+    let no_json_cfg = LlmConfig {
+        provider: "openai", base_url: "https://api.openai.com/v1", api_key: "k",
+        model: "custom-model", temperature: 0.1, max_tokens: 2000,
+        reasoning_mode: false, json_mode: false
+    }
+    let b_no_json = build_chat_req_body(no_json_cfg, msgs)
+    assert(!str.contains(b_no_json, "response_format"))
+    assert(str.contains(b_no_json, "temperature"))
+
+    let reason_cfg = LlmConfig {
+        provider: "openai", base_url: "https://api.openai.com/v1", api_key: "k",
+        model: "jev-1.13", temperature: 0.1, max_tokens: 4096,
+        reasoning_mode: true, json_mode: false
+    }
+    let b_reason = build_chat_req_body(reason_cfg, msgs)
+    assert(!str.contains(b_reason, "response_format"))
+    assert(!str.contains(b_reason, "temperature"))
+    assert(str.contains(b_reason, "4096"))
+}
+
+test "v11 has_separate_decision_llm detects split decision model" {
+    var cfg = MemoraConfig::from_env()
+    assert(!has_separate_decision_llm(cfg))
+
+    cfg.decision_llm.model = "openrouter/typesafe/jev-1.13"
+    cfg.decision_llm.reasoning_mode = true
+    assert(has_separate_decision_llm(cfg))
 }

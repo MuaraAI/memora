@@ -52,8 +52,51 @@ fn build_update_memory_prompt(existing_json: str, facts_json: str) -> str {
     "Newly retrieved facts:\n" + facts_json + "\n"
 }
 
+fn strip_after_tag(raw: str, close_tag: str) -> str {
+    if !str.contains(raw, close_tag) {
+        return raw
+    }
+    let tlen = len(close_tag)
+    let rlen = len(raw)
+    var i = 0
+    while i + tlen <= rlen {
+        if str.slice(raw, i, i + tlen) == close_tag {
+            return str.trim(str.slice(raw, i + tlen, rlen))
+        }
+        i = i + 1
+    }
+    return raw
+}
+
+fn extract_json_object(raw: str) -> str {
+    let s = str.trim(raw)
+    if str.starts_with(s, "{") || str.starts_with(s, "[") {
+        return s
+    }
+    let slen = len(s)
+    var first_obj = -1
+    var last_obj = -1
+    var i = 0
+    while i < slen {
+        let ch = str.slice(s, i, i + 1)
+        if ch == "{" && first_obj == -1 {
+            first_obj = i
+        }
+        if ch == "}" {
+            last_obj = i
+        }
+        i = i + 1
+    }
+    if first_obj >= 0 && last_obj > first_obj {
+        return str.trim(str.slice(s, first_obj, last_obj + 1))
+    }
+    return s
+}
+
 fn strip_json_fences(raw: str) -> str {
     var s = str.trim(raw)
+    s = strip_after_tag(s, "</think>")
+    s = strip_after_tag(s, "</thought>")
     if str.starts_with(s, "```json") {
         s = str.trim(str.slice(s, 7, len(s)))
     } else if str.starts_with(s, "```") {
@@ -62,7 +105,7 @@ fn strip_json_fences(raw: str) -> str {
     if str.ends_with(s, "```") {
         s = str.trim(str.slice(s, 0, len(s) - 3))
     }
-    return s
+    return extract_json_object(s)
 }
 
 fn graph_extraction_prompt() -> str {

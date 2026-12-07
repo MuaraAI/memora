@@ -12,6 +12,7 @@ import "./store/sqlite_feedback.mr"
 import "./store/sqlite_export.mr"
 import "./reranker/lexical.mr"
 import "./reranker/cohere.mr"
+import "./llm/router.mr"
 import "./webhook.mr"
 schema Memora[L: LlmClient, E: Embedder] {
     config: MemoraConfig
@@ -513,7 +514,13 @@ impl[L: LlmClient, E: Embedder] Memora[L, E] {
             if len(custom_update_prompt) > 0 {
                 update_prompt = build_custom_update_memory_prompt(custom_update_prompt, json.stringify(prompt_existing), json.stringify(facts))
             }
-            let upd_raw_res = self.llm.complete_json("You are a smart memory manager. Return ONLY valid JSON.", update_prompt)
+            var upd_raw_res: Result[str, str] = Err("uninitialized")
+            if has_separate_decision_llm(self.config) {
+                let dec_llm = RuntimeLlm { config: self.config.decision_llm }
+                upd_raw_res = dec_llm.complete_json("You are a smart memory manager. Return ONLY valid JSON.", update_prompt)
+            } else {
+                upd_raw_res = self.llm.complete_json("You are a smart memory manager. Return ONLY valid JSON.", update_prompt)
+            }
             if upd_raw_res.is_err() {
                 return Err(upd_raw_res.err().unwrap_or("Memory reconciliation failed"))
             }

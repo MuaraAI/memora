@@ -18,6 +18,19 @@ schema ChatReqPayload {
     response_format: ResponseFormatPayload
 }
 
+schema ChatReqNoJsonPayload {
+    model: str
+    messages: list[ChatMsgPayload]
+    temperature: f32
+    max_tokens: i64
+}
+
+schema ChatReqReasoningPayload {
+    model: str
+    messages: list[ChatMsgPayload]
+    max_tokens: i64
+}
+
 schema ChatChoiceMsg {
     role: Option[str]
     content: Option[str]
@@ -43,6 +56,34 @@ fn trim_trailing_slash(url: str) -> str {
     return s
 }
 
+fn build_chat_req_body(cfg: LlmConfig, msgs: list[ChatMsgPayload]) -> str {
+    if cfg.reasoning_mode {
+        return json.stringify(ChatReqReasoningPayload {
+                model: cfg.model,
+                messages: msgs,
+                max_tokens: cfg.max_tokens
+            }
+        )
+    }
+    if !cfg.json_mode {
+        return json.stringify(ChatReqNoJsonPayload {
+                model: cfg.model,
+                messages: msgs,
+                temperature: cfg.temperature,
+                max_tokens: cfg.max_tokens
+            }
+        )
+    }
+    return json.stringify(ChatReqPayload {
+            model: cfg.model,
+            messages: msgs,
+            temperature: cfg.temperature,
+            max_tokens: cfg.max_tokens,
+            response_format: ResponseFormatPayload { type: "json_object" }
+        }
+    )
+}
+
 impl LlmClient for OpenAiCompatLlm {
     fn complete_json(self, system_prompt: str, user_prompt: str) -> Result[str, str] {
         let base = trim_trailing_slash(self.config.base_url)
@@ -52,14 +93,7 @@ impl LlmClient for OpenAiCompatLlm {
             ChatMsgPayload { role: "system", content: system_prompt },
             ChatMsgPayload { role: "user", content: user_prompt }
         ]
-        let payload = ChatReqPayload {
-            model: self.config.model,
-            messages: msgs,
-            temperature: self.config.temperature,
-            max_tokens: self.config.max_tokens,
-            response_format: ResponseFormatPayload { type: "json_object" }
-        }
-        let body = json.stringify(payload)
+        let body = build_chat_req_body(self.config, msgs)
 
         var hdrs: map[str, str] = {}
         hdrs["Content-Type"] = "application/json"
