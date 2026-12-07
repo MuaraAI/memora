@@ -18,6 +18,11 @@ schema ScopeQuery {
     params: list[str]
 }
 
+schema SqlEntityCountRow {
+    entity_id: str
+    total_memories: i64
+}
+
 schema SqliteVectorStore {
     db_path: str
 }
@@ -358,6 +363,45 @@ impl SqliteVectorStore {
             sorted.push(candidates[best_idx])
         }
         return sorted
+    }
+
+    fn count_all(self) -> i64 {
+        var empty_params: list[str] = []
+        let rows: list[SqlMemoryRow] = db.query_params(self.db_path, "SELECT id, memory, hash, embedding_json, user_id, agent_id, run_id, metadata_json, created_at, updated_at, expiration_date FROM memories", empty_params, SqlMemoryRow)
+        return len(rows)
+    }
+
+    fn list_entities(self) -> list[EntitySummary] {
+        var empty_params: list[str] = []
+        var out: list[EntitySummary] = []
+        let u_rows: list[SqlEntityCountRow] = db.query_params(
+            self.db_path,
+            "SELECT user_id AS entity_id, COUNT(*) AS total_memories FROM memories WHERE user_id != '' GROUP BY user_id ORDER BY total_memories DESC",
+            empty_params,
+            SqlEntityCountRow
+        )
+        for r in u_rows {
+            out.push(EntitySummary { entity_type: "user", entity_id: r.entity_id, total_memories: r.total_memories })
+        }
+        let a_rows: list[SqlEntityCountRow] = db.query_params(
+            self.db_path,
+            "SELECT agent_id AS entity_id, COUNT(*) AS total_memories FROM memories WHERE agent_id != '' GROUP BY agent_id ORDER BY total_memories DESC",
+            empty_params,
+            SqlEntityCountRow
+        )
+        for r in a_rows {
+            out.push(EntitySummary { entity_type: "agent", entity_id: r.entity_id, total_memories: r.total_memories })
+        }
+        let r_rows: list[SqlEntityCountRow] = db.query_params(
+            self.db_path,
+            "SELECT run_id AS entity_id, COUNT(*) AS total_memories FROM memories WHERE run_id != '' GROUP BY run_id ORDER BY total_memories DESC",
+            empty_params,
+            SqlEntityCountRow
+        )
+        for r in r_rows {
+            out.push(EntitySummary { entity_type: "run", entity_id: r.entity_id, total_memories: r.total_memories })
+        }
+        return out
     }
 
     fn reset(self) {

@@ -1,0 +1,140 @@
+import "../src/types.mr"
+import "../src/config.mr"
+import "../src/traits.mr"
+import "../src/memory.mr"
+import "../src/server/rest.mr"
+schema V07MockLlm {
+    log_path: str
+}
+
+impl LlmClient for V07MockLlm {
+    fn complete_json(self, system_prompt: str, user_prompt: str) -> Result[str, str] {
+        if len(self.log_path) > 0 {
+            var existing = ""
+            if fs.exists(self.log_path) {
+                existing = fs.read(self.log_path)
+            }
+            fs.write(self.log_path, existing + system_prompt + "\n")
+        }
+        if str.contains(system_prompt, "Organizer") {
+            return Ok("{\"facts\": [\"Prefers travel by train\"]}")
+        }
+        return Ok("{\"memory\": [{\"id\": \"0\", \"text\": \"Prefers travel by train\", \"event\": \"ADD\"}]}")
+    }
+}
+
+schema V07MockEmbedder {
+    dim: i64
+}
+
+impl Embedder for V07MockEmbedder {
+    fn embed(self, text: str) -> Result[list[f32], str] {
+        return Ok([0.7, 0.4, 0.2])
+    }
+}
+
+test "v07 export json jsonl and import memories via core and REST" {
+    let db_src = "/tmp/memora_v07_src_" + crypto.random_hex(4) + ".db"
+    var cfg1 = MemoraConfig::from_env()
+    cfg1.store.db_path = db_src
+    let mem1 = create_memora[V07MockLlm, V07MockEmbedder](cfg1, V07MockLlm { log_path: "" }, V07MockEmbedder { dim: 3 })
+
+    let scope = MemoryScope { user_id: Some("u_exp"), agent_id: None, run_id: None }
+    var empty_meta: map[str, str] = {}
+    let _ = mem1.add([Message { role: "user", content: "Exported item A" }], scope, empty_meta, false, None)
+    let _ = mem1.add([Message { role: "user", content: "Exported item B" }], scope, empty_meta, false, None)
+
+    // REST POST /exports (json)
+    let exp_req = json.stringify(CreateExportReq { user_id: Some("u_exp"), agent_id: None, run_id: None, format: Some("json") })
+    let r_exp = handle_http_parts[V07MockLlm, V07MockEmbedder]("POST", "/exports", "", exp_req, "", mem1, "")
+    assert_eq(r_exp.status, 200)
+    let rec = json.parse(r_exp.body, ExportRecord)
+    assert_eq(rec.total_memories, 2)
+    assert_eq(rec.format, "json")
+
+    // REST GET /exports/{id}
+    let r_get = handle_http_parts[V07MockLlm, V07MockEmbedder]("GET", "/exports/" + rec.id, "", "", "", mem1, "")
+    assert_eq(r_get.status, 200)
+    assert(str.contains(r_get.body, "Exported item A"))
+
+    // Core JSONL export
+    let rec_jsonl = mem1.create_export(scope, "jsonl")
+    assert_eq(rec_jsonl.format, "jsonl")
+    assert(str.contains(rec_jsonl.payload_json, "Exported item B"))
+
+    // Import into fresh DB via REST POST /imports
+    let db_dst = "/tmp/memora_v07_dst_" + crypto.random_hex(4) + ".db"
+    var cfg2 = MemoraConfig::from_env()
+    cfg2.store.db_path = db_dst
+    let mem2 = create_memora[V07MockLlm, V07MockEmbedder](cfg2, V07MockLlm { log_path: "" }, V07MockEmbedder { dim: 3 })
+
+    let r_imp = handle_http_parts[V07MockLlm, V07MockEmbedder]("POST", "/imports", "", rec.payload_json, "", mem2, "")
+    assert_eq(r_imp.status, 200)
+    let imp_resp = json.parse(r_imp.body, ImportMemoriesResp)
+    assert_eq(imp_resp.imported, 2)
+    assert_eq(len(mem2.get_all(scope, 10)), 2)
+}
+
+test "v07 users entities summary and delete user scope" {
+    let db_path = "/tmp/memora_v07_usr_" + crypto.random_hex(4) + ".db"
+    var cfg = MemoraConfig::from_env()
+    cfg.store.db_path = db_path
+    let mem = create_memora[V07MockLlm, V07MockEmbedder](cfg, V07MockLlm { log_path: "" }, V07MockEmbedder { dim: 3 })
+
+    var empty_meta: map[str, str] = {}
+    let _ = mem.add([Message { role: "user", content: "Alice note" }], MemoryScope { user_id: Some("alice"), agent_id: None, run_id: None }, empty_meta, false, None)
+    let _ = mem.add([Message { role: "user", content: "Agent note" }], MemoryScope { user_id: None, agent_id: Some("coder"), run_id: None }, empty_meta, false, None)
+
+    let r_users = handle_http_parts[V07MockLlm, V07MockEmbedder]("GET", "/users", "", "", "", mem, "")
+    assert_eq(r_users.status, 200)
+    let ents = json.parse(r_users.body, ListEntitiesResp)
+    assert_eq(ents.count, 2)
+
+    let r_sum = handle_http_parts[V07MockLlm, V07MockEmbedder]("GET", "/summary", "", "", "", mem, "")
+    assert_eq(r_sum.status, 200)
+    let sum = json.parse(r_sum.body, ProjectSummaryResp)
+    assert_eq(sum.total_memories, 2)
+    assert_eq(sum.total_users, 1)
+    assert_eq(sum.total_agents, 1)
+
+    let r_del = handle_http_parts[V07MockLlm, V07MockEmbedder]("DELETE", "/users/alice", "", "", "", mem, "")
+    assert_eq(r_del.status, 200)
+    assert_eq(mem.project_summary().total_memories, 1)
+}
+
+test "v07 custom categories auto-tagging and openapi spec" {
+    let db_path = "/tmp/memora_v07_cat_" + crypto.random_hex(4) + ".db"
+    let log_path = "/tmp/memora_v07_log_" + crypto.random_hex(4) + ".txt"
+    var cfg = MemoraConfig::from_env()
+    cfg.store.db_path = db_path
+    let mem = create_memora[V07MockLlm, V07MockEmbedder](cfg, V07MockLlm { log_path: log_path }, V07MockEmbedder { dim: 3 })
+
+    let scope = MemoryScope { user_id: Some("u_cat"), agent_id: None, run_id: None }
+    var empty_meta: map[str, str] = {}
+    let opts = AddOptions {
+        memory_type: None,
+        custom_fact_extraction_prompt: None,
+        custom_update_memory_prompt: None,
+        includes: None,
+        excludes: None,
+        custom_categories: Some(["work", "travel"])
+    }
+    let res = mem.add_with_options([Message { role: "user", content: "I prefer to travel by train" }], scope, empty_meta, true, None, opts)
+    assert(res.is_ok())
+    let added = res.unwrap_or(AddResponse { results: [] })
+    assert_eq(len(added.results), 1)
+    let item = mem.get(added.results[0].id).unwrap_or(MemoryItem {
+            id: "", memory: "", hash: "", user_id: None, agent_id: None, run_id: None,
+            metadata: empty_meta, created_at: "", updated_at: "", expiration_date: None, score: None
+        }
+    )
+    assert_eq(item.metadata["category"], "travel")
+    assert(str.contains(fs.read(log_path), "work, travel"))
+
+    let r_api = handle_http_parts[V07MockLlm, V07MockEmbedder]("GET", "/openapi.json", "", "", "", mem, "")
+    assert_eq(r_api.status, 200)
+    assert(str.contains(r_api.body, "3.0.3"))
+    assert(str.contains(r_api.body, "0.7.0"))
+    assert(str.contains(r_api.body, "/exports"))
+    assert(str.contains(r_api.body, "/users"))
+}

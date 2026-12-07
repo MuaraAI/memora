@@ -45,6 +45,7 @@ schema MemoraConfig {
     cohere_model: str
     webhook_url: str
     webhook_secret: str
+    custom_categories: str
 }
 
 fn parse_env_bool(raw: str) -> bool {
@@ -133,6 +134,7 @@ impl MemoraConfig {
         let cohere_model = env.get_or("MEMORA_COHERE_MODEL", "rerank-v3.5")
         let webhook_url = env.get_or("MEMORA_WEBHOOK_URL", "")
         let webhook_secret = env.get_or("MEMORA_WEBHOOK_SECRET", "")
+        let custom_categories = env.get_or("MEMORA_CUSTOM_CATEGORIES", "")
 
         return MemoraConfig {
             lang: lang,
@@ -176,7 +178,8 @@ impl MemoraConfig {
             cohere_api_key: cohere_api_key,
             cohere_model: cohere_model,
             webhook_url: webhook_url,
-            webhook_secret: webhook_secret
+            webhook_secret: webhook_secret,
+            custom_categories: custom_categories
         }
     }
 }

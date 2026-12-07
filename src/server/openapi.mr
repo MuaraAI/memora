@@ -1,0 +1,25 @@
+fn openapi_spec_json() -> str {
+    return "{\"openapi\":\"3.0.3\",\"info\":{\"title\":\"Memora AI Memory API\",\"version\":\"0.7.0\",\"description\":\"Mem0-compatible AI memory layer in 100% Mora\"},\"paths\":{" +
+    "\"/health\":{\"get\":{\"summary\":\"Health check\"}}," +
+    "\"/memories\":{\"post\":{\"summary\":\"Add memories (supports procedural_memory, custom prompts, includes/excludes, custom_categories)\"},\"get\":{\"summary\":\"List memories with optional category, date range, and pagination\"},\"delete\":{\"summary\":\"Delete memories by scope or category\"}}," +
+    "\"/memories/{id}\":{\"get\":{\"summary\":\"Get memory by ID\"},\"put\":{\"summary\":\"Update memory by ID\"},\"delete\":{\"summary\":\"Delete memory by ID\"}}," +
+    "\"/memories/{id}/history\":{\"get\":{\"summary\":\"Get memory audit history\"}}," +
+    "\"/search\":{\"post\":{\"summary\":\"Semantic vector search with optional reranking\"}}," +
+    "\"/batch\":{\"put\":{\"summary\":\"Batch update memories\"},\"delete\":{\"summary\":\"Batch delete memories\"}}," +
+    "\"/v1/batch\":{\"put\":{\"summary\":\"Batch update memories (Mem0 v1 alias)\"},\"delete\":{\"summary\":\"Batch delete memories (Mem0 v1 alias)\"}}," +
+    "\"/graph\":{\"get\":{\"summary\":\"List graph relations\"}}," +
+    "\"/graph/search\":{\"post\":{\"summary\":\"Search graph relations (multi-hop BFS)\"}}," +
+    "\"/graph/entities/{name}\":{\"delete\":{\"summary\":\"Delete graph entity and incident relations\"}}," +
+    "\"/graph/relations/{id}\":{\"delete\":{\"summary\":\"Delete graph relation by ID\"}}," +
+    "\"/feedback\":{\"post\":{\"summary\":\"Submit feedback (POSITIVE|NEGATIVE|VERY_NEGATIVE)\"},\"get\":{\"summary\":\"List feedback for memory_id\"}}," +
+    "\"/exports\":{\"post\":{\"summary\":\"Create JSON or JSONL memory export\"}}," +
+    "\"/exports/{id}\":{\"get\":{\"summary\":\"Get export record by ID\"}}," +
+    "\"/imports\":{\"post\":{\"summary\":\"Import memories from JSON payload\"}}," +
+    "\"/users\":{\"get\":{\"summary\":\"List distinct users, agents, and runs with memory counts\"}}," +
+    "\"/users/{id}\":{\"delete\":{\"summary\":\"Delete all memories and graph data for user_id\"}}," +
+    "\"/summary\":{\"get\":{\"summary\":\"Get project-wide memory and graph summary\"}}," +
+    "\"/configure\":{\"get\":{\"summary\":\"Get redacted runtime configuration\"},\"post\":{\"summary\":\"Update runtime configuration\"}}," +
+    "\"/reset\":{\"post\":{\"summary\":\"Reset all stored memories, graph, feedback, and exports\"}}," +
+    "\"/openapi.json\":{\"get\":{\"summary\":\"Get OpenAPI 3.0.3 specification\"}}" +
+    "}}"
+}

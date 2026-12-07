@@ -9,6 +9,7 @@ import "./store/qdrant.mr"
 import "./store/pgvector.mr"
 import "./store/neo4j.mr"
 import "./store/sqlite_feedback.mr"
+import "./store/sqlite_export.mr"
 import "./reranker/lexical.mr"
 import "./reranker/cohere.mr"
 import "./webhook.mr"
@@ -23,6 +24,7 @@ schema Memora[L: LlmClient, E: Embedder] {
     pgvector_store: PgVectorStore
     neo4j_store: Neo4jGraphStore
     feedback_store: SqliteFeedbackStore
+    export_store: SqliteExportStore
     webhook: WebhookDispatcher
 }
 
@@ -177,11 +179,13 @@ fn create_memora[L: LlmClient, E: Embedder](cfg: MemoraConfig, llm_client: L, em
         database: cfg.store.neo4j_database
     }
     let fb = SqliteFeedbackStore { db_path: cfg.store.db_path }
+    let es = SqliteExportStore { db_path: cfg.store.db_path }
     let wh = WebhookDispatcher { url: cfg.webhook_url, secret: cfg.webhook_secret }
     vs.init()
     hs.init()
     gs.init()
     fb.init()
+    es.init()
     return Memora[L, E] {
         config: cfg,
         llm: llm_client,
@@ -193,6 +197,7 @@ fn create_memora[L: LlmClient, E: Embedder](cfg: MemoraConfig, llm_client: L, em
         pgvector_store: ps,
         neo4j_store: ns,
         feedback_store: fb,
+        export_store: es,
         webhook: wh
     }
 }
@@ -234,6 +239,41 @@ fn has_str_key(m: map[str, str], target: str) -> bool {
         }
     }
     return false
+}
+
+fn resolve_categories(opts_cats: Option[list[str]], cfg_cats: str) -> list[str] {
+    var out: list[str] = []
+    if opts_cats.is_some() {
+        for c in opts_cats.unwrap_or([]) {
+            let t = str.trim(c)
+            if len(t) > 0 {
+                out.push(t)
+            }
+        }
+        return out
+    }
+    if len(str.trim(cfg_cats)) > 0 {
+        for c in str.split(cfg_cats, ",") {
+            let t = str.trim(c)
+            if len(t) > 0 {
+                out.push(t)
+            }
+        }
+    }
+    return out
+}
+
+fn infer_category(text: str, categories: list[str]) -> Option[str] {
+    if len(categories) == 0 {
+        return None
+    }
+    let low = str.lower(text)
+    for c in categories {
+        if str.contains(low, str.lower(c)) {
+            return Some(c)
+        }
+    }
+    return None
 }
 
 impl[L: LlmClient, E: Embedder] Memora[L, E] {
@@ -299,6 +339,7 @@ impl[L: LlmClient, E: Embedder] Memora[L, E] {
 
         let ts = now_iso()
         var results: list[MemoryEventResult] = []
+        let cats = resolve_categories(opts.custom_categories, self.config.custom_categories)
 
         if mt == "procedural_memory" {
             let convo = format_messages(messages)
@@ -347,7 +388,14 @@ impl[L: LlmClient, E: Embedder] Memora[L, E] {
                     return Err(emb_res.err().unwrap_or("Embedding failed"))
                 }
                 let emb = emb_res.unwrap_or([])
-                let ev = self.create_memory(m.content, emb, scope, metadata, expiration_date, ts)
+                var raw_meta = metadata
+                if !has_str_key(raw_meta, "category") {
+                    let cat_opt = infer_category(m.content, cats)
+                    if cat_opt.is_some() {
+                        raw_meta["category"] = cat_opt.unwrap_or("")
+                    }
+                }
+                let ev = self.create_memory(m.content, emb, scope, raw_meta, expiration_date, ts)
                 results.push(ev)
             }
             return Ok(AddResponse { results: results })
@@ -373,6 +421,9 @@ impl[L: LlmClient, E: Embedder] Memora[L, E] {
         let exc_str = str.trim(opts.excludes.unwrap_or(""))
         if len(exc_str) > 0 {
             sys_prompt = sys_prompt + "\n- Exclude any memories related to: " + exc_str + "\n"
+        }
+        if len(cats) > 0 {
+            sys_prompt = sys_prompt + "\n- Categorize each extracted fact into one of these categories when applicable: " + str.join(cats, ", ") + "\n"
         }
 
         let fact_raw_res = self.llm.complete_json(sys_prompt, convo)
@@ -463,7 +514,14 @@ impl[L: LlmClient, E: Embedder] Memora[L, E] {
                         emb = er.unwrap_or([])
                     }
                 }
-                let ev = self.create_memory(act.text, emb, scope, metadata, expiration_date, ts)
+                var add_meta = metadata
+                if !has_str_key(add_meta, "category") {
+                    let cat_opt = infer_category(act.text, cats)
+                    if cat_opt.is_some() {
+                        add_meta["category"] = cat_opt.unwrap_or("")
+                    }
+                }
+                let ev = self.create_memory(act.text, emb, scope, add_meta, expiration_date, ts)
                 results.push(ev)
             } else if ev_type == "UPDATE" {
                 if !has_str_key(temp_to_real, act.id) {
@@ -869,6 +927,138 @@ impl[L: LlmClient, E: Embedder] Memora[L, E] {
         return self.feedback_store.list_feedback(memory_id)
     }
 
+    fn create_export(self, scope: MemoryScope, format: str) -> ExportRecord {
+        let items = self.vector_store.list_by_scope(scope, 0)
+        var fmt = str.lower(str.trim(format))
+        if fmt != "jsonl" {
+            fmt = "json"
+        }
+        var payload = ""
+        if fmt == "jsonl" {
+            var lines: list[str] = []
+            for it in items {
+                lines.push(json.stringify(it))
+            }
+            payload = str.join(lines, "\n")
+        } else {
+            payload = json.stringify(ImportMemoriesReq { memories: items })
+        }
+        let rec = ExportRecord {
+            id: crypto.uuid4(),
+            status: "completed",
+            format: fmt,
+            total_memories: len(items),
+            payload_json: payload,
+            created_at: now_iso()
+        }
+        self.export_store.save_export(rec)
+        return rec
+    }
+
+    fn get_export(self, export_id: str) -> Option[ExportRecord] {
+        return self.export_store.get_export(export_id)
+    }
+
+    fn import_memories(self, items: list[MemoryItem]) -> ImportMemoriesResp {
+        var imported: i64 = 0
+        var skipped: i64 = 0
+        let ts = now_iso()
+        for it in items {
+            let txt = str.trim(it.memory)
+            if len(txt) == 0 {
+                skipped = skipped + 1
+                continue
+            }
+            let emb_res = self.embedder.embed(txt)
+            if emb_res.is_err() {
+                skipped = skipped + 1
+                continue
+            }
+            let emb = emb_res.unwrap_or([])
+            var mid = str.trim(it.id)
+            if len(mid) == 0 {
+                mid = crypto.uuid4()
+            }
+            var created = str.trim(it.created_at)
+            if len(created) == 0 {
+                created = ts
+            }
+            var updated = str.trim(it.updated_at)
+            if len(updated) == 0 {
+                updated = ts
+            }
+            let new_item = MemoryItem {
+                id: mid,
+                memory: txt,
+                hash: crypto.sha256(txt),
+                user_id: it.user_id,
+                agent_id: it.agent_id,
+                run_id: it.run_id,
+                metadata: it.metadata,
+                created_at: created,
+                updated_at: updated,
+                expiration_date: it.expiration_date,
+                score: None
+            }
+            self.vector_store.insert(new_item, emb)
+            self.sync_remote_upsert(new_item, emb)
+            let actor = actor_from_scope(MemoryScope { user_id: it.user_id, agent_id: it.agent_id, run_id: it.run_id })
+            self.history_store.add_history(mid, None, Some(txt), "ADD", created, updated, 0, actor, Some("import"))
+            imported = imported + 1
+        }
+        return ImportMemoriesResp { imported: imported, skipped: skipped }
+    }
+
+    fn list_entities(self) -> ListEntitiesResp {
+        let ents = self.vector_store.list_entities()
+        return ListEntitiesResp { count: len(ents), results: ents }
+    }
+
+    fn delete_entity_scope(self, entity_type: str, entity_id: str) -> bool {
+        let et = str.lower(str.trim(entity_type))
+        if len(str.trim(entity_id)) == 0 {
+            return false
+        }
+        var scope = MemoryScope { user_id: None, agent_id: None, run_id: None }
+        if et == "user" {
+            scope.user_id = Some(entity_id)
+        } else if et == "agent" {
+            scope.agent_id = Some(entity_id)
+        } else if et == "run" {
+            scope.run_id = Some(entity_id)
+        } else {
+            return false
+        }
+        self.delete_all(scope)
+        return true
+    }
+
+    fn project_summary(self) -> ProjectSummaryResp {
+        let total_mem = self.vector_store.count_all()
+        let ents = self.vector_store.list_entities()
+        var users: i64 = 0
+        var agents: i64 = 0
+        var runs: i64 = 0
+        for e in ents {
+            if e.entity_type == "user" {
+                users = users + 1
+            } else if e.entity_type == "agent" {
+                agents = agents + 1
+            } else if e.entity_type == "run" {
+                runs = runs + 1
+            }
+        }
+        let all_scope = MemoryScope { user_id: None, agent_id: None, run_id: None }
+        let rels = self.graph_store.list_relations(all_scope, 0)
+        return ProjectSummaryResp {
+            total_memories: total_mem,
+            total_users: users,
+            total_agents: agents,
+            total_runs: runs,
+            total_relations: len(rels)
+        }
+    }
+
     fn history(self, memory_id: str) -> list[HistoryItem] {
         return self.history_store.get_history(memory_id)
     }
@@ -878,5 +1068,6 @@ impl[L: LlmClient, E: Embedder] Memora[L, E] {
         self.history_store.reset()
         self.graph_store.reset()
         self.feedback_store.reset()
+        self.export_store.reset()
     }
 }

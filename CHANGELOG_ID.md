@@ -4,6 +4,14 @@
 
 Seluruh perubahan penting pada **Memora** dicatat dalam berkas ini.
 
+## [0.7.0] - 2026-12-07
+
+### Ditambahkan
+- **Ekspor & Impor Memori (`src/store/sqlite_export.mr`, REST, MCP, CLI)**: `POST /exports` (JSON & JSONL), `GET /exports/{id}`, `POST /imports`, MCP `export_memories`, serta CLI `memora export` / `memora import`.
+- **API Users, Entities & Ringkasan Proyek (`src/store/sqlite_vector.mr`, REST, MCP, CLI)**: `GET /users` (`/v1/entities`), `DELETE /users/{id}`, `DELETE /entities/{type}/{id}`, `GET /summary`, MCP `list_entities`, serta CLI `memora users` / `memora summary`.
+- **Kategori Kustom & Auto-Kategorisasi (`custom_categories`)**: Auto-kategorisasi saat `add` (`MEMORA_CUSTOM_CATEGORIES`, `custom_categories` per-request, dan `POST /configure`) beserta panduan prompt ekstraksi.
+- **Spesifikasi OpenAPI 3.0.3 (`src/server/openapi.mr`)**: Tersedia langsung di `GET /openapi.json`.
+
 ## [0.6.0] - 2026-12-07
 
 ### Ditambahkan

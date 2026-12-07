@@ -130,7 +130,8 @@ test "v06 get_all_filtered delete_all_filtered and includes excludes prompt" {
         custom_fact_extraction_prompt: None,
         custom_update_memory_prompt: None,
         includes: Some("programming languages"),
-        excludes: Some("food preferences")
+        excludes: Some("food preferences"),
+        custom_categories: None
     }
     let _ = mem.add_with_options([Message { role: "user", content: "I like Mora" }], scope, empty_meta, true, None, add_opts)
     let sys_log = fs.read(log_path)

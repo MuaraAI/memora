@@ -1,0 +1,64 @@
+import "../types.mr"
+schema SqlExportRow {
+    id: str
+    status: str
+    format: str
+    total_memories: i64
+    payload_json: str
+    created_at: str
+}
+
+schema SqliteExportStore {
+    db_path: str
+}
+
+impl SqliteExportStore {
+    fn init(self) {
+        db.exec(self.db_path, "CREATE TABLE IF NOT EXISTS memory_exports (id TEXT PRIMARY KEY, status TEXT NOT NULL, format TEXT NOT NULL, total_memories INTEGER NOT NULL, payload_json TEXT NOT NULL, created_at TEXT NOT NULL)")
+    }
+
+    fn save_export(self, rec: ExportRecord) {
+        var params: list[str] = [rec.id, rec.status, rec.format, "", rec.payload_json, rec.created_at]
+        // Store total_memories via formatted integer string; SQLite INTEGER affinity parses it cleanly
+        var total_s = "0"
+        if rec.total_memories > 0 {
+            let digits = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+            var v = rec.total_memories
+            var out = ""
+            while v > 0 {
+                out = digits[v % 10] + out
+                v = v / 10
+            }
+            total_s = out
+        }
+        params[3] = total_s
+        db.exec_params(self.db_path, "INSERT OR REPLACE INTO memory_exports (id, status, format, total_memories, payload_json, created_at) VALUES (?1, ?2, ?3, CAST(?4 AS INTEGER), ?5, ?6)", params)
+    }
+
+    fn get_export(self, export_id: str) -> Option[ExportRecord] {
+        var params: list[str] = [export_id]
+        let rows: list[SqlExportRow] = db.query_params(
+            self.db_path,
+            "SELECT id, status, format, total_memories, payload_json, created_at FROM memory_exports WHERE id = ?1",
+            params,
+            SqlExportRow
+        )
+        if len(rows) == 0 {
+            return None
+        }
+        let r = rows[0]
+        return Some(ExportRecord {
+                id: r.id,
+                status: r.status,
+                format: r.format,
+                total_memories: r.total_memories,
+                payload_json: r.payload_json,
+                created_at: r.created_at
+            }
+        )
+    }
+
+    fn reset(self) {
+        db.exec(self.db_path, "DELETE FROM memory_exports")
+    }
+}

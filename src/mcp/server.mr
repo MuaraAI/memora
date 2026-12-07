@@ -68,6 +68,17 @@ schema McpFeedbackArgs {
     feedback_reason: Option[str]
 }
 
+schema McpExportArgs {
+    user_id: Option[str]
+    agent_id: Option[str]
+    run_id: Option[str]
+    format: Option[str]
+}
+
+schema McpNoArgs {
+    unused: Option[str]
+}
+
 schema McpBatchUpdateArgs {
     memories: list[BatchUpdateItem]
 }
@@ -96,7 +107,8 @@ fn tool_add_memory(args: McpAddArgs) -> str {
         custom_fact_extraction_prompt: args.custom_fact_extraction_prompt,
         custom_update_memory_prompt: args.custom_update_memory_prompt,
         includes: args.includes,
-        excludes: args.excludes
+        excludes: args.excludes,
+        custom_categories: None
     }
     let res = mem.add_with_options(msgs, scope, empty_meta, infer, None, add_opts)
     if res.is_err() {
@@ -189,6 +201,18 @@ fn tool_add_feedback(args: McpFeedbackArgs) -> str {
     ))
 }
 
+fn tool_export_memories(args: McpExportArgs) -> str {
+    let mem = new_mcp_memora()
+    let scope = MemoryScope { user_id: args.user_id, agent_id: args.agent_id, run_id: args.run_id }
+    let rec = mem.create_export(scope, args.format.unwrap_or("json"))
+    return json.stringify(rec)
+}
+
+fn tool_list_entities(args: McpNoArgs) -> str {
+    let mem = new_mcp_memora()
+    return json.stringify(mem.list_entities())
+}
+
 fn tool_batch_update_memories(args: McpBatchUpdateArgs) -> str {
     let mem = new_mcp_memora()
     let res = mem.batch_update(args.memories)
@@ -214,15 +238,17 @@ fn register_mcp_tools() {
     mcp.tool("delete_graph_entity", "Delete a graph entity and its incident relations within scope.", tool_delete_graph_entity)
     mcp.tool("delete_graph_relation", "Delete a single graph relation by relation_id.", tool_delete_graph_relation)
     mcp.tool("add_feedback", "Record POSITIVE, NEGATIVE, or VERY_NEGATIVE feedback for a memory_id.", tool_add_feedback)
+    mcp.tool("export_memories", "Export memories as JSON or JSONL for a user_id, agent_id, or run_id.", tool_export_memories)
+    mcp.tool("list_entities", "List all distinct users, agents, and runs with memory counts.", tool_list_entities)
 }
 
 fn run_mcp_stdio() {
     register_mcp_tools()
-    mcp.serve_stdio("memora", "0.6.0")
+    mcp.serve_stdio("memora", "0.7.0")
 }
 
 fn run_mcp_http(addr: str) {
     register_mcp_tools()
     io.eprint("Memora MCP HTTP server listening on http://" + addr)
-    mcp.serve_http(addr, "memora", "0.6.0")
+    mcp.serve_http(addr, "memora", "0.7.0")
 }

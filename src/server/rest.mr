@@ -6,6 +6,7 @@ import "../memory.mr"
 import "../llm/router.mr"
 import "../embedder/router.mr"
 import "./dashboard.mr"
+import "./openapi.mr"
 schema CreateMemoryReq {
     messages: list[Message]
     user_id: Option[str]
@@ -19,6 +20,7 @@ schema CreateMemoryReq {
     custom_update_memory_prompt: Option[str]
     includes: Option[str]
     excludes: Option[str]
+    custom_categories: Option[list[str]]
 }
 
 schema SearchMemoryReq {
@@ -47,6 +49,7 @@ schema ConfigureReq {
     embed_base_url: Option[str]
     embed_model: Option[str]
     embed_api_key: Option[str]
+    custom_categories: Option[str]
 }
 
 schema GraphSearchReq {
@@ -167,6 +170,8 @@ fn load_effective_config() -> MemoraConfig {
             cfg.enable_graph = parse_env_bool(r.val)
         } else if r.key == "enable_rerank" && len(r.val) > 0 {
             cfg.enable_rerank = parse_env_bool(r.val)
+        } else if r.key == "custom_categories" {
+            cfg.custom_categories = r.val
         }
     }
     return cfg
@@ -191,7 +196,10 @@ fn handle_http_parts[L: LlmClient, E: Embedder](method: str, path: str, query: s
         return http.response(200, "text/html; charset=utf-8", dashboard_html())
     }
     if method == "GET" && path == "/health" {
-        return http.json(200, HealthResp { status: "ok", service: "memora", version: "0.6.0" })
+        return http.json(200, HealthResp { status: "ok", service: "memora", version: "0.7.0" })
+    }
+    if method == "GET" && path == "/openapi.json" {
+        return http.response(200, "application/json; charset=utf-8", openapi_spec_json())
     }
 
     if !check_bearer_auth(auth_header, api_key) {
@@ -216,7 +224,8 @@ fn handle_http_parts[L: LlmClient, E: Embedder](method: str, path: str, query: s
             custom_fact_extraction_prompt: payload.custom_fact_extraction_prompt,
             custom_update_memory_prompt: payload.custom_update_memory_prompt,
             includes: payload.includes,
-            excludes: payload.excludes
+            excludes: payload.excludes,
+            custom_categories: payload.custom_categories
         }
         let res = mem.add_with_options(payload.messages, scope, meta, infer, payload.expiration_date, add_opts)
         if res.is_err() {
@@ -450,7 +459,78 @@ fn handle_http_parts[L: LlmClient, E: Embedder](method: str, path: str, query: s
             }
             save_setting(db_path, "enable_rerank", rv)
         }
+        if payload.custom_categories.is_some() {
+            save_setting(db_path, "custom_categories", payload.custom_categories.unwrap_or(""))
+        }
         return http.json(200, MsgResp { message: t(active_lang, "config_updated") })
+    }
+
+    if method == "POST" && (path == "/exports" || path == "/v1/exports" || path == "/v1/exports/") {
+        if !looks_like_json_object(body) {
+            return json_err(400, t(lang, "invalid_json"))
+        }
+        let payload = json.parse(body, CreateExportReq)
+        let scope = MemoryScope {
+            user_id: payload.user_id,
+            agent_id: payload.agent_id,
+            run_id: payload.run_id
+        }
+        let rec = mem.create_export(scope, payload.format.unwrap_or("json"))
+        return http.json(200, rec)
+    }
+
+    if method == "GET" && (str.starts_with(path, "/exports/") || str.starts_with(path, "/v1/exports/")) {
+        var exp_id = ""
+        if str.starts_with(path, "/v1/exports/") {
+            exp_id = str.slice(path, 12, len(path))
+        } else {
+            exp_id = str.slice(path, 9, len(path))
+        }
+        let rec_opt = mem.get_export(exp_id)
+        if rec_opt.is_none() {
+            return json_err(404, "Export not found")
+        }
+        return http.json(200, rec_opt.unwrap_or(ExportRecord {
+                    id: exp_id, status: "completed", format: "json", total_memories: 0, payload_json: "", created_at: ""
+                }
+        ))
+    }
+
+    if method == "POST" && (path == "/imports" || path == "/v1/imports" || path == "/v1/imports/") {
+        if !looks_like_json_object(body) {
+            return json_err(400, t(lang, "invalid_json"))
+        }
+        let payload = json.parse(body, ImportMemoriesReq)
+        let res = mem.import_memories(payload.memories)
+        return http.json(200, res)
+    }
+
+    if method == "GET" && (path == "/users" || path == "/v1/entities" || path == "/v1/entities/") {
+        return http.json(200, mem.list_entities())
+    }
+
+    if method == "DELETE" && str.starts_with(path, "/users/") {
+        let uid = str.slice(path, 7, len(path))
+        if !mem.delete_entity_scope("user", uid) {
+            return json_err(400, "Invalid user_id")
+        }
+        return http.json(200, MsgResp { message: t(lang, "all_memories_deleted") })
+    }
+
+    if method == "DELETE" && str.starts_with(path, "/entities/") {
+        let rest = str.slice(path, 10, len(path))
+        let parts = str.split(rest, "/")
+        if len(parts) != 2 {
+            return json_err(400, "Expected /entities/{type}/{id}")
+        }
+        if !mem.delete_entity_scope(parts[0], parts[1]) {
+            return json_err(400, "Invalid entity type or id")
+        }
+        return http.json(200, MsgResp { message: t(lang, "all_memories_deleted") })
+    }
+
+    if method == "GET" && path == "/summary" {
+        return http.json(200, mem.project_summary())
     }
 
     if path == "/batch" || path == "/v1/batch" || path == "/v1/batch/" {

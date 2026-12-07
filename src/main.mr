@@ -66,7 +66,7 @@ fn main() {
 
     let cmd = args[0]
     if cmd == "version" || cmd == "--version" || cmd == "-v" {
-        print("memora 0.6.0")
+        print("memora 0.7.0")
         return
     }
     if cmd == "help" || cmd == "--help" || cmd == "-h" {
@@ -147,7 +147,8 @@ fn main() {
             custom_fact_extraction_prompt: opt_flag(args, "--fact-prompt"),
             custom_update_memory_prompt: opt_flag(args, "--update-prompt"),
             includes: opt_flag(args, "--includes"),
-            excludes: opt_flag(args, "--excludes")
+            excludes: opt_flag(args, "--excludes"),
+            custom_categories: None
         }
         var msgs: list[Message] = [Message { role: "user", content: text }]
         var empty_meta: map[str, str] = {}
@@ -262,6 +263,46 @@ fn main() {
     if cmd == "reset" {
         mem.reset()
         print(json.stringify(MsgResp { message: t(lang, "all_memories_reset") }))
+        return
+    }
+
+    if cmd == "export" {
+        let fmt = flag_val(args, "--format", "json")
+        let out_file = flag_val(args, "--out", "")
+        let rec = mem.create_export(scope, fmt)
+        if len(str.trim(out_file)) > 0 {
+            fs.write(out_file, rec.payload_json)
+            print(json.stringify(MsgResp { message: "Exported " + int_to_str(rec.total_memories) + " memories to " + out_file }))
+        } else {
+            print(rec.payload_json)
+        }
+        return
+    }
+
+    if cmd == "import" {
+        if len(args) < 2 {
+            io.eprint("Error: memora import <file.json>")
+            os.exit(1)
+        }
+        let fpath = args[1]
+        if !fs.exists(fpath) {
+            io.eprint("Error: file not found: " + fpath)
+            os.exit(1)
+        }
+        let raw = fs.read(fpath)
+        let req = json.parse(raw, ImportMemoriesReq)
+        let res = mem.import_memories(req.memories)
+        print(json.stringify(res))
+        return
+    }
+
+    if cmd == "users" {
+        print(json.stringify(mem.list_entities()))
+        return
+    }
+
+    if cmd == "summary" {
+        print(json.stringify(mem.project_summary()))
         return
     }
 

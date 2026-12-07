@@ -111,6 +111,7 @@ schema AddOptions {
     custom_update_memory_prompt: Option[str]
     includes: Option[str]
     excludes: Option[str]
+    custom_categories: Option[list[str]]
 }
 
 fn default_add_options() -> AddOptions {
@@ -119,7 +120,8 @@ fn default_add_options() -> AddOptions {
         custom_fact_extraction_prompt: None,
         custom_update_memory_prompt: None,
         includes: None,
-        excludes: None
+        excludes: None,
+        custom_categories: None
     }
 }
 
@@ -167,6 +169,50 @@ schema WebhookPayload {
     agent_id: Option[str]
     run_id: Option[str]
     timestamp: str
+}
+
+schema ExportRecord {
+    id: str
+    status: str
+    format: str
+    total_memories: i64
+    payload_json: str
+    created_at: str
+}
+
+schema CreateExportReq {
+    user_id: Option[str]
+    agent_id: Option[str]
+    run_id: Option[str]
+    format: Option[str]
+}
+
+schema ImportMemoriesReq {
+    memories: list[MemoryItem]
+}
+
+schema ImportMemoriesResp {
+    imported: i64
+    skipped: i64
+}
+
+schema EntitySummary {
+    entity_type: str
+    entity_id: str
+    total_memories: i64
+}
+
+schema ListEntitiesResp {
+    count: i64
+    results: list[EntitySummary]
+}
+
+schema ProjectSummaryResp {
+    total_memories: i64
+    total_users: i64
+    total_agents: i64
+    total_runs: i64
+    total_relations: i64
 }
 
 schema LlmProceduralResponse {

@@ -4,6 +4,14 @@
 
 All notable changes to **Memora** are documented in this file.
 
+## [0.7.0] - 2026-12-07
+
+### Added
+- **Memory Export & Import (`src/store/sqlite_export.mr`, REST, MCP, CLI)**: `POST /exports` (JSON & JSONL), `GET /exports/{id}`, `POST /imports`, MCP `export_memories`, and CLI `memora export` / `memora import`.
+- **Users, Entities & Project Summary API (`src/store/sqlite_vector.mr`, REST, MCP, CLI)**: `GET /users` (`/v1/entities`), `DELETE /users/{id}`, `DELETE /entities/{type}/{id}`, `GET /summary`, MCP `list_entities`, and CLI `memora users` / `memora summary`.
+- **Configurable Custom Categories (`custom_categories`)**: Auto-categorization on `add` (`MEMORA_CUSTOM_CATEGORIES`, per-request `custom_categories`, and `POST /configure`) plus extraction prompt guidance.
+- **OpenAPI 3.0.3 Specification (`src/server/openapi.mr`)**: Served live at `GET /openapi.json`.
+
 ## [0.6.0] - 2026-12-07
 
 ### Added
