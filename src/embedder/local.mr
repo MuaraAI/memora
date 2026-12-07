@@ -1,0 +1,115 @@
+import "../types.mr"
+import "../traits.mr"
+schema LocalHashEmbedder {
+    dims: i64
+}
+
+fn fnv1a_hash(s: str, seed: i64) -> i64 {
+    var h: i64 = 5381 + seed
+    if h < 0 {
+        h = -h
+    }
+    h = h % 2147483647
+    let n = len(s)
+    var i: i64 = 0
+    while i < n {
+        let b = str.byte_at(s, i)
+        h = (h * 131 + b + 17) % 2147483647
+        i = i + 1
+    }
+    return h
+}
+
+fn l2_normalize(vec: list[f32]) -> list[f32] {
+    var sum_sq: f32 = 0.0
+    for v in vec {
+        sum_sq = sum_sq + (v * v)
+    }
+    if sum_sq <= 0.0 {
+        return vec
+    }
+    let norm = sqrt_f32(sum_sq)
+    var out: list[f32] = []
+    for v in vec {
+        out.push(v / norm)
+    }
+    return out
+}
+
+fn feature_idx(feat: str, dims: i64) -> i64 {
+    return fnv1a_hash(feat, 0) % dims
+}
+
+fn feature_delta(feat: str, weight: f32) -> f32 {
+    let sign_bit = fnv1a_hash(feat, 1315423911) % 2
+    if sign_bit == 1 {
+        return -weight
+    }
+    return weight
+}
+
+impl Embedder for LocalHashEmbedder {
+    fn embed(self, text: str) -> Result[list[f32], str] {
+        var d = self.dims
+        if d < 64 {
+            d = 64
+        }
+        if d > 1536 {
+            d = 1536
+        }
+        var vec: list[f32] = []
+        var i: i64 = 0
+        while i < d {
+            vec.push(0.0)
+            i = i + 1
+        }
+
+        let cleaned = str.lower(str.trim(text))
+        if len(cleaned) == 0 {
+            return Ok(vec)
+        }
+
+        let words = str.split(cleaned, " ")
+        var prev_word = ""
+        for w in words {
+            let tok = str.trim(w)
+            if len(tok) == 0 {
+                continue
+            }
+            let wi = feature_idx("w:" + tok, d)
+            vec[wi] = vec[wi] + feature_delta("w:" + tok, 2.0)
+            if len(prev_word) > 0 {
+                let bf = "b:" + prev_word + "_" + tok
+                let bi = feature_idx(bf, d)
+                vec[bi] = vec[bi] + feature_delta(bf, 1.5)
+            }
+            prev_word = tok
+
+            // Character 3-grams for morphological & bilingual robustness
+            let wlen = len(tok)
+            if wlen >= 3 {
+                var j: i64 = 0
+                while j + 3 <= wlen {
+                    let tri = "c:" + str.slice(tok, j, j + 3)
+                    let ci = feature_idx(tri, d)
+                    vec[ci] = vec[ci] + feature_delta(tri, 0.75)
+                    j = j + 1
+                }
+            }
+        }
+
+        return Ok(l2_normalize(vec))
+    }
+
+    fn embed_batch(self, texts: list[str]) -> Result[list[list[f32]], str] {
+        var out: list[list[f32]] = []
+        for t in texts {
+            let r = self.embed(t)
+            if r.is_err() {
+                return Err(r.err().unwrap_or("LocalHashEmbedder error"))
+            }
+            out.push(r.unwrap_or([]))
+        }
+        return Ok(out)
+    }
+}

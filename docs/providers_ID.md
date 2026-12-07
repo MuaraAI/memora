@@ -13,6 +13,8 @@
 - `openai` (default) — `/embeddings` (`text-embedding-3-small`).
 - `ollama` — Native `/api/embeddings` (`http://127.0.0.1:11434`, `nomic-embed-text`).
 - `gemini` — Native `:embedContent` (`GEMINI_API_KEY` atau `GOOGLE_API_KEY`, `text-embedding-004`).
+- `local` — Embedder offline pure-Mora tanpa dependensi (hashing word/char-trigram L2-normalized, default `MEMORA_EMBED_DIMS=384`, 0 HTTP).
+- `gguf` — Loader C FFI native (`ffi.dlopen` untuk `libllama.so` / `MEMORA_LLAMA_LIB` + `MEMORA_GGUF_PATH`).
 
 ## Reranker (`MEMORA_ENABLE_RERANK=true`)
 - `lexical` (default) — Hybrid cosine + lexical overlap (`0.7 * vec + 0.3 * lex`).

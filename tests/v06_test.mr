@@ -54,7 +54,10 @@ test "v06 embedder router endpoints and cohere fallback reranker" {
         provider: "ollama",
         base_url: "http://127.0.0.1:11434",
         api_key: "",
-        model: "nomic-embed-text"
+        model: "nomic-embed-text",
+        gguf_path: "",
+        llama_lib: "",
+        embed_dims: 384
     }
     assert_eq(resolve_embed_endpoint(ollama_cfg), "http://127.0.0.1:11434/api/embeddings")
 
@@ -62,7 +65,10 @@ test "v06 embedder router endpoints and cohere fallback reranker" {
         provider: "gemini",
         base_url: "https://generativelanguage.googleapis.com/v1beta",
         api_key: "gem-key",
-        model: "text-embedding-004"
+        model: "text-embedding-004",
+        gguf_path: "",
+        llama_lib: "",
+        embed_dims: 384
     }
     assert_eq(resolve_embed_endpoint(gemini_cfg), "https://generativelanguage.googleapis.com/v1beta/models/text-embedding-004:embedContent")
 
@@ -70,7 +76,10 @@ test "v06 embedder router endpoints and cohere fallback reranker" {
         provider: "openai",
         base_url: "https://api.openai.com/v1",
         api_key: "sk-x",
-        model: "text-embedding-3-small"
+        model: "text-embedding-3-small",
+        gguf_path: "",
+        llama_lib: "",
+        embed_dims: 384
     }
     assert_eq(resolve_embed_endpoint(openai_cfg), "https://api.openai.com/v1/embeddings")
 

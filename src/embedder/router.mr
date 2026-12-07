@@ -1,6 +1,8 @@
 import "../config.mr"
 import "../traits.mr"
 import "./openai_compat.mr"
+import "./local.mr"
+import "./gguf_ffi.mr"
 schema OllamaEmbedReq {
     model: str
     prompt: str
@@ -62,6 +64,20 @@ impl Embedder for RuntimeEmbedder {
         let provider = str.lower(str.trim(self.config.provider))
         let base = router_trim_slash(self.config.base_url)
 
+        if provider == "local" {
+            let local_emb = LocalHashEmbedder { dims: self.config.embed_dims }
+            return local_emb.embed(text)
+        }
+
+        if provider == "gguf" {
+            let gguf_emb = GgufFfiEmbedder {
+                model_path: self.config.gguf_path,
+                lib_path: self.config.llama_lib,
+                dims: self.config.embed_dims
+            }
+            return gguf_emb.embed(text)
+        }
+
         if provider == "ollama" && !str.ends_with(base, "/v1") {
             let url = resolve_embed_endpoint(self.config)
             let body = json.stringify(OllamaEmbedReq { model: self.config.model, prompt: text })
@@ -115,6 +131,30 @@ impl Embedder for RuntimeEmbedder {
         }
         let provider = str.lower(str.trim(self.config.provider))
         let base = router_trim_slash(self.config.base_url)
+        if provider == "local" {
+            let local_emb = LocalHashEmbedder { dims: self.config.embed_dims }
+            return local_emb.embed_batch(texts)
+        }
+        if provider == "gguf" {
+            let gguf_emb = GgufFfiEmbedder {
+                model_path: self.config.gguf_path,
+                lib_path: self.config.llama_lib,
+                dims: self.config.embed_dims
+            }
+            return gguf_emb.embed_batch(texts)
+        }
+        if provider == "local" {
+            let local_emb = LocalHashEmbedder { dims: self.config.embed_dims }
+            return local_emb.embed_batch(texts)
+        }
+        if provider == "gguf" {
+            let gguf_emb = GgufFfiEmbedder {
+                model_path: self.config.gguf_path,
+                lib_path: self.config.llama_lib,
+                dims: self.config.embed_dims
+            }
+            return gguf_emb.embed_batch(texts)
+        }
         if provider == "gemini" || (provider == "ollama" && !str.ends_with(base, "/v1")) {
             for t in texts {
                 let r = self.embed(t)

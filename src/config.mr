@@ -15,6 +15,9 @@ schema EmbedderConfig {
     base_url: str
     api_key: str
     model: str
+    gguf_path: str
+    llama_lib: str
+    embed_dims: i64
 }
 
 schema StoreConfig {
@@ -147,7 +150,16 @@ impl MemoraConfig {
             default_embed_url = "https://generativelanguage.googleapis.com/v1beta"
             default_embed_model = "text-embedding-004"
             embed_key_fallback = first_non_empty(env.get_or("GEMINI_API_KEY", ""), env.get_or("GOOGLE_API_KEY", ""), openai_key, "")
+        } else if embed_provider == "local" {
+            default_embed_url = ""
+            default_embed_model = "local-hash-384"
+        } else if embed_provider == "gguf" {
+            default_embed_url = ""
+            default_embed_model = "gguf-local"
         }
+        let embed_gguf_path = env.get_or("MEMORA_GGUF_PATH", "")
+        let embed_llama_lib = env.get_or("MEMORA_LLAMA_LIB", "")
+        let embed_dims = parse_env_i64(env.get_or("MEMORA_EMBED_DIMS", ""), 384)
         let embed_key = first_non_empty(env.get_or("MEMORA_EMBED_API_KEY", ""), llm_key, embed_key_fallback, "")
 
         let mora_url = env.get_or("MORA_LLM_BASE_URL", "")
@@ -256,7 +268,10 @@ impl MemoraConfig {
                 provider: embed_provider,
                 base_url: embed_url,
                 api_key: embed_key,
-                model: embed_model
+                model: embed_model,
+                gguf_path: embed_gguf_path,
+                llama_lib: embed_llama_lib,
+                embed_dims: embed_dims
             }
             ,
             store: StoreConfig {

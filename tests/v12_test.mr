@@ -1,0 +1,86 @@
+import "../src/types.mr"
+import "../src/config.mr"
+import "../src/traits.mr"
+import "../src/embedder/local.mr"
+import "../src/embedder/gguf_ffi.mr"
+import "../src/embedder/router.mr"
+import "../src/memory.mr"
+schema V12DummyLlm {
+    tag: str
+}
+
+impl LlmClient for V12DummyLlm {
+    fn complete_json(self, system_prompt: str, user_prompt: str) -> Result[str, str] {
+        return Ok("{\"facts\": []}")
+    }
+}
+
+test "v12 local hash embedder produces normalized semantic vectors offline" {
+    let emb = LocalHashEmbedder { dims: 384 }
+    let r1 = emb.embed("Rust systems programming with SQLite")
+    let r2 = emb.embed("Rust programming and SQLite WAL")
+    let r3 = emb.embed("Chocolate cake baking recipe")
+
+    assert(r1.is_ok())
+    assert(r2.is_ok())
+    assert(r3.is_ok())
+
+    let v1 = r1.unwrap_or([])
+    let v2 = r2.unwrap_or([])
+    let v3 = r3.unwrap_or([])
+    assert_eq(len(v1), 384)
+
+    let sim_rel = cosine_similarity(v1, v2)
+    let sim_unrel = cosine_similarity(v1, v3)
+    assert(sim_rel > 0.4)
+    assert(sim_rel > sim_unrel)
+
+    let batch_res = emb.embed_batch(["Rust systems", "Chocolate cake"])
+    assert(batch_res.is_ok())
+    let bvecs = batch_res.unwrap_or([])
+    assert_eq(len(bvecs), 2)
+    assert_eq(len(bvecs[0]), 384)
+}
+
+test "v12 runtime embedder routes local and gguf providers" {
+    let db_path = "/tmp/memora_v12_local_" + crypto.random_hex(4) + ".db"
+    var cfg = MemoraConfig::from_env()
+    cfg.store.db_path = db_path
+    cfg.embedder.provider = "local"
+    cfg.embedder.embed_dims = 256
+
+    let mem = create_memora[V12DummyLlm, RuntimeEmbedder](cfg, V12DummyLlm { tag: "t" }, RuntimeEmbedder { config: cfg.embedder })
+    let scope = MemoryScope { user_id: Some("offline_u"), agent_id: None, run_id: None }
+    var meta: map[str, str] = {}
+
+    let a1 = mem.add([Message { role: "user", content: "Prefer single binary deployment in Linux Ubuntu" }], scope, meta, false, None)
+    assert(a1.is_ok())
+    let a2 = mem.add([Message { role: "user", content: "Favorite dessert is chocolate cake" }], scope, meta, false, None)
+    assert(a2.is_ok())
+
+    var empty_filter: map[str, str] = {}
+    let hits_res = mem.search("Linux Ubuntu binary deployment", scope, empty_filter, 2, 0.0)
+    assert(hits_res.is_ok())
+    let hits = hits_res.unwrap_or(SearchResponse { results: [] }).results
+    assert(len(hits) >= 1)
+    assert(str.contains(hits[0].memory, "Linux Ubuntu"))
+
+    // GGUF provider without MEMORA_GGUF_PATH returns clear actionable error
+    let gguf_cfg = EmbedderConfig {
+        provider: "gguf",
+        base_url: "",
+        api_key: "",
+        model: "gguf-local",
+        gguf_path: "",
+        llama_lib: "",
+        embed_dims: 384
+    }
+    let gguf_router = RuntimeEmbedder { config: gguf_cfg }
+    let g_res = gguf_router.embed("hello")
+    assert(g_res.is_err())
+    assert(str.contains(g_res.err().unwrap_or(""), "MEMORA_GGUF_PATH"))
+
+    if fs.exists(db_path) {
+        fs.remove(db_path)
+    }
+}

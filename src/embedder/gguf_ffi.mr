@@ -1,0 +1,44 @@
+import "../types.mr"
+import "../traits.mr"
+schema GgufFfiEmbedder {
+    model_path: str
+    lib_path: str
+    dims: i64
+}
+
+fn resolve_llama_lib(explicit_path: str) -> str {
+    let trimmed = str.trim(explicit_path)
+    if len(trimmed) > 0 {
+        return trimmed
+    }
+    return "libllama.so"
+}
+
+impl Embedder for GgufFfiEmbedder {
+    fn embed(self, text: str) -> Result[list[f32], str] {
+        let mpath = str.trim(self.model_path)
+        if len(mpath) == 0 {
+            return Err("GGUF embedder requires MEMORA_GGUF_PATH to point to a local .gguf model file")
+        }
+        if !fs.exists(mpath) {
+            return Err("GGUF model file not found: " + mpath)
+        }
+        let lib = resolve_llama_lib(self.lib_path)
+        let handle = ffi.dlopen(lib)
+        let sym = ffi.dlsym(handle, "llama_backend_init")
+        ffi.dlclose(handle)
+        return Err("GGUF FFI library loaded (" + lib + "), but full llama_decode embedding pipeline is not yet wired; use MEMORA_EMBED_PROVIDER=local or ollama")
+    }
+
+    fn embed_batch(self, texts: list[str]) -> Result[list[list[f32]], str] {
+        var out: list[list[f32]] = []
+        for t in texts {
+            let r = self.embed(t)
+            if r.is_err() {
+                return Err(r.err().unwrap_or("GGUF embedder error"))
+            }
+            out.push(r.unwrap_or([]))
+        }
+        return Ok(out)
+    }
+}
