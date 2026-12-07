@@ -1,0 +1,92 @@
+import "../config.mr"
+import "../prompts.mr"
+import "../traits.mr"
+schema AnthropicMsgPayload {
+    role: str
+    content: str
+}
+
+schema AnthropicReqPayload {
+    model: str
+    max_tokens: i64
+    temperature: f32
+    system: str
+    messages: list[AnthropicMsgPayload]
+}
+
+schema AnthropicContentBlock {
+    type: str
+    text: Option[str]
+}
+
+schema AnthropicRespPayload {
+    content: list[AnthropicContentBlock]
+}
+
+schema AnthropicLlm {
+    config: LlmConfig
+}
+
+fn anthropic_trim_slash(url: str) -> str {
+    var s = str.trim(url)
+    while len(s) > 0 && str.ends_with(s, "/") {
+        s = str.slice(s, 0, len(s) - 1)
+    }
+    return s
+}
+
+impl LlmClient for AnthropicLlm {
+    fn complete_json(self, system_prompt: str, user_prompt: str) -> Result[str, str] {
+        let base = anthropic_trim_slash(self.config.base_url)
+        let url = base + "/messages"
+
+        var msgs: list[AnthropicMsgPayload] = [
+            AnthropicMsgPayload { role: "user", content: user_prompt }
+        ]
+        let payload = AnthropicReqPayload {
+            model: self.config.model,
+            max_tokens: self.config.max_tokens,
+            temperature: self.config.temperature,
+            system: system_prompt,
+            messages: msgs
+        }
+        let body = json.stringify(payload)
+
+        var hdrs: map[str, str] = {}
+        hdrs["Content-Type"] = "application/json"
+        hdrs["anthropic-version"] = "2023-06-01"
+        if len(self.config.api_key) > 0 {
+            hdrs["x-api-key"] = self.config.api_key
+        }
+
+        var opts: map[str, str] = {}
+        opts["timeout_ms"] = "30000"
+
+        var attempt = 0
+        while attempt < 2 {
+            let resp = http.request_ex("POST", url, hdrs, body, opts)
+            if resp.status >= 200 && resp.status < 300 {
+                let parsed = json.parse(resp.body, AnthropicRespPayload)
+                if len(parsed.content) == 0 {
+                    return Err("Anthropic response contained no content blocks")
+                }
+                var out = ""
+                for blk in parsed.content {
+                    if blk.type == "text" {
+                        out = out + blk.text.unwrap_or("")
+                    }
+                }
+                if len(str.trim(out)) == 0 {
+                    out = parsed.content[0].text.unwrap_or("")
+                }
+                return Ok(strip_json_fences(out))
+            }
+            if attempt == 1 {
+                return Err("Anthropic HTTP error: " + resp.body)
+            }
+            attempt = attempt + 1
+            time.sleep_ms(300)
+        }
+        return Err("Anthropic request exhausted retries")
+    }
+}

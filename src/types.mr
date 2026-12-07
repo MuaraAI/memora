@@ -105,6 +105,49 @@ schema LlmGraphResponse {
     relations: list[LlmGraphTriple]
 }
 
+schema AddOptions {
+    memory_type: Option[str]
+    custom_fact_extraction_prompt: Option[str]
+    custom_update_memory_prompt: Option[str]
+}
+
+fn default_add_options() -> AddOptions {
+    return AddOptions {
+        memory_type: None,
+        custom_fact_extraction_prompt: None,
+        custom_update_memory_prompt: None
+    }
+}
+
+schema LlmProceduralResponse {
+    summary: Option[str]
+}
+
+schema BatchUpdateItem {
+    memory_id: str
+    text: str
+}
+
+schema BatchDeleteItem {
+    memory_id: str
+}
+
+schema BatchUpdateReq {
+    memories: list[BatchUpdateItem]
+}
+
+schema BatchDeleteReq {
+    memories: list[BatchDeleteItem]
+}
+
+schema BatchOpResponse {
+    updated: i64
+    deleted: i64
+    failed: i64
+    results: list[MemoryItem]
+    errors: list[str]
+}
+
 fn sqrt_f32(x: f32) -> f32 {
     if x <= 0.0 {
         return 0.0

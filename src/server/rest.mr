@@ -3,7 +3,7 @@ import "../i18n.mr"
 import "../config.mr"
 import "../traits.mr"
 import "../memory.mr"
-import "../llm/openai_compat.mr"
+import "../llm/router.mr"
 import "../embedder/openai_compat.mr"
 import "./dashboard.mr"
 schema CreateMemoryReq {
@@ -14,6 +14,9 @@ schema CreateMemoryReq {
     metadata: Option[map[str, str]]
     infer: Option[bool]
     expiration_date: Option[str]
+    memory_type: Option[str]
+    custom_fact_extraction_prompt: Option[str]
+    custom_update_memory_prompt: Option[str]
 }
 
 schema SearchMemoryReq {
@@ -35,6 +38,7 @@ schema ConfigureReq {
     lang: Option[str]
     enable_graph: Option[bool]
     enable_rerank: Option[bool]
+    llm_provider: Option[str]
     llm_base_url: Option[str]
     llm_model: Option[str]
     llm_api_key: Option[str]
@@ -142,6 +146,8 @@ fn load_effective_config() -> MemoraConfig {
     for r in rows {
         if r.key == "lang" && len(r.val) > 0 {
             cfg.lang = normalize_lang(r.val)
+        } else if r.key == "llm_provider" && len(r.val) > 0 {
+            cfg.llm.provider = str.lower(str.trim(r.val))
         } else if r.key == "llm_base_url" && len(r.val) > 0 {
             cfg.llm.base_url = r.val
         } else if r.key == "llm_model" && len(r.val) > 0 {
@@ -182,7 +188,7 @@ fn handle_http_parts[L: LlmClient, E: Embedder](method: str, path: str, query: s
         return http.response(200, "text/html; charset=utf-8", dashboard_html())
     }
     if method == "GET" && path == "/health" {
-        return http.json(200, HealthResp { status: "ok", service: "memora", version: "0.4.0" })
+        return http.json(200, HealthResp { status: "ok", service: "memora", version: "0.5.0" })
     }
 
     if !check_bearer_auth(auth_header, api_key) {
@@ -202,7 +208,12 @@ fn handle_http_parts[L: LlmClient, E: Embedder](method: str, path: str, query: s
         var empty_meta: map[str, str] = {}
         let meta = payload.metadata.unwrap_or(empty_meta)
         let infer = payload.infer.unwrap_or(true)
-        let res = mem.add(payload.messages, scope, meta, infer, payload.expiration_date)
+        let add_opts = AddOptions {
+            memory_type: payload.memory_type,
+            custom_fact_extraction_prompt: payload.custom_fact_extraction_prompt,
+            custom_update_memory_prompt: payload.custom_update_memory_prompt
+        }
+        let res = mem.add_with_options(payload.messages, scope, meta, infer, payload.expiration_date, add_opts)
         if res.is_err() {
             return json_err(400, res.err().unwrap_or("Failed to add memory"))
         }
@@ -304,6 +315,8 @@ fn handle_http_parts[L: LlmClient, E: Embedder](method: str, path: str, query: s
         redacted.llm.api_key = redact_key(redacted.llm.api_key)
         redacted.embedder.api_key = redact_key(redacted.embedder.api_key)
         redacted.api_key = redact_key(redacted.api_key)
+        redacted.store.qdrant_api_key = redact_key(redacted.store.qdrant_api_key)
+        redacted.store.pgvector_api_key = redact_key(redacted.store.pgvector_api_key)
         return http.json(200, redacted)
     }
 
@@ -321,6 +334,9 @@ fn handle_http_parts[L: LlmClient, E: Embedder](method: str, path: str, query: s
             }
             active_lang = normalize_lang(req_lang)
             save_setting(db_path, "lang", active_lang)
+        }
+        if payload.llm_provider.is_some() {
+            save_setting(db_path, "llm_provider", str.lower(str.trim(payload.llm_provider.unwrap_or("openai"))))
         }
         if payload.llm_base_url.is_some() {
             save_setting(db_path, "llm_base_url", payload.llm_base_url.unwrap_or(""))
@@ -355,6 +371,25 @@ fn handle_http_parts[L: LlmClient, E: Embedder](method: str, path: str, query: s
             save_setting(db_path, "enable_rerank", rv)
         }
         return http.json(200, MsgResp { message: t(active_lang, "config_updated") })
+    }
+
+    if path == "/batch" || path == "/v1/batch" || path == "/v1/batch/" {
+        if method == "PUT" {
+            if !looks_like_json_object(body) {
+                return json_err(400, t(lang, "invalid_json"))
+            }
+            let payload = json.parse(body, BatchUpdateReq)
+            let res = mem.batch_update(payload.memories)
+            return http.json(200, res)
+        }
+        if method == "DELETE" {
+            if !looks_like_json_object(body) {
+                return json_err(400, t(lang, "invalid_json"))
+            }
+            let payload = json.parse(body, BatchDeleteReq)
+            let res = mem.batch_delete(payload.memories)
+            return http.json(200, res)
+        }
     }
 
     // Dynamic routes under /memories/{id} and /memories/{id}/history
@@ -420,12 +455,12 @@ fn handle_http_parts[L: LlmClient, E: Embedder](method: str, path: str, query: s
 
 fn runtime_http_handler(req: Request) -> Response {
     let cfg = load_effective_config()
-    let mem = create_memora[OpenAiCompatLlm, OpenAiCompatEmbedder](
+    let mem = create_memora[RuntimeLlm, OpenAiCompatEmbedder](
         cfg,
-        OpenAiCompatLlm { config: cfg.llm },
+        RuntimeLlm { config: cfg.llm },
         OpenAiCompatEmbedder { config: cfg.embedder }
     )
-    return handle_http_parts[OpenAiCompatLlm, OpenAiCompatEmbedder](req.method, req.path, req.query, req.body, req.header("authorization"), mem, cfg.api_key)
+    return handle_http_parts[RuntimeLlm, OpenAiCompatEmbedder](req.method, req.path, req.query, req.body, req.header("authorization"), mem, cfg.api_key)
 }
 
 fn serve_rest(addr: str) {

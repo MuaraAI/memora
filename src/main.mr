@@ -2,7 +2,7 @@ import "./types.mr"
 import "./i18n.mr"
 import "./config.mr"
 import "./memory.mr"
-import "./llm/openai_compat.mr"
+import "./llm/router.mr"
 import "./embedder/openai_compat.mr"
 import "./server/rest.mr"
 import "./mcp/server.mr"
@@ -45,12 +45,12 @@ fn resolve_cli_lang(args: list[str]) -> str {
     return cfg.lang
 }
 
-fn cli_memora(lang: str) -> Memora[OpenAiCompatLlm, OpenAiCompatEmbedder] {
+fn cli_memora(lang: str) -> Memora[RuntimeLlm, OpenAiCompatEmbedder] {
     var cfg = load_effective_config()
     cfg.lang = lang
-    return create_memora[OpenAiCompatLlm, OpenAiCompatEmbedder](
+    return create_memora[RuntimeLlm, OpenAiCompatEmbedder](
         cfg,
-        OpenAiCompatLlm { config: cfg.llm },
+        RuntimeLlm { config: cfg.llm },
         OpenAiCompatEmbedder { config: cfg.embedder }
     )
 }
@@ -66,7 +66,7 @@ fn main() {
 
     let cmd = args[0]
     if cmd == "version" || cmd == "--version" || cmd == "-v" {
-        print("memora 0.4.0")
+        print("memora 0.5.0")
         return
     }
     if cmd == "help" || cmd == "--help" || cmd == "-h" {
@@ -124,7 +124,7 @@ fn main() {
             return
         }
         let h_mem = cli_memora(lang)
-        print(handle_hook_event[OpenAiCompatLlm, OpenAiCompatEmbedder](ev, raw_in, h_mem))
+        print(handle_hook_event[RuntimeLlm, OpenAiCompatEmbedder](ev, raw_in, h_mem))
         return
     }
 
@@ -142,9 +142,14 @@ fn main() {
         }
         let text = args[1]
         let infer = !has_flag(args, "--no-infer")
+        let add_opts = AddOptions {
+            memory_type: opt_flag(args, "--memory-type"),
+            custom_fact_extraction_prompt: opt_flag(args, "--fact-prompt"),
+            custom_update_memory_prompt: opt_flag(args, "--update-prompt")
+        }
         var msgs: list[Message] = [Message { role: "user", content: text }]
         var empty_meta: map[str, str] = {}
-        let res = mem.add(msgs, scope, empty_meta, infer, None)
+        let res = mem.add_with_options(msgs, scope, empty_meta, infer, None, add_opts)
         if res.is_err() {
             io.eprint("Error: " + res.err().unwrap_or("add failed"))
             os.exit(1)

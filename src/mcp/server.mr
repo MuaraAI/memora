@@ -1,7 +1,7 @@
 import "../types.mr"
 import "../config.mr"
 import "../memory.mr"
-import "../llm/openai_compat.mr"
+import "../llm/router.mr"
 import "../embedder/openai_compat.mr"
 import "../server/rest.mr"
 schema McpAddArgs {
@@ -10,6 +10,9 @@ schema McpAddArgs {
     agent_id: Option[str]
     run_id: Option[str]
     infer: Option[bool]
+    memory_type: Option[str]
+    custom_fact_extraction_prompt: Option[str]
+    custom_update_memory_prompt: Option[str]
 }
 
 schema McpSearchArgs {
@@ -45,11 +48,19 @@ schema McpGraphSearchArgs {
     limit: Option[i64]
 }
 
-fn new_mcp_memora() -> Memora[OpenAiCompatLlm, OpenAiCompatEmbedder] {
+schema McpBatchUpdateArgs {
+    memories: list[BatchUpdateItem]
+}
+
+schema McpBatchDeleteArgs {
+    memories: list[BatchDeleteItem]
+}
+
+fn new_mcp_memora() -> Memora[RuntimeLlm, OpenAiCompatEmbedder] {
     let cfg = load_effective_config()
-    return create_memora[OpenAiCompatLlm, OpenAiCompatEmbedder](
+    return create_memora[RuntimeLlm, OpenAiCompatEmbedder](
         cfg,
-        OpenAiCompatLlm { config: cfg.llm },
+        RuntimeLlm { config: cfg.llm },
         OpenAiCompatEmbedder { config: cfg.embedder }
     )
 }
@@ -60,7 +71,12 @@ fn tool_add_memory(args: McpAddArgs) -> str {
     var msgs: list[Message] = [Message { role: "user", content: args.text }]
     var empty_meta: map[str, str] = {}
     let infer = args.infer.unwrap_or(true)
-    let res = mem.add(msgs, scope, empty_meta, infer, None)
+    let add_opts = AddOptions {
+        memory_type: args.memory_type,
+        custom_fact_extraction_prompt: args.custom_fact_extraction_prompt,
+        custom_update_memory_prompt: args.custom_update_memory_prompt
+    }
+    let res = mem.add_with_options(msgs, scope, empty_meta, infer, None, add_opts)
     if res.is_err() {
         return json.stringify(ErrorResp { error: res.err().unwrap_or("add_memory failed") })
     }
@@ -123,23 +139,37 @@ fn tool_search_graph(args: McpGraphSearchArgs) -> str {
     return json.stringify(ListGraphResp { relations: rels })
 }
 
+fn tool_batch_update_memories(args: McpBatchUpdateArgs) -> str {
+    let mem = new_mcp_memora()
+    let res = mem.batch_update(args.memories)
+    return json.stringify(res)
+}
+
+fn tool_batch_delete_memories(args: McpBatchDeleteArgs) -> str {
+    let mem = new_mcp_memora()
+    let res = mem.batch_delete(args.memories)
+    return json.stringify(res)
+}
+
 fn register_mcp_tools() {
-    mcp.tool("add_memory", "Extract and store memories from text for a user_id, agent_id, or run_id.", tool_add_memory)
+    mcp.tool("add_memory", "Extract and store memories from text for a user_id, agent_id, or run_id (supports memory_type=procedural_memory and custom prompts).", tool_add_memory)
     mcp.tool("search_memories", "Search stored memories semantically by query and scope.", tool_search_memories)
     mcp.tool("get_all_memories", "List all memories for a user_id, agent_id, or run_id.", tool_get_all_memories)
     mcp.tool("update_memory", "Update an existing memory by memory_id.", tool_update_memory)
     mcp.tool("delete_memory", "Delete a memory by memory_id.", tool_delete_memory)
     mcp.tool("memory_history", "Get the audit history of a memory by memory_id.", tool_memory_history)
     mcp.tool("search_graph", "Search entity-relationship graph memories by query and scope.", tool_search_graph)
+    mcp.tool("batch_update_memories", "Batch update multiple memories by memory_id and text.", tool_batch_update_memories)
+    mcp.tool("batch_delete_memories", "Batch delete multiple memories by memory_id.", tool_batch_delete_memories)
 }
 
 fn run_mcp_stdio() {
     register_mcp_tools()
-    mcp.serve_stdio("memora", "0.4.0")
+    mcp.serve_stdio("memora", "0.5.0")
 }
 
 fn run_mcp_http(addr: str) {
     register_mcp_tools()
     io.eprint("Memora MCP HTTP server listening on http://" + addr)
-    mcp.serve_http(addr, "memora", "0.4.0")
+    mcp.serve_http(addr, "memora", "0.5.0")
 }

@@ -4,6 +4,15 @@
 
 All notable changes to **Memora** are documented in this file.
 
+## [0.5.0] - 2026-12-07
+
+### Added
+- **Per-Request Custom Prompts (`AddOptions`, REST, MCP, CLI)**: Support `custom_fact_extraction_prompt` and `custom_update_memory_prompt` per request (`POST /memories`, MCP `add_memory`, `memora add --fact-prompt ... --update-prompt ...`).
+- **Procedural Memory (`memory_type: "procedural_memory"`)**: Mem0-compatible step-by-step agent execution summarization with `metadata["memory_type"] = "procedural_memory"` and validation for unsupported `memory_type` values.
+- **Batch Operations (`batch_update` & `batch_delete`)**: Added core `Memora.batch_update` / `Memora.batch_delete`, REST `PUT /v1/batch` & `DELETE /v1/batch` (plus `/batch`), and MCP tools `batch_update_memories` & `batch_delete_memories`.
+- **Anthropic Native LLM Provider (`src/llm/anthropic.mr`, `src/llm/router.mr`)**: Native `/v1/messages` client for Claude (`MEMORA_LLM_PROVIDER=anthropic`, `ANTHROPIC_API_KEY`), selectable via env or `POST /configure` (`llm_provider`).
+- **Qdrant & pgvector Runtime Wiring (`src/store/pgvector.mr`, `src/memory.mr`, `src/config.mr`)**: Added `PgVectorStore` (PostgREST/Supabase RPC adapter) and wired `QdrantStore` + `PgVectorStore` into `Memora` (`MEMORA_VECTOR_PROVIDER=sqlite|qdrant|pgvector`) with write-through sync and remote-first search + SQLite hydration fallback.
+
 ## [0.4.0] - 2026-12-07
 
 ### Added

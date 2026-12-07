@@ -17,9 +17,14 @@ schema EmbedderConfig {
 
 schema StoreConfig {
     db_path: str
+    vector_provider: str
     qdrant_url: str
     qdrant_api_key: str
     qdrant_collection: str
+    pgvector_url: str
+    pgvector_api_key: str
+    pgvector_table: str
+    pgvector_rpc: str
 }
 
 schema MemoraConfig {
@@ -54,23 +59,48 @@ fn first_non_empty(a: str, b: str, c: str, fallback: str) -> str {
 impl MemoraConfig {
     fn from_env() -> MemoraConfig {
         let lang = normalize_lang(env.get_or("MEMORA_LANG", "en"))
+        let llm_provider = str.lower(str.trim(env.get_or("MEMORA_LLM_PROVIDER", "openai")))
         let openai_key = env.get_or("OPENAI_API_KEY", "")
+        let anthropic_key = env.get_or("ANTHROPIC_API_KEY", "")
         let mora_key = env.get_or("MORA_LLM_API_KEY", "")
-        let llm_key = first_non_empty(env.get_or("MEMORA_LLM_API_KEY", ""), mora_key, openai_key, "")
+        var provider_fallback_key = openai_key
+        var default_llm_url = "https://api.openai.com/v1"
+        var default_llm_model = "gpt-4o-mini"
+        if llm_provider == "anthropic" {
+            provider_fallback_key = anthropic_key
+            default_llm_url = "https://api.anthropic.com/v1"
+            default_llm_model = "claude-3-5-haiku-latest"
+        }
+        let llm_key = first_non_empty(env.get_or("MEMORA_LLM_API_KEY", ""), mora_key, provider_fallback_key, "")
         let embed_key = first_non_empty(env.get_or("MEMORA_EMBED_API_KEY", ""), llm_key, openai_key, "")
 
         let mora_url = env.get_or("MORA_LLM_BASE_URL", "")
-        let llm_url = first_non_empty(env.get_or("MEMORA_LLM_BASE_URL", ""), mora_url, "", "https://api.openai.com/v1")
-        let embed_url = first_non_empty(env.get_or("MEMORA_EMBED_BASE_URL", ""), llm_url, "", "https://api.openai.com/v1")
+        let llm_url = first_non_empty(env.get_or("MEMORA_LLM_BASE_URL", ""), mora_url, "", default_llm_url)
+        let embed_base_fallback = first_non_empty(env.get_or("MORA_LLM_BASE_URL", ""), "", "", "https://api.openai.com/v1")
+        let embed_url = first_non_empty(env.get_or("MEMORA_EMBED_BASE_URL", ""), "", "", embed_base_fallback)
 
         let mora_model = env.get_or("MORA_LLM_MODEL", "")
-        let llm_model = first_non_empty(env.get_or("MEMORA_LLM_MODEL", ""), mora_model, "", "gpt-4o-mini")
+        let llm_model = first_non_empty(env.get_or("MEMORA_LLM_MODEL", ""), mora_model, "", default_llm_model)
         let embed_model = first_non_empty(env.get_or("MEMORA_EMBED_MODEL", ""), env.get_or("MORA_EMBED_MODEL", ""), "", "text-embedding-3-small")
 
         let db_path = env.get_or("MEMORA_DB_PATH", "./memora.db")
         let qdrant_url = env.get_or("MEMORA_QDRANT_URL", "")
         let qdrant_api_key = env.get_or("MEMORA_QDRANT_API_KEY", "")
         let qdrant_collection = env.get_or("MEMORA_QDRANT_COLLECTION", "memora")
+        let pgvector_url = env.get_or("MEMORA_PGVECTOR_URL", "")
+        let pgvector_api_key = env.get_or("MEMORA_PGVECTOR_API_KEY", "")
+        let pgvector_table = env.get_or("MEMORA_PGVECTOR_TABLE", "memora_memories")
+        let pgvector_rpc = env.get_or("MEMORA_PGVECTOR_RPC", "match_memora_memories")
+        var vector_provider = str.lower(str.trim(env.get_or("MEMORA_VECTOR_PROVIDER", "")))
+        if len(vector_provider) == 0 {
+            if len(str.trim(qdrant_url)) > 0 {
+                vector_provider = "qdrant"
+            } else if len(str.trim(pgvector_url)) > 0 {
+                vector_provider = "pgvector"
+            } else {
+                vector_provider = "sqlite"
+            }
+        }
         let server_api_key = env.get_or("MEMORA_API_KEY", "")
         let enable_graph = parse_env_bool(env.get_or("MEMORA_ENABLE_GRAPH", "false"))
         let enable_rerank = parse_env_bool(env.get_or("MEMORA_ENABLE_RERANK", "false"))
@@ -78,7 +108,7 @@ impl MemoraConfig {
         return MemoraConfig {
             lang: lang,
             llm: LlmConfig {
-                provider: env.get_or("MEMORA_LLM_PROVIDER", "openai"),
+                provider: llm_provider,
                 base_url: llm_url,
                 api_key: llm_key,
                 model: llm_model,
@@ -95,9 +125,14 @@ impl MemoraConfig {
             ,
             store: StoreConfig {
                 db_path: db_path,
+                vector_provider: vector_provider,
                 qdrant_url: qdrant_url,
                 qdrant_api_key: qdrant_api_key,
-                qdrant_collection: qdrant_collection
+                qdrant_collection: qdrant_collection,
+                pgvector_url: pgvector_url,
+                pgvector_api_key: pgvector_api_key,
+                pgvector_table: pgvector_table,
+                pgvector_rpc: pgvector_rpc
             }
             ,
             top_k_candidates: 5,

@@ -5,6 +5,8 @@ import "./traits.mr"
 import "./store/sqlite_vector.mr"
 import "./store/sqlite_history.mr"
 import "./store/sqlite_graph.mr"
+import "./store/qdrant.mr"
+import "./store/pgvector.mr"
 import "./reranker/lexical.mr"
 schema Memora[L: LlmClient, E: Embedder] {
     config: MemoraConfig
@@ -13,6 +15,8 @@ schema Memora[L: LlmClient, E: Embedder] {
     vector_store: SqliteVectorStore
     history_store: SqliteHistoryStore
     graph_store: SqliteGraphStore
+    qdrant_store: QdrantStore
+    pgvector_store: PgVectorStore
 }
 
 schema ExistingPromptItem {
@@ -149,6 +153,17 @@ fn create_memora[L: LlmClient, E: Embedder](cfg: MemoraConfig, llm_client: L, em
     let vs = SqliteVectorStore { db_path: cfg.store.db_path }
     let hs = SqliteHistoryStore { db_path: cfg.store.db_path }
     let gs = SqliteGraphStore { db_path: cfg.store.db_path }
+    let qs = QdrantStore {
+        base_url: cfg.store.qdrant_url,
+        api_key: cfg.store.qdrant_api_key,
+        collection: cfg.store.qdrant_collection
+    }
+    let ps = PgVectorStore {
+        base_url: cfg.store.pgvector_url,
+        api_key: cfg.store.pgvector_api_key,
+        table: cfg.store.pgvector_table,
+        rpc_match: cfg.store.pgvector_rpc
+    }
     vs.init()
     hs.init()
     gs.init()
@@ -158,8 +173,29 @@ fn create_memora[L: LlmClient, E: Embedder](cfg: MemoraConfig, llm_client: L, em
         embedder: embed_client,
         vector_store: vs,
         history_store: hs,
-        graph_store: gs
+        graph_store: gs,
+        qdrant_store: qs,
+        pgvector_store: ps
     }
+}
+
+fn scope_matches_item(item: MemoryItem, scope: MemoryScope) -> bool {
+    if scope.user_id.is_some() {
+        if item.user_id.unwrap_or("") != scope.user_id.unwrap_or("") {
+            return false
+        }
+    }
+    if scope.agent_id.is_some() {
+        if item.agent_id.unwrap_or("") != scope.agent_id.unwrap_or("") {
+            return false
+        }
+    }
+    if scope.run_id.is_some() {
+        if item.run_id.unwrap_or("") != scope.run_id.unwrap_or("") {
+            return false
+        }
+    }
+    return true
 }
 
 fn has_vec_key(m: map[str, list[f32]], target: str) -> bool {
@@ -184,6 +220,24 @@ fn has_str_key(m: map[str, str], target: str) -> bool {
 
 impl[L: LlmClient, E: Embedder] Memora[L, E] {
 
+    fn sync_remote_upsert(self, item: MemoryItem, emb: list[f32]) {
+        let vp = str.lower(str.trim(self.config.store.vector_provider))
+        if vp == "qdrant" && self.qdrant_store.is_configured() {
+            let _ = self.qdrant_store.upsert_point(item, emb)
+        } else if vp == "pgvector" && self.pgvector_store.is_configured() {
+            let _ = self.pgvector_store.upsert_vector(item, emb)
+        }
+    }
+
+    fn sync_remote_delete(self, memory_id: str) {
+        let vp = str.lower(str.trim(self.config.store.vector_provider))
+        if vp == "qdrant" && self.qdrant_store.is_configured() {
+            let _ = self.qdrant_store.delete_point(memory_id)
+        } else if vp == "pgvector" && self.pgvector_store.is_configured() {
+            let _ = self.pgvector_store.delete_vector(memory_id)
+        }
+    }
+
     fn create_memory(self, text: str, emb: list[f32], scope: MemoryScope, meta: map[str, str], exp: Option[str], ts: str) -> MemoryEventResult {
         let mid = crypto.uuid4()
         let h = crypto.sha256(text)
@@ -201,6 +255,7 @@ impl[L: LlmClient, E: Embedder] Memora[L, E] {
             score: None
         }
         self.vector_store.insert(item, emb)
+        self.sync_remote_upsert(item, emb)
         self.history_store.add_history(mid, None, Some(text), "ADD", ts, ts, 0, actor_from_scope(scope), Some("user"))
         return MemoryEventResult {
             id: mid,
@@ -211,11 +266,57 @@ impl[L: LlmClient, E: Embedder] Memora[L, E] {
     }
 
     fn add(self, messages: list[Message], scope: MemoryScope, metadata: map[str, str], infer: bool, expiration_date: Option[str]) -> Result[AddResponse, str] {
+        return self.add_with_options(messages, scope, metadata, infer, expiration_date, default_add_options())
+    }
+
+    fn add_with_options(self, messages: list[Message], scope: MemoryScope, metadata: map[str, str], infer: bool, expiration_date: Option[str], opts: AddOptions) -> Result[AddResponse, str] {
         if scope.is_empty() {
             return Err("At least one of user_id, agent_id, or run_id must be provided")
         }
+        let mt = str.trim(opts.memory_type.unwrap_or(""))
+        if len(mt) > 0 && mt != "procedural_memory" {
+            return Err("Invalid memory_type. Supported: procedural_memory")
+        }
+
         let ts = now_iso()
         var results: list[MemoryEventResult] = []
+
+        if mt == "procedural_memory" {
+            let convo = format_messages(messages)
+            if len(str.trim(convo)) == 0 {
+                return Ok(AddResponse { results: results })
+            }
+            var proc_prompt = procedural_memory_extraction_prompt()
+            let custom_fact = str.trim(opts.custom_fact_extraction_prompt.unwrap_or(""))
+            if len(custom_fact) > 0 {
+                proc_prompt = custom_fact
+            }
+            let proc_res = self.llm.complete_json(proc_prompt, convo)
+            if proc_res.is_err() {
+                return Err(proc_res.err().unwrap_or("Procedural memory extraction failed"))
+            }
+            let proc_raw = strip_json_fences(proc_res.unwrap_or(""))
+            var proc_text = proc_raw
+            if str.starts_with(proc_raw, "{") {
+                let parsed_proc = json.parse(proc_raw, LlmProceduralResponse)
+                let summ = str.trim(parsed_proc.summary.unwrap_or(""))
+                if len(summ) > 0 {
+                    proc_text = summ
+                }
+            }
+            if len(str.trim(proc_text)) == 0 {
+                return Ok(AddResponse { results: results })
+            }
+            let emb_res = self.embedder.embed(proc_text)
+            if emb_res.is_err() {
+                return Err(emb_res.err().unwrap_or("Embedding failed"))
+            }
+            var proc_meta = metadata
+            proc_meta["memory_type"] = "procedural_memory"
+            let ev = self.create_memory(proc_text, emb_res.unwrap_or([]), scope, proc_meta, expiration_date, ts)
+            results.push(ev)
+            return Ok(AddResponse { results: results })
+        }
 
         if !infer {
             for m in messages {
@@ -241,6 +342,10 @@ impl[L: LlmClient, E: Embedder] Memora[L, E] {
         var sys_prompt = user_memory_extraction_prompt(today_date_iso())
         if scope.agent_id.is_some() && scope.user_id.is_none() {
             sys_prompt = agent_memory_extraction_prompt(today_date_iso())
+        }
+        let custom_fact_prompt = str.trim(opts.custom_fact_extraction_prompt.unwrap_or(""))
+        if len(custom_fact_prompt) > 0 {
+            sys_prompt = custom_fact_prompt
         }
 
         let fact_raw_res = self.llm.complete_json(sys_prompt, convo)
@@ -300,7 +405,11 @@ impl[L: LlmClient, E: Embedder] Memora[L, E] {
             idx = idx + 1
         }
 
-        let update_prompt = build_update_memory_prompt(json.stringify(prompt_existing), json.stringify(facts))
+        var update_prompt = build_update_memory_prompt(json.stringify(prompt_existing), json.stringify(facts))
+        let custom_update_prompt = str.trim(opts.custom_update_memory_prompt.unwrap_or(""))
+        if len(custom_update_prompt) > 0 {
+            update_prompt = build_custom_update_memory_prompt(custom_update_prompt, json.stringify(prompt_existing), json.stringify(facts))
+        }
         let upd_raw_res = self.llm.complete_json("You are a smart memory manager. Return ONLY valid JSON.", update_prompt)
         if upd_raw_res.is_err() {
             return Err(upd_raw_res.err().unwrap_or("Memory reconciliation failed"))
@@ -350,6 +459,20 @@ impl[L: LlmClient, E: Embedder] Memora[L, E] {
                 let emb = er.unwrap_or([])
                 let new_hash = crypto.sha256(act.text)
                 self.vector_store.update(real_id, act.text, new_hash, emb, ts)
+                let updated_item = MemoryItem {
+                    id: real_id,
+                    memory: act.text,
+                    hash: new_hash,
+                    user_id: prev_item.user_id,
+                    agent_id: prev_item.agent_id,
+                    run_id: prev_item.run_id,
+                    metadata: prev_item.metadata,
+                    created_at: prev_item.created_at,
+                    updated_at: ts,
+                    expiration_date: prev_item.expiration_date,
+                    score: None
+                }
+                self.sync_remote_upsert(updated_item, emb)
                 self.history_store.add_history(real_id, Some(prev_item.memory), Some(act.text), "UPDATE", prev_item.created_at, ts, 0, actor_from_scope(scope), Some("user"))
                 results.push(MemoryEventResult {
                         id: real_id,
@@ -373,6 +496,7 @@ impl[L: LlmClient, E: Embedder] Memora[L, E] {
                     }
                 )
                 self.vector_store.delete(real_id)
+                self.sync_remote_delete(real_id)
                 self.history_store.add_history(real_id, Some(prev_item.memory), None, "DELETE", prev_item.created_at, ts, 1, actor_from_scope(scope), Some("user"))
                 results.push(MemoryEventResult {
                         id: real_id,
@@ -416,7 +540,50 @@ impl[L: LlmClient, E: Embedder] Memora[L, E] {
         if self.config.enable_rerank && limit > 0 {
             fetch_limit = limit * 3
         }
-        var hits = self.vector_store.search(qvec, scope, filters, fetch_limit, threshold, now_iso())
+        var hits: list[MemoryItem] = []
+        let vp = str.lower(str.trim(self.config.store.vector_provider))
+        if vp == "qdrant" && self.qdrant_store.is_configured() {
+            let remote_res = self.qdrant_store.search_points(qvec, fetch_limit, threshold)
+            if remote_res.is_ok() {
+                let ids = remote_res.unwrap_or([])
+                for rid in ids {
+                    let item_opt = self.vector_store.get(rid)
+                    if item_opt.is_some() {
+                        var empty_meta: map[str, str] = {}
+                        let item = item_opt.unwrap_or(MemoryItem {
+                                id: rid, memory: "", hash: "", user_id: None, agent_id: None, run_id: None,
+                                metadata: empty_meta, created_at: "", updated_at: "", expiration_date: None, score: None
+                            }
+                        )
+                        if scope_matches_item(item, scope) {
+                            hits.push(item)
+                        }
+                    }
+                }
+            }
+        } else if vp == "pgvector" && self.pgvector_store.is_configured() {
+            let remote_res = self.pgvector_store.search_vectors(qvec, fetch_limit, threshold)
+            if remote_res.is_ok() {
+                let ids = remote_res.unwrap_or([])
+                for rid in ids {
+                    let item_opt = self.vector_store.get(rid)
+                    if item_opt.is_some() {
+                        var empty_meta: map[str, str] = {}
+                        let item = item_opt.unwrap_or(MemoryItem {
+                                id: rid, memory: "", hash: "", user_id: None, agent_id: None, run_id: None,
+                                metadata: empty_meta, created_at: "", updated_at: "", expiration_date: None, score: None
+                            }
+                        )
+                        if scope_matches_item(item, scope) {
+                            hits.push(item)
+                        }
+                    }
+                }
+            }
+        }
+        if len(hits) == 0 {
+            hits = self.vector_store.search(qvec, scope, filters, fetch_limit, threshold, now_iso())
+        }
         if self.config.enable_rerank {
             let reranker = HybridLexicalReranker { vec_weight: 0.7, lex_weight: 0.3 }
             hits = reranker.rerank(q, hits, limit)
@@ -457,22 +624,24 @@ impl[L: LlmClient, E: Embedder] Memora[L, E] {
         }
         let ts = now_iso()
         let new_hash = crypto.sha256(data)
-        self.vector_store.update(memory_id, data, new_hash, emb_res.unwrap_or([]), ts)
+        let emb = emb_res.unwrap_or([])
+        self.vector_store.update(memory_id, data, new_hash, emb, ts)
+        let updated_item = MemoryItem {
+            id: existing.id,
+            memory: data,
+            hash: new_hash,
+            user_id: existing.user_id,
+            agent_id: existing.agent_id,
+            run_id: existing.run_id,
+            metadata: existing.metadata,
+            created_at: existing.created_at,
+            updated_at: ts,
+            expiration_date: existing.expiration_date,
+            score: None
+        }
+        self.sync_remote_upsert(updated_item, emb)
         self.history_store.add_history(memory_id, Some(existing.memory), Some(data), "UPDATE", existing.created_at, ts, 0, existing.user_id, Some("user"))
-        return Ok(MemoryItem {
-                id: existing.id,
-                memory: data,
-                hash: new_hash,
-                user_id: existing.user_id,
-                agent_id: existing.agent_id,
-                run_id: existing.run_id,
-                metadata: existing.metadata,
-                created_at: existing.created_at,
-                updated_at: ts,
-                expiration_date: existing.expiration_date,
-                score: None
-            }
-        )
+        return Ok(updated_item)
     }
 
     fn delete(self, memory_id: str) -> Result[bool, str] {
@@ -488,8 +657,61 @@ impl[L: LlmClient, E: Embedder] Memora[L, E] {
         )
         let ts = now_iso()
         self.vector_store.delete(memory_id)
+        self.sync_remote_delete(memory_id)
         self.history_store.add_history(memory_id, Some(existing.memory), None, "DELETE", existing.created_at, ts, 1, existing.user_id, Some("user"))
         return Ok(true)
+    }
+
+    fn batch_update(self, items: list[BatchUpdateItem]) -> BatchOpResponse {
+        var updated: i64 = 0
+        var failed: i64 = 0
+        var results: list[MemoryItem] = []
+        var errors: list[str] = []
+        var empty_meta: map[str, str] = {}
+        for item in items {
+            let res = self.update(item.memory_id, item.text)
+            if res.is_ok() {
+                updated = updated + 1
+                results.push(res.unwrap_or(MemoryItem {
+                            id: item.memory_id, memory: item.text, hash: "", user_id: None, agent_id: None, run_id: None,
+                            metadata: empty_meta, created_at: "", updated_at: "", expiration_date: None, score: None
+                        }
+                ))
+            } else {
+                failed = failed + 1
+                errors.push(res.err().unwrap_or("Update failed: " + item.memory_id))
+            }
+        }
+        return BatchOpResponse {
+            updated: updated,
+            deleted: 0,
+            failed: failed,
+            results: results,
+            errors: errors
+        }
+    }
+
+    fn batch_delete(self, items: list[BatchDeleteItem]) -> BatchOpResponse {
+        var deleted: i64 = 0
+        var failed: i64 = 0
+        var results: list[MemoryItem] = []
+        var errors: list[str] = []
+        for item in items {
+            let res = self.delete(item.memory_id)
+            if res.is_ok() {
+                deleted = deleted + 1
+            } else {
+                failed = failed + 1
+                errors.push(res.err().unwrap_or("Delete failed: " + item.memory_id))
+            }
+        }
+        return BatchOpResponse {
+            updated: 0,
+            deleted: deleted,
+            failed: failed,
+            results: results,
+            errors: errors
+        }
     }
 
     fn delete_all(self, scope: MemoryScope) {

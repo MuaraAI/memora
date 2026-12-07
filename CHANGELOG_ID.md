@@ -4,6 +4,15 @@
 
 Seluruh perubahan penting pada **Memora** dicatat dalam berkas ini.
 
+## [0.5.0] - 2026-12-07
+
+### Ditambahkan
+- **Custom Prompt Per-Request (`AddOptions`, REST, MCP, CLI)**: Mendukung `custom_fact_extraction_prompt` dan `custom_update_memory_prompt` per request (`POST /memories`, MCP `add_memory`, `memora add --fact-prompt ... --update-prompt ...`).
+- **Procedural Memory (`memory_type: "procedural_memory"`)**: Ringkasan eksekusi agen langkah-demi-langkah kompatibel Mem0 dengan `metadata["memory_type"] = "procedural_memory"` serta validasi nilai `memory_type`.
+- **Operasi Batch (`batch_update` & `batch_delete`)**: Menambahkan `Memora.batch_update` / `Memora.batch_delete`, endpoint REST `PUT /v1/batch` & `DELETE /v1/batch` (serta `/batch`), dan tool MCP `batch_update_memories` & `batch_delete_memories`.
+- **Provider LLM Native Anthropic (`src/llm/anthropic.mr`, `src/llm/router.mr`)**: Klien native `/v1/messages` untuk Claude (`MEMORA_LLM_PROVIDER=anthropic`, `ANTHROPIC_API_KEY`), dapat dipilih via env atau `POST /configure` (`llm_provider`).
+- **Wiring Runtime Qdrant & pgvector (`src/store/pgvector.mr`, `src/memory.mr`, `src/config.mr`)**: Menambahkan `PgVectorStore` (adapter PostgREST/Supabase RPC) dan menghubungkan `QdrantStore` + `PgVectorStore` ke `Memora` (`MEMORA_VECTOR_PROVIDER=sqlite|qdrant|pgvector`) dengan sinkronisasi write-through dan pencarian remote dengan fallback hidrasi SQLite.
+
 ## [0.4.0] - 2026-12-07
 
 ### Ditambahkan

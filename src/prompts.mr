@@ -73,3 +73,34 @@ fn graph_extraction_prompt() -> str {
     "{\"relations\": [{\"source\": \"alice\", \"source_type\": \"person\", \"relationship\": \"LIKES\", \"destination\": \"nasi goreng\", \"destination_type\": \"food\"}]}\n" +
     "If no clear entities or relationships exist, return {\"relations\": []}.\n"
 }
+
+fn build_custom_update_memory_prompt(custom_template: str, existing_json: str, facts_json: str) -> str {
+    var out = custom_template
+    let has_existing = str.contains(out, "{existing_memories}")
+    let has_facts = str.contains(out, "{new_facts}")
+    if has_existing {
+        out = str.replace(out, "{existing_memories}", existing_json)
+    }
+    if has_facts {
+        out = str.replace(out, "{new_facts}", facts_json)
+    }
+    if !has_existing && !has_facts {
+        out = out + "\n\nCurrent memory:\n" + existing_json + "\n\nNewly retrieved facts:\n" + facts_json + "\n"
+    } else if !has_existing {
+        out = out + "\n\nCurrent memory:\n" + existing_json + "\n"
+    } else if !has_facts {
+        out = out + "\n\nNewly retrieved facts:\n" + facts_json + "\n"
+    }
+    return out
+}
+
+fn procedural_memory_extraction_prompt() -> str {
+    return "You are a memory summarization system that records and preserves the complete interaction history between a human and an AI agent.\n" +
+    "Produce a comprehensive step-by-step procedural summary of the agent's execution history so the agent can resume or repeat the workflow without ambiguity.\n\n" +
+    "Include:\n" +
+    "- Task Objective: The overall goal the agent is working to accomplish.\n" +
+    "- Progress Status: Completion percentage or milestones completed.\n" +
+    "- Sequential Agent Actions (Numbered Steps): Each step with Agent Action, verbatim Action Result, Key Findings, Errors & Challenges, and Current Context.\n\n" +
+    "Return ONLY valid JSON with a single key \"summary\" mapped to the structured markdown summary string:\n" +
+    "{\"summary\": \"## Summary of the agent's execution history\\n...\"}\n"
+}

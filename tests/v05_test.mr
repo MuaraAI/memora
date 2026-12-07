@@ -1,0 +1,196 @@
+import "../src/types.mr"
+import "../src/config.mr"
+import "../src/traits.mr"
+import "../src/prompts.mr"
+import "../src/memory.mr"
+import "../src/llm/anthropic.mr"
+import "../src/llm/router.mr"
+import "../src/store/pgvector.mr"
+import "../src/server/rest.mr"
+schema V05MockLlm {
+    log_path: str
+}
+
+impl LlmClient for V05MockLlm {
+    fn complete_json(self, system_prompt: str, user_prompt: str) -> Result[str, str] {
+        let entry = "SYS=" + system_prompt + "|USR=" + user_prompt + "\n"
+        if len(self.log_path) > 0 {
+            var existing = ""
+            if fs.exists(self.log_path) {
+                existing = fs.read(self.log_path)
+            }
+            fs.write(self.log_path, existing + entry)
+        }
+        if str.contains(system_prompt, "procedural") || str.contains(system_prompt, "execution history") {
+            return Ok("{\"summary\": \"## Summary\\n1. Ran build and tests successfully.\"}")
+        }
+        if str.contains(system_prompt, "CUSTOM_FACT_PROMPT") || str.contains(system_prompt, "Organizer") {
+            return Ok("{\"facts\": [\"Extracted via custom prompt\"]}")
+        }
+        if str.contains(user_prompt, "CUSTOM_UPDATE_PROMPT") || str.contains(user_prompt, "Current memory:") {
+            return Ok("{\"memory\": [{\"id\": \"0\", \"text\": \"Extracted via custom prompt\", \"event\": \"ADD\"}]}")
+        }
+        return Ok("{\"memory\": []}")
+    }
+}
+
+schema V05MockEmbedder {
+    dim: i64
+}
+
+impl Embedder for V05MockEmbedder {
+    fn embed(self, text: str) -> Result[list[f32], str] {
+        return Ok([0.8, 0.4, 0.1])
+    }
+}
+
+test "v05 custom fact and update prompts per request" {
+    let db_path = "/tmp/memora_v05_custom_" + crypto.random_hex(4) + ".db"
+    let log_path = "/tmp/memora_v05_log_" + crypto.random_hex(4) + ".txt"
+    var cfg = MemoraConfig::from_env()
+    cfg.store.db_path = db_path
+    let mem = create_memora[V05MockLlm, V05MockEmbedder](cfg, V05MockLlm { log_path: log_path }, V05MockEmbedder { dim: 3 })
+
+    let scope = MemoryScope { user_id: Some("u_custom"), agent_id: None, run_id: None }
+    var msgs: list[Message] = [Message { role: "user", content: "I use Neovim daily" }]
+    var meta: map[str, str] = {}
+    let opts = AddOptions {
+        memory_type: None,
+        custom_fact_extraction_prompt: Some("CUSTOM_FACT_PROMPT: extract developer tools"),
+        custom_update_memory_prompt: Some("CUSTOM_UPDATE_PROMPT: {existing_memories} vs {new_facts}")
+    }
+    let res = mem.add_with_options(msgs, scope, meta, true, None, opts)
+    assert(res.is_ok())
+    let add_out = res.unwrap_or(AddResponse { results: [] })
+    assert_eq(len(add_out.results), 1)
+    assert_eq(add_out.results[0].memory, "Extracted via custom prompt")
+
+    let calls = fs.read(log_path)
+    assert(str.contains(calls, "CUSTOM_FACT_PROMPT: extract developer tools"))
+    assert(str.contains(calls, "CUSTOM_UPDATE_PROMPT:"))
+    assert(str.contains(calls, "Extracted via custom prompt"))
+}
+
+test "v05 procedural_memory and invalid memory_type validation" {
+    let db_path = "/tmp/memora_v05_proc_" + crypto.random_hex(4) + ".db"
+    var cfg = MemoraConfig::from_env()
+    cfg.store.db_path = db_path
+    let mem = create_memora[V05MockLlm, V05MockEmbedder](cfg, V05MockLlm { log_path: "" }, V05MockEmbedder { dim: 3 })
+
+    let scope = MemoryScope { user_id: None, agent_id: Some("agent_builder"), run_id: None }
+    var msgs: list[Message] = [
+        Message { role: "user", content: "Deploy memora to staging" },
+        Message { role: "assistant", content: "Ran mora build --native and verified /health" }
+    ]
+    var meta: map[str, str] = {}
+
+    // Invalid memory_type must return Err
+    let bad_opts = AddOptions {
+        memory_type: Some("episodic_invalid"),
+        custom_fact_extraction_prompt: None,
+        custom_update_memory_prompt: None
+    }
+    let bad_res = mem.add_with_options(msgs, scope, meta, true, None, bad_opts)
+    assert(bad_res.is_err())
+
+    // Valid procedural_memory stores summary + metadata["memory_type"]
+    let proc_opts = AddOptions {
+        memory_type: Some("procedural_memory"),
+        custom_fact_extraction_prompt: None,
+        custom_update_memory_prompt: None
+    }
+    let proc_res = mem.add_with_options(msgs, scope, meta, true, None, proc_opts)
+    assert(proc_res.is_ok())
+    let proc_out = proc_res.unwrap_or(AddResponse { results: [] })
+    assert_eq(len(proc_out.results), 1)
+    assert(str.contains(proc_out.results[0].memory, "Ran build and tests successfully"))
+
+    let stored_opt = mem.get(proc_out.results[0].id)
+    assert(stored_opt.is_some())
+    var empty_meta: map[str, str] = {}
+    let stored = stored_opt.unwrap_or(MemoryItem {
+            id: "", memory: "", hash: "", user_id: None, agent_id: None, run_id: None,
+            metadata: empty_meta, created_at: "", updated_at: "", expiration_date: None, score: None
+        }
+    )
+    assert_eq(stored.metadata["memory_type"], "procedural_memory")
+}
+
+test "v05 batch_update and batch_delete core and REST" {
+    let db_path = "/tmp/memora_v05_batch_" + crypto.random_hex(4) + ".db"
+    var cfg = MemoraConfig::from_env()
+    cfg.store.db_path = db_path
+    let mem = create_memora[V05MockLlm, V05MockEmbedder](cfg, V05MockLlm { log_path: "" }, V05MockEmbedder { dim: 3 })
+
+    let scope = MemoryScope { user_id: Some("u_batch"), agent_id: None, run_id: None }
+    var empty_meta: map[str, str] = {}
+    let r1 = mem.add([Message { role: "user", content: "First fact" }], scope, empty_meta, false, None).unwrap_or(AddResponse { results: [] })
+    let r2 = mem.add([Message { role: "user", content: "Second fact" }], scope, empty_meta, false, None).unwrap_or(AddResponse { results: [] })
+    let id1 = r1.results[0].id
+    let id2 = r2.results[0].id
+
+    // Core batch_update with one valid and one missing id
+    let upd = mem.batch_update([
+            BatchUpdateItem { memory_id: id1, text: "First fact updated" },
+            BatchUpdateItem { memory_id: "missing-id-xyz", text: "Nope" }
+        ]
+    )
+    assert_eq(upd.updated, 1)
+    assert_eq(upd.failed, 1)
+    assert_eq(len(upd.results), 1)
+    assert_eq(upd.results[0].memory, "First fact updated")
+
+    // REST PUT /v1/batch
+    let rest_upd_body = json.stringify(BatchUpdateReq {
+            memories: [BatchUpdateItem { memory_id: id2, text: "Second fact via REST" }]
+        }
+    )
+    let r_put = handle_http_parts[V05MockLlm, V05MockEmbedder]("PUT", "/v1/batch", "", rest_upd_body, "", mem, "")
+    assert_eq(r_put.status, 200)
+    assert(str.contains(r_put.body, "Second fact via REST"))
+
+    // REST DELETE /v1/batch
+    let rest_del_body = json.stringify(BatchDeleteReq {
+            memories: [
+                BatchDeleteItem { memory_id: id1 },
+                BatchDeleteItem { memory_id: id2 }
+            ]
+        }
+    )
+    let r_del = handle_http_parts[V05MockLlm, V05MockEmbedder]("DELETE", "/v1/batch", "", rest_del_body, "", mem, "")
+    assert_eq(r_del.status, 200)
+    let del_parsed = json.parse(r_del.body, BatchOpResponse)
+    assert_eq(del_parsed.deleted, 2)
+    assert_eq(del_parsed.failed, 0)
+    assert_eq(len(mem.get_all(scope, 10)), 0)
+}
+
+test "v05 pgvector store formatting, config redaction, and runtime router" {
+    let vec_str = format_pgvector([0.25, 0.5, 0.75])
+    assert(str.starts_with(vec_str, "["))
+    assert(str.ends_with(vec_str, "]"))
+    assert(str.contains(vec_str, "0.25"))
+
+    let pg_empty = PgVectorStore { base_url: "", api_key: "", table: "memora_memories", rpc_match: "match_memora_memories" }
+    assert(!pg_empty.is_configured())
+    let pg_ok = PgVectorStore { base_url: "https://example.supabase.co", api_key: "secret-pg", table: "memora_memories", rpc_match: "match_memora_memories" }
+    assert(pg_ok.is_configured())
+    assert_eq(pg_ok.table_url(), "https://example.supabase.co/rest/v1/memora_memories")
+    assert_eq(pg_ok.rpc_url(), "https://example.supabase.co/rest/v1/rpc/match_memora_memories")
+
+    let db_path = "/tmp/memora_v05_cfg_" + crypto.random_hex(4) + ".db"
+    var cfg = MemoraConfig::from_env()
+    cfg.store.db_path = db_path
+    cfg.llm.provider = "anthropic"
+    cfg.llm.api_key = "sk-ant-secret"
+    cfg.store.qdrant_api_key = "qd-secret"
+    cfg.store.pgvector_api_key = "pg-secret"
+    let mem = create_memora[V05MockLlm, V05MockEmbedder](cfg, V05MockLlm { log_path: "" }, V05MockEmbedder { dim: 3 })
+
+    let r_cfg = handle_http_parts[V05MockLlm, V05MockEmbedder]("GET", "/configure", "", "", "", mem, "")
+    assert_eq(r_cfg.status, 200)
+    assert(!str.contains(r_cfg.body, "sk-ant-secret"))
+    assert(!str.contains(r_cfg.body, "qd-secret"))
+    assert(!str.contains(r_cfg.body, "pg-secret"))
+    assert(str.contains(r_cfg.body, "anthropic"))
+}

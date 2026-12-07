@@ -1,0 +1,156 @@
+import "../types.mr"
+schema PgVectorStore {
+    base_url: str
+    api_key: str
+    table: str
+    rpc_match: str
+}
+
+schema PgVectorUpsertRow {
+    id: str
+    memory: str
+    hash: str
+    user_id: Option[str]
+    agent_id: Option[str]
+    run_id: Option[str]
+    embedding: str
+    created_at: str
+    updated_at: str
+}
+
+schema PgVectorMatchReq {
+    query_embedding: str
+    match_threshold: f32
+    match_count: i64
+}
+
+schema PgVectorMatchHit {
+    id: str
+}
+
+fn pg_trim_slash(url: str) -> str {
+    var s = str.trim(url)
+    while len(s) > 0 && str.ends_with(s, "/") {
+        s = str.slice(s, 0, len(s) - 1)
+    }
+    return s
+}
+
+fn pg_headers(api_key: str, prefer_upsert: bool) -> map[str, str] {
+    var hdrs: map[str, str] = {}
+    hdrs["Content-Type"] = "application/json"
+    if len(api_key) > 0 {
+        hdrs["apikey"] = api_key
+        hdrs["Authorization"] = "Bearer " + api_key
+    }
+    if prefer_upsert {
+        hdrs["Prefer"] = "resolution=merge-duplicates"
+    }
+    return hdrs
+}
+
+fn format_pgvector(vec: list[f32]) -> str {
+    return json.stringify(vec)
+}
+
+impl PgVectorStore {
+    fn is_configured(self) -> bool {
+        return len(str.trim(self.base_url)) > 0
+    }
+
+    fn table_url(self) -> str {
+        var tbl = str.trim(self.table)
+        if len(tbl) == 0 {
+            tbl = "memora_memories"
+        }
+        return pg_trim_slash(self.base_url) + "/rest/v1/" + tbl
+    }
+
+    fn rpc_url(self) -> str {
+        var fn_name = str.trim(self.rpc_match)
+        if len(fn_name) == 0 {
+            fn_name = "match_memora_memories"
+        }
+        return pg_trim_slash(self.base_url) + "/rest/v1/rpc/" + fn_name
+    }
+
+    fn upsert_vector(self, item: MemoryItem, embedding: list[f32]) -> Result[bool, str] {
+        if !self.is_configured() {
+            return Err("PgVector URL not configured")
+        }
+        let url = self.table_url()
+        let hdrs = pg_headers(self.api_key, true)
+        var opts: map[str, str] = {}
+        opts["timeout_ms"] = "15000"
+        let row = PgVectorUpsertRow {
+            id: item.id,
+            memory: item.memory,
+            hash: item.hash,
+            user_id: item.user_id,
+            agent_id: item.agent_id,
+            run_id: item.run_id,
+            embedding: format_pgvector(embedding),
+            created_at: item.created_at,
+            updated_at: item.updated_at
+        }
+        let body = json.stringify(row)
+        let resp = http.request_ex("POST", url, hdrs, body, opts)
+        if resp.status >= 200 && resp.status < 300 {
+            return Ok(true)
+        }
+        return Err("PgVector upsert failed: " + resp.body)
+    }
+
+    fn search_vectors(self, query_vec: list[f32], limit: i64, threshold: f32) -> Result[list[str], str] {
+        if !self.is_configured() {
+            return Err("PgVector URL not configured")
+        }
+        let url = self.rpc_url()
+        let hdrs = pg_headers(self.api_key, false)
+        var opts: map[str, str] = {}
+        opts["timeout_ms"] = "15000"
+        let body = json.stringify(PgVectorMatchReq {
+                query_embedding: format_pgvector(query_vec),
+                match_threshold: threshold,
+                match_count: limit
+            }
+        )
+        let resp = http.request_ex("POST", url, hdrs, body, opts)
+        if resp.status < 200 || resp.status >= 300 {
+            return Err("PgVector search failed: " + resp.body)
+        }
+        let hits = json.parse(resp.body, list[PgVectorMatchHit])
+        var ids: list[str] = []
+        for h in hits {
+            ids.push(h.id)
+        }
+        return Ok(ids)
+    }
+
+    fn delete_vector(self, memory_id: str) -> Result[bool, str] {
+        if !self.is_configured() {
+            return Err("PgVector URL not configured")
+        }
+        let url = self.table_url() + "?id=eq." + memory_id
+        let hdrs = pg_headers(self.api_key, false)
+        var opts: map[str, str] = {}
+        opts["timeout_ms"] = "10000"
+        let resp = http.request_ex("DELETE", url, hdrs, "", opts)
+        if resp.status >= 200 && resp.status < 300 {
+            return Ok(true)
+        }
+        return Err("PgVector delete failed: " + resp.body)
+    }
+
+    fn health(self) -> bool {
+        if !self.is_configured() {
+            return false
+        }
+        let url = self.table_url() + "?limit=1"
+        let hdrs = pg_headers(self.api_key, false)
+        var opts: map[str, str] = {}
+        opts["timeout_ms"] = "5000"
+        let resp = http.request_ex("GET", url, hdrs, "", opts)
+        return resp.status >= 200 && resp.status < 300
+    }
+}

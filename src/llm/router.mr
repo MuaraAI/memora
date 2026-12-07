@@ -1,0 +1,19 @@
+import "../config.mr"
+import "../traits.mr"
+import "./openai_compat.mr"
+import "./anthropic.mr"
+schema RuntimeLlm {
+    config: LlmConfig
+}
+
+impl LlmClient for RuntimeLlm {
+    fn complete_json(self, system_prompt: str, user_prompt: str) -> Result[str, str] {
+        let provider = str.lower(str.trim(self.config.provider))
+        if provider == "anthropic" {
+            let client = AnthropicLlm { config: self.config }
+            return client.complete_json(system_prompt, user_prompt)
+        }
+        let client = OpenAiCompatLlm { config: self.config }
+        return client.complete_json(system_prompt, user_prompt)
+    }
+}

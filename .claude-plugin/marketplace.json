@@ -12,7 +12,7 @@
       "name": "memora",
       "source": "./plugins/memora",
       "description": "Mem0-compatible AI memory layer (REST, MCP, Graph, Rerank) written 100% in Mora.",
-      "version": "0.4.0"
+      "version": "0.5.0"
     }
   ]
 }
