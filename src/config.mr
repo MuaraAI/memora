@@ -25,6 +25,9 @@ schema StoreConfig {
     pgvector_api_key: str
     pgvector_table: str
     pgvector_rpc: str
+    neo4j_url: str
+    neo4j_token: str
+    neo4j_database: str
 }
 
 schema MemoraConfig {
@@ -36,6 +39,12 @@ schema MemoraConfig {
     api_key: str
     enable_graph: bool
     enable_rerank: bool
+    reranker_provider: str
+    cohere_url: str
+    cohere_api_key: str
+    cohere_model: str
+    webhook_url: str
+    webhook_secret: str
 }
 
 fn parse_env_bool(raw: str) -> bool {
@@ -72,16 +81,27 @@ impl MemoraConfig {
             default_llm_model = "claude-3-5-haiku-latest"
         }
         let llm_key = first_non_empty(env.get_or("MEMORA_LLM_API_KEY", ""), mora_key, provider_fallback_key, "")
-        let embed_key = first_non_empty(env.get_or("MEMORA_EMBED_API_KEY", ""), llm_key, openai_key, "")
+        let embed_provider = str.lower(str.trim(env.get_or("MEMORA_EMBED_PROVIDER", "openai")))
+        var default_embed_url = first_non_empty(env.get_or("MORA_LLM_BASE_URL", ""), "", "", "https://api.openai.com/v1")
+        var default_embed_model = "text-embedding-3-small"
+        var embed_key_fallback = openai_key
+        if embed_provider == "ollama" {
+            default_embed_url = "http://127.0.0.1:11434"
+            default_embed_model = "nomic-embed-text"
+        } else if embed_provider == "gemini" {
+            default_embed_url = "https://generativelanguage.googleapis.com/v1beta"
+            default_embed_model = "text-embedding-004"
+            embed_key_fallback = first_non_empty(env.get_or("GEMINI_API_KEY", ""), env.get_or("GOOGLE_API_KEY", ""), openai_key, "")
+        }
+        let embed_key = first_non_empty(env.get_or("MEMORA_EMBED_API_KEY", ""), llm_key, embed_key_fallback, "")
 
         let mora_url = env.get_or("MORA_LLM_BASE_URL", "")
         let llm_url = first_non_empty(env.get_or("MEMORA_LLM_BASE_URL", ""), mora_url, "", default_llm_url)
-        let embed_base_fallback = first_non_empty(env.get_or("MORA_LLM_BASE_URL", ""), "", "", "https://api.openai.com/v1")
-        let embed_url = first_non_empty(env.get_or("MEMORA_EMBED_BASE_URL", ""), "", "", embed_base_fallback)
+        let embed_url = first_non_empty(env.get_or("MEMORA_EMBED_BASE_URL", ""), "", "", default_embed_url)
 
         let mora_model = env.get_or("MORA_LLM_MODEL", "")
         let llm_model = first_non_empty(env.get_or("MEMORA_LLM_MODEL", ""), mora_model, "", default_llm_model)
-        let embed_model = first_non_empty(env.get_or("MEMORA_EMBED_MODEL", ""), env.get_or("MORA_EMBED_MODEL", ""), "", "text-embedding-3-small")
+        let embed_model = first_non_empty(env.get_or("MEMORA_EMBED_MODEL", ""), env.get_or("MORA_EMBED_MODEL", ""), "", default_embed_model)
 
         let db_path = env.get_or("MEMORA_DB_PATH", "./memora.db")
         let qdrant_url = env.get_or("MEMORA_QDRANT_URL", "")
@@ -91,6 +111,9 @@ impl MemoraConfig {
         let pgvector_api_key = env.get_or("MEMORA_PGVECTOR_API_KEY", "")
         let pgvector_table = env.get_or("MEMORA_PGVECTOR_TABLE", "memora_memories")
         let pgvector_rpc = env.get_or("MEMORA_PGVECTOR_RPC", "match_memora_memories")
+        let neo4j_url = env.get_or("MEMORA_NEO4J_URL", "")
+        let neo4j_token = env.get_or("MEMORA_NEO4J_TOKEN", "")
+        let neo4j_database = env.get_or("MEMORA_NEO4J_DATABASE", "neo4j")
         var vector_provider = str.lower(str.trim(env.get_or("MEMORA_VECTOR_PROVIDER", "")))
         if len(vector_provider) == 0 {
             if len(str.trim(qdrant_url)) > 0 {
@@ -104,6 +127,12 @@ impl MemoraConfig {
         let server_api_key = env.get_or("MEMORA_API_KEY", "")
         let enable_graph = parse_env_bool(env.get_or("MEMORA_ENABLE_GRAPH", "false"))
         let enable_rerank = parse_env_bool(env.get_or("MEMORA_ENABLE_RERANK", "false"))
+        let reranker_provider = str.lower(str.trim(env.get_or("MEMORA_RERANKER_PROVIDER", "lexical")))
+        let cohere_url = env.get_or("MEMORA_COHERE_URL", "https://api.cohere.com/v2")
+        let cohere_api_key = first_non_empty(env.get_or("MEMORA_COHERE_API_KEY", ""), env.get_or("COHERE_API_KEY", ""), "", "")
+        let cohere_model = env.get_or("MEMORA_COHERE_MODEL", "rerank-v3.5")
+        let webhook_url = env.get_or("MEMORA_WEBHOOK_URL", "")
+        let webhook_secret = env.get_or("MEMORA_WEBHOOK_SECRET", "")
 
         return MemoraConfig {
             lang: lang,
@@ -117,7 +146,7 @@ impl MemoraConfig {
             }
             ,
             embedder: EmbedderConfig {
-                provider: env.get_or("MEMORA_EMBED_PROVIDER", "openai"),
+                provider: embed_provider,
                 base_url: embed_url,
                 api_key: embed_key,
                 model: embed_model
@@ -132,13 +161,22 @@ impl MemoraConfig {
                 pgvector_url: pgvector_url,
                 pgvector_api_key: pgvector_api_key,
                 pgvector_table: pgvector_table,
-                pgvector_rpc: pgvector_rpc
+                pgvector_rpc: pgvector_rpc,
+                neo4j_url: neo4j_url,
+                neo4j_token: neo4j_token,
+                neo4j_database: neo4j_database
             }
             ,
             top_k_candidates: 5,
             api_key: server_api_key,
             enable_graph: enable_graph,
-            enable_rerank: enable_rerank
+            enable_rerank: enable_rerank,
+            reranker_provider: reranker_provider,
+            cohere_url: cohere_url,
+            cohere_api_key: cohere_api_key,
+            cohere_model: cohere_model,
+            webhook_url: webhook_url,
+            webhook_secret: webhook_secret
         }
     }
 }

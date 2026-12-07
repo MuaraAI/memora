@@ -4,6 +4,15 @@
 
 All notable changes to **Memora** are documented in this file.
 
+## [0.6.0] - 2026-12-07
+
+### Added
+- **Multi-Provider Embedder Router (`src/embedder/router.mr`)**: Native Ollama (`/api/embeddings`), Gemini (`models/<model>:embedContent`), and OpenAI-compatible embedding presets via `MEMORA_EMBED_PROVIDER`.
+- **Cohere Reranker (`src/reranker/cohere.mr`)**: HTTP `/v2/rerank` integration (`MEMORA_RERANKER_PROVIDER=cohere`) with automatic fallback to `HybridLexicalReranker`.
+- **Advanced Filtering, Pagination & Category Scopes (`src/memory.mr`, `src/server/rest.mr`)**: `GET /memories` supports `category`, `created_after`, `created_before`, `page`, `page_size`; `DELETE /memories` supports `category`; `add` supports `includes` / `excludes`.
+- **Graph Memory v2 (`src/store/sqlite_graph.mr`, `src/store/neo4j.mr`)**: Multi-hop BFS traversal (`max_hops` 1..5), `DELETE /graph/entities/{name}`, `DELETE /graph/relations/{id}`, MCP tools `delete_graph_entity` & `delete_graph_relation`, plus optional Neo4j HTTP Cypher sync.
+- **Feedback & Webhook Events (`src/store/sqlite_feedback.mr`, `src/webhook.mr`)**: `POST /feedback` & `GET /feedback` (`POSITIVE | NEGATIVE | VERY_NEGATIVE`), MCP `add_feedback`, and signed `X-Memora-Signature` webhook delivery on `ADD`/`UPDATE`/`DELETE`.
+
 ## [0.5.0] - 2026-12-07
 
 ### Added

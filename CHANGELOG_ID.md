@@ -4,6 +4,15 @@
 
 Seluruh perubahan penting pada **Memora** dicatat dalam berkas ini.
 
+## [0.6.0] - 2026-12-07
+
+### Ditambahkan
+- **Router Embedder Multi-Provider (`src/embedder/router.mr`)**: Preset native Ollama (`/api/embeddings`), Gemini (`models/<model>:embedContent`), dan OpenAI-compatible melalui `MEMORA_EMBED_PROVIDER`.
+- **Cohere Reranker (`src/reranker/cohere.mr`)**: Integrasi HTTP `/v2/rerank` (`MEMORA_RERANKER_PROVIDER=cohere`) dengan fallback otomatis ke `HybridLexicalReranker`.
+- **Filter Lanjutan, Paginasi & Kategori (`src/memory.mr`, `src/server/rest.mr`)**: `GET /memories` mendukung `category`, `created_after`, `created_before`, `page`, `page_size`; `DELETE /memories` mendukung `category`; `add` mendukung `includes` / `excludes`.
+- **Graph Memory v2 (`src/store/sqlite_graph.mr`, `src/store/neo4j.mr`)**: Traversal BFS multi-hop (`max_hops` 1..5), `DELETE /graph/entities/{name}`, `DELETE /graph/relations/{id}`, tool MCP `delete_graph_entity` & `delete_graph_relation`, serta sinkronisasi opsional Neo4j HTTP Cypher.
+- **Feedback & Webhook Events (`src/store/sqlite_feedback.mr`, `src/webhook.mr`)**: `POST /feedback` & `GET /feedback` (`POSITIVE | NEGATIVE | VERY_NEGATIVE`), MCP `add_feedback`, serta pengiriman webhook bertanda tangan `X-Memora-Signature` saat `ADD`/`UPDATE`/`DELETE`.
+
 ## [0.5.0] - 2026-12-07
 
 ### Ditambahkan

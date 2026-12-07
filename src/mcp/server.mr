@@ -2,7 +2,7 @@ import "../types.mr"
 import "../config.mr"
 import "../memory.mr"
 import "../llm/router.mr"
-import "../embedder/openai_compat.mr"
+import "../embedder/router.mr"
 import "../server/rest.mr"
 schema McpAddArgs {
     text: str
@@ -13,6 +13,8 @@ schema McpAddArgs {
     memory_type: Option[str]
     custom_fact_extraction_prompt: Option[str]
     custom_update_memory_prompt: Option[str]
+    includes: Option[str]
+    excludes: Option[str]
 }
 
 schema McpSearchArgs {
@@ -46,6 +48,24 @@ schema McpGraphSearchArgs {
     agent_id: Option[str]
     run_id: Option[str]
     limit: Option[i64]
+    max_hops: Option[i64]
+}
+
+schema McpDeleteEntityArgs {
+    name: str
+    user_id: Option[str]
+    agent_id: Option[str]
+    run_id: Option[str]
+}
+
+schema McpDeleteRelationArgs {
+    relation_id: str
+}
+
+schema McpFeedbackArgs {
+    memory_id: str
+    feedback: str
+    feedback_reason: Option[str]
 }
 
 schema McpBatchUpdateArgs {
@@ -56,12 +76,12 @@ schema McpBatchDeleteArgs {
     memories: list[BatchDeleteItem]
 }
 
-fn new_mcp_memora() -> Memora[RuntimeLlm, OpenAiCompatEmbedder] {
+fn new_mcp_memora() -> Memora[RuntimeLlm, RuntimeEmbedder] {
     let cfg = load_effective_config()
-    return create_memora[RuntimeLlm, OpenAiCompatEmbedder](
+    return create_memora[RuntimeLlm, RuntimeEmbedder](
         cfg,
         RuntimeLlm { config: cfg.llm },
-        OpenAiCompatEmbedder { config: cfg.embedder }
+        RuntimeEmbedder { config: cfg.embedder }
     )
 }
 
@@ -74,7 +94,9 @@ fn tool_add_memory(args: McpAddArgs) -> str {
     let add_opts = AddOptions {
         memory_type: args.memory_type,
         custom_fact_extraction_prompt: args.custom_fact_extraction_prompt,
-        custom_update_memory_prompt: args.custom_update_memory_prompt
+        custom_update_memory_prompt: args.custom_update_memory_prompt,
+        includes: args.includes,
+        excludes: args.excludes
     }
     let res = mem.add_with_options(msgs, scope, empty_meta, infer, None, add_opts)
     if res.is_err() {
@@ -135,8 +157,36 @@ fn tool_memory_history(args: McpIdArgs) -> str {
 fn tool_search_graph(args: McpGraphSearchArgs) -> str {
     let mem = new_mcp_memora()
     let scope = MemoryScope { user_id: args.user_id, agent_id: args.agent_id, run_id: args.run_id }
-    let rels = mem.search_graph(args.query, scope, args.limit.unwrap_or(20))
+    let rels = mem.search_graph_hops(args.query, scope, args.max_hops.unwrap_or(1), args.limit.unwrap_or(20))
     return json.stringify(ListGraphResp { relations: rels })
+}
+
+fn tool_delete_graph_entity(args: McpDeleteEntityArgs) -> str {
+    let mem = new_mcp_memora()
+    let scope = MemoryScope { user_id: args.user_id, agent_id: args.agent_id, run_id: args.run_id }
+    let _ = mem.delete_graph_entity(args.name, scope)
+    return json.stringify(MsgResp { message: "Graph entity deleted" })
+}
+
+fn tool_delete_graph_relation(args: McpDeleteRelationArgs) -> str {
+    let mem = new_mcp_memora()
+    if !mem.delete_graph_relation(args.relation_id) {
+        return json.stringify(ErrorResp { error: "Graph relation not found" })
+    }
+    return json.stringify(MsgResp { message: "Graph relation deleted" })
+}
+
+fn tool_add_feedback(args: McpFeedbackArgs) -> str {
+    let mem = new_mcp_memora()
+    let res = mem.add_feedback(args.memory_id, args.feedback, args.feedback_reason)
+    if res.is_err() {
+        return json.stringify(ErrorResp { error: res.err().unwrap_or("add_feedback failed") })
+    }
+    return json.stringify(res.unwrap_or(FeedbackItem {
+                id: "", memory_id: args.memory_id, feedback: args.feedback,
+                feedback_reason: args.feedback_reason, created_at: ""
+            }
+    ))
 }
 
 fn tool_batch_update_memories(args: McpBatchUpdateArgs) -> str {
@@ -161,15 +211,18 @@ fn register_mcp_tools() {
     mcp.tool("search_graph", "Search entity-relationship graph memories by query and scope.", tool_search_graph)
     mcp.tool("batch_update_memories", "Batch update multiple memories by memory_id and text.", tool_batch_update_memories)
     mcp.tool("batch_delete_memories", "Batch delete multiple memories by memory_id.", tool_batch_delete_memories)
+    mcp.tool("delete_graph_entity", "Delete a graph entity and its incident relations within scope.", tool_delete_graph_entity)
+    mcp.tool("delete_graph_relation", "Delete a single graph relation by relation_id.", tool_delete_graph_relation)
+    mcp.tool("add_feedback", "Record POSITIVE, NEGATIVE, or VERY_NEGATIVE feedback for a memory_id.", tool_add_feedback)
 }
 
 fn run_mcp_stdio() {
     register_mcp_tools()
-    mcp.serve_stdio("memora", "0.5.0")
+    mcp.serve_stdio("memora", "0.6.0")
 }
 
 fn run_mcp_http(addr: str) {
     register_mcp_tools()
     io.eprint("Memora MCP HTTP server listening on http://" + addr)
-    mcp.serve_http(addr, "memora", "0.5.0")
+    mcp.serve_http(addr, "memora", "0.6.0")
 }

@@ -1,0 +1,43 @@
+import "./types.mr"
+schema WebhookDispatcher {
+    url: str
+    secret: str
+}
+
+fn sign_webhook_payload(secret: str, body: str) -> str {
+    return "sha256=" + crypto.sha256(secret + ":" + body)
+}
+
+impl WebhookDispatcher {
+    fn is_configured(self) -> bool {
+        return len(str.trim(self.url)) > 0
+    }
+
+    fn emit(self, event: str, item: MemoryItem, ts: str) -> Result[bool, str] {
+        if !self.is_configured() {
+            return Ok(false)
+        }
+        let body = json.stringify(WebhookPayload {
+                event: event,
+                memory_id: item.id,
+                memory: item.memory,
+                user_id: item.user_id,
+                agent_id: item.agent_id,
+                run_id: item.run_id,
+                timestamp: ts
+            }
+        )
+        var hdrs: map[str, str] = {}
+        hdrs["Content-Type"] = "application/json"
+        if len(str.trim(self.secret)) > 0 {
+            hdrs["X-Memora-Signature"] = sign_webhook_payload(self.secret, body)
+        }
+        var opts: map[str, str] = {}
+        opts["timeout_ms"] = "5000"
+        let resp = http.request_ex("POST", str.trim(self.url), hdrs, body, opts)
+        if resp.status >= 200 && resp.status < 300 {
+            return Ok(true)
+        }
+        return Err("Webhook delivery failed: " + resp.body)
+    }
+}

@@ -7,7 +7,11 @@ import "./store/sqlite_history.mr"
 import "./store/sqlite_graph.mr"
 import "./store/qdrant.mr"
 import "./store/pgvector.mr"
+import "./store/neo4j.mr"
+import "./store/sqlite_feedback.mr"
 import "./reranker/lexical.mr"
+import "./reranker/cohere.mr"
+import "./webhook.mr"
 schema Memora[L: LlmClient, E: Embedder] {
     config: MemoraConfig
     llm: L
@@ -17,6 +21,9 @@ schema Memora[L: LlmClient, E: Embedder] {
     graph_store: SqliteGraphStore
     qdrant_store: QdrantStore
     pgvector_store: PgVectorStore
+    neo4j_store: Neo4jGraphStore
+    feedback_store: SqliteFeedbackStore
+    webhook: WebhookDispatcher
 }
 
 schema ExistingPromptItem {
@@ -164,9 +171,17 @@ fn create_memora[L: LlmClient, E: Embedder](cfg: MemoraConfig, llm_client: L, em
         table: cfg.store.pgvector_table,
         rpc_match: cfg.store.pgvector_rpc
     }
+    let ns = Neo4jGraphStore {
+        base_url: cfg.store.neo4j_url,
+        token: cfg.store.neo4j_token,
+        database: cfg.store.neo4j_database
+    }
+    let fb = SqliteFeedbackStore { db_path: cfg.store.db_path }
+    let wh = WebhookDispatcher { url: cfg.webhook_url, secret: cfg.webhook_secret }
     vs.init()
     hs.init()
     gs.init()
+    fb.init()
     return Memora[L, E] {
         config: cfg,
         llm: llm_client,
@@ -175,7 +190,10 @@ fn create_memora[L: LlmClient, E: Embedder](cfg: MemoraConfig, llm_client: L, em
         history_store: hs,
         graph_store: gs,
         qdrant_store: qs,
-        pgvector_store: ps
+        pgvector_store: ps,
+        neo4j_store: ns,
+        feedback_store: fb,
+        webhook: wh
     }
 }
 
@@ -257,6 +275,7 @@ impl[L: LlmClient, E: Embedder] Memora[L, E] {
         self.vector_store.insert(item, emb)
         self.sync_remote_upsert(item, emb)
         self.history_store.add_history(mid, None, Some(text), "ADD", ts, ts, 0, actor_from_scope(scope), Some("user"))
+        let _ = self.webhook.emit("ADD", item, ts)
         return MemoryEventResult {
             id: mid,
             memory: text,
@@ -346,6 +365,14 @@ impl[L: LlmClient, E: Embedder] Memora[L, E] {
         let custom_fact_prompt = str.trim(opts.custom_fact_extraction_prompt.unwrap_or(""))
         if len(custom_fact_prompt) > 0 {
             sys_prompt = custom_fact_prompt
+        }
+        let inc_str = str.trim(opts.includes.unwrap_or(""))
+        if len(inc_str) > 0 {
+            sys_prompt = sys_prompt + "\n- Only include memories relevant to: " + inc_str + "\n"
+        }
+        let exc_str = str.trim(opts.excludes.unwrap_or(""))
+        if len(exc_str) > 0 {
+            sys_prompt = sys_prompt + "\n- Exclude any memories related to: " + exc_str + "\n"
         }
 
         let fact_raw_res = self.llm.complete_json(sys_prompt, convo)
@@ -474,6 +501,7 @@ impl[L: LlmClient, E: Embedder] Memora[L, E] {
                 }
                 self.sync_remote_upsert(updated_item, emb)
                 self.history_store.add_history(real_id, Some(prev_item.memory), Some(act.text), "UPDATE", prev_item.created_at, ts, 0, actor_from_scope(scope), Some("user"))
+                let _ = self.webhook.emit("UPDATE", updated_item, ts)
                 results.push(MemoryEventResult {
                         id: real_id,
                         memory: act.text,
@@ -498,6 +526,7 @@ impl[L: LlmClient, E: Embedder] Memora[L, E] {
                 self.vector_store.delete(real_id)
                 self.sync_remote_delete(real_id)
                 self.history_store.add_history(real_id, Some(prev_item.memory), None, "DELETE", prev_item.created_at, ts, 1, actor_from_scope(scope), Some("user"))
+                let _ = self.webhook.emit("DELETE", prev_item, ts)
                 results.push(MemoryEventResult {
                         id: real_id,
                         memory: prev_item.memory,
@@ -518,6 +547,9 @@ impl[L: LlmClient, E: Embedder] Memora[L, E] {
                         self.graph_store.upsert_entity(rel.source, rel.source_type.unwrap_or("entity"), scope, ts)
                         self.graph_store.upsert_entity(rel.destination, rel.destination_type.unwrap_or("entity"), scope, ts)
                         self.graph_store.add_relation(rel.source, rel.relationship, rel.destination, scope, ts)
+                        if self.neo4j_store.is_configured() {
+                            let _ = self.neo4j_store.upsert_relation(rel.source, rel.relationship, rel.destination, scope)
+                        }
                     }
                 }
             }
@@ -585,8 +617,18 @@ impl[L: LlmClient, E: Embedder] Memora[L, E] {
             hits = self.vector_store.search(qvec, scope, filters, fetch_limit, threshold, now_iso())
         }
         if self.config.enable_rerank {
-            let reranker = HybridLexicalReranker { vec_weight: 0.7, lex_weight: 0.3 }
-            hits = reranker.rerank(q, hits, limit)
+            let rp = str.lower(str.trim(self.config.reranker_provider))
+            if rp == "cohere" {
+                let cohere = CohereReranker {
+                    base_url: self.config.cohere_url,
+                    api_key: self.config.cohere_api_key,
+                    model: self.config.cohere_model
+                }
+                hits = cohere.rerank(q, hits, limit)
+            } else {
+                let reranker = HybridLexicalReranker { vec_weight: 0.7, lex_weight: 0.3 }
+                hits = reranker.rerank(q, hits, limit)
+            }
         }
         return Ok(SearchResponse { results: hits })
     }
@@ -596,7 +638,23 @@ impl[L: LlmClient, E: Embedder] Memora[L, E] {
     }
 
     fn search_graph(self, query: str, scope: MemoryScope, limit: i64) -> list[GraphRelation] {
-        return self.graph_store.search_relations(query, scope, limit)
+        return self.graph_store.search_relations_hops(query, scope, 1, limit)
+    }
+
+    fn search_graph_hops(self, query: str, scope: MemoryScope, max_hops: i64, limit: i64) -> list[GraphRelation] {
+        return self.graph_store.search_relations_hops(query, scope, max_hops, limit)
+    }
+
+    fn delete_graph_entity(self, name: str, scope: MemoryScope) -> i64 {
+        let count = self.graph_store.delete_entity(name, scope)
+        if self.neo4j_store.is_configured() {
+            let _ = self.neo4j_store.delete_entity_cypher(name, scope)
+        }
+        return count
+    }
+
+    fn delete_graph_relation(self, relation_id: str) -> bool {
+        return self.graph_store.delete_relation(relation_id)
     }
 
     fn get(self, memory_id: str) -> Option[MemoryItem] {
@@ -605,6 +663,54 @@ impl[L: LlmClient, E: Embedder] Memora[L, E] {
 
     fn get_all(self, scope: MemoryScope, limit: i64) -> list[MemoryItem] {
         return self.vector_store.list_by_scope(scope, limit)
+    }
+
+    fn get_all_filtered(self, scope: MemoryScope, filters: map[str, str], opts: ListFilterOptions) -> list[MemoryItem] {
+        let all_items = self.vector_store.list_by_scope(scope, 0)
+        var filtered: list[MemoryItem] = []
+        let cat = str.trim(opts.category.unwrap_or(""))
+        let after = str.trim(opts.created_after.unwrap_or(""))
+        let before = str.trim(opts.created_before.unwrap_or(""))
+
+        for item in all_items {
+            if !matches_metadata(item.metadata, filters) {
+                continue
+            }
+            if len(cat) > 0 {
+                if !has_str_key(item.metadata, "category") || str.lower(str.trim(item.metadata["category"])) != str.lower(cat) {
+                    continue
+                }
+            }
+            if len(after) > 0 && item.created_at < after {
+                continue
+            }
+            if len(before) > 0 && item.created_at > before {
+                continue
+            }
+            filtered.push(item)
+        }
+
+        var page = opts.page
+        if page < 1 {
+            page = 1
+        }
+        var page_size = opts.page_size
+        if page_size <= 0 {
+            return filtered
+        }
+        let start = (page - 1) * page_size
+        if start >= len(filtered) {
+            return []
+        }
+        var end = start + page_size
+        if end > len(filtered) {
+            end = len(filtered)
+        }
+        var paged: list[MemoryItem] = []
+        for i in start..end {
+            paged.push(filtered[i])
+        }
+        return paged
     }
 
     fn update(self, memory_id: str, data: str) -> Result[MemoryItem, str] {
@@ -641,6 +747,7 @@ impl[L: LlmClient, E: Embedder] Memora[L, E] {
         }
         self.sync_remote_upsert(updated_item, emb)
         self.history_store.add_history(memory_id, Some(existing.memory), Some(data), "UPDATE", existing.created_at, ts, 0, existing.user_id, Some("user"))
+        let _ = self.webhook.emit("UPDATE", updated_item, ts)
         return Ok(updated_item)
     }
 
@@ -659,6 +766,7 @@ impl[L: LlmClient, E: Embedder] Memora[L, E] {
         self.vector_store.delete(memory_id)
         self.sync_remote_delete(memory_id)
         self.history_store.add_history(memory_id, Some(existing.memory), None, "DELETE", existing.created_at, ts, 1, existing.user_id, Some("user"))
+        let _ = self.webhook.emit("DELETE", existing, ts)
         return Ok(true)
     }
 
@@ -724,6 +832,43 @@ impl[L: LlmClient, E: Embedder] Memora[L, E] {
         self.graph_store.delete_by_scope(scope)
     }
 
+    fn delete_all_filtered(self, scope: MemoryScope, category: Option[str]) -> i64 {
+        let cat = str.trim(category.unwrap_or(""))
+        if len(cat) == 0 {
+            let items = self.vector_store.list_by_scope(scope, 0)
+            let count = len(items)
+            self.delete_all(scope)
+            return count
+        }
+        let items = self.vector_store.list_by_scope(scope, 0)
+        var deleted: i64 = 0
+        for item in items {
+            if has_str_key(item.metadata, "category") && str.lower(str.trim(item.metadata["category"])) == str.lower(cat) {
+                let res = self.delete(item.id)
+                if res.is_ok() {
+                    deleted = deleted + 1
+                }
+            }
+        }
+        return deleted
+    }
+
+    fn add_feedback(self, memory_id: str, feedback: str, reason: Option[str]) -> Result[FeedbackItem, str] {
+        let norm_fb = str.upper(str.trim(feedback))
+        if norm_fb != "POSITIVE" && norm_fb != "NEGATIVE" && norm_fb != "VERY_NEGATIVE" {
+            return Err("Invalid feedback. Must be POSITIVE, NEGATIVE, or VERY_NEGATIVE")
+        }
+        let existing_opt = self.vector_store.get(memory_id)
+        if existing_opt.is_none() {
+            return Err("Memory not found: " + memory_id)
+        }
+        return Ok(self.feedback_store.add_feedback(memory_id, norm_fb, reason, now_iso()))
+    }
+
+    fn list_feedback(self, memory_id: str) -> list[FeedbackItem] {
+        return self.feedback_store.list_feedback(memory_id)
+    }
+
     fn history(self, memory_id: str) -> list[HistoryItem] {
         return self.history_store.get_history(memory_id)
     }
@@ -732,5 +877,6 @@ impl[L: LlmClient, E: Embedder] Memora[L, E] {
         self.vector_store.reset()
         self.history_store.reset()
         self.graph_store.reset()
+        self.feedback_store.reset()
     }
 }

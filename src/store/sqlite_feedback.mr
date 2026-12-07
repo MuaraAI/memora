@@ -1,0 +1,67 @@
+import "../types.mr"
+schema SqlFeedbackRow {
+    id: str
+    memory_id: str
+    feedback: str
+    feedback_reason: str
+    created_at: str
+}
+
+schema SqliteFeedbackStore {
+    db_path: str
+}
+
+fn fb_empty_to_opt(v: str) -> Option[str] {
+    if len(v) == 0 {
+        return None
+    }
+    return Some(v)
+}
+
+impl SqliteFeedbackStore {
+    fn init(self) {
+        db.exec(self.db_path, "CREATE TABLE IF NOT EXISTS memory_feedback (id TEXT PRIMARY KEY, memory_id TEXT NOT NULL, feedback TEXT NOT NULL, feedback_reason TEXT NOT NULL, created_at TEXT NOT NULL)")
+        db.exec(self.db_path, "CREATE INDEX IF NOT EXISTS idx_fb_mem ON memory_feedback(memory_id)")
+    }
+
+    fn add_feedback(self, memory_id: str, feedback: str, reason: Option[str], created_at: str) -> FeedbackItem {
+        let fid = crypto.uuid4()
+        let norm_fb = str.upper(str.trim(feedback))
+        let reason_str = reason.unwrap_or("")
+        var params: list[str] = [fid, memory_id, norm_fb, reason_str, created_at]
+        db.exec_params(self.db_path, "INSERT INTO memory_feedback (id, memory_id, feedback, feedback_reason, created_at) VALUES (?1, ?2, ?3, ?4, ?5)", params)
+        return FeedbackItem {
+            id: fid,
+            memory_id: memory_id,
+            feedback: norm_fb,
+            feedback_reason: fb_empty_to_opt(reason_str),
+            created_at: created_at
+        }
+    }
+
+    fn list_feedback(self, memory_id: str) -> list[FeedbackItem] {
+        var params: list[str] = [memory_id]
+        let rows: list[SqlFeedbackRow] = db.query_params(
+            self.db_path,
+            "SELECT id, memory_id, feedback, feedback_reason, created_at FROM memory_feedback WHERE memory_id = ?1 ORDER BY created_at DESC",
+            params,
+            SqlFeedbackRow
+        )
+        var out: list[FeedbackItem] = []
+        for r in rows {
+            out.push(FeedbackItem {
+                    id: r.id,
+                    memory_id: r.memory_id,
+                    feedback: r.feedback,
+                    feedback_reason: fb_empty_to_opt(r.feedback_reason),
+                    created_at: r.created_at
+                }
+            )
+        }
+        return out
+    }
+
+    fn reset(self) {
+        db.exec(self.db_path, "DELETE FROM memory_feedback")
+    }
+}

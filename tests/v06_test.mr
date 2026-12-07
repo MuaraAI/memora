@@ -1,0 +1,210 @@
+import "../src/types.mr"
+import "../src/config.mr"
+import "../src/traits.mr"
+import "../src/memory.mr"
+import "../src/embedder/router.mr"
+import "../src/reranker/cohere.mr"
+import "../src/store/neo4j.mr"
+import "../src/webhook.mr"
+import "../src/server/rest.mr"
+schema V06MockLlm {
+    log_path: str
+}
+
+impl LlmClient for V06MockLlm {
+    fn complete_json(self, system_prompt: str, user_prompt: str) -> Result[str, str] {
+        if len(self.log_path) > 0 {
+            var existing = ""
+            if fs.exists(self.log_path) {
+                existing = fs.read(self.log_path)
+            }
+            fs.write(self.log_path, existing + system_prompt + "\n")
+        }
+        if str.contains(system_prompt, "Organizer") {
+            return Ok("{\"facts\": [\"Likes Mora\"]}")
+        }
+        return Ok("{\"memory\": [{\"id\": \"0\", \"text\": \"Likes Mora\", \"event\": \"ADD\"}]}")
+    }
+}
+
+schema V06MockEmbedder {
+    dim: i64
+}
+
+impl Embedder for V06MockEmbedder {
+    fn embed(self, text: str) -> Result[list[f32], str] {
+        return Ok([0.8, 0.3, 0.1])
+    }
+}
+
+test "v06 embedder router endpoints and cohere fallback reranker" {
+    let ollama_cfg = EmbedderConfig {
+        provider: "ollama",
+        base_url: "http://127.0.0.1:11434",
+        api_key: "",
+        model: "nomic-embed-text"
+    }
+    assert_eq(resolve_embed_endpoint(ollama_cfg), "http://127.0.0.1:11434/api/embeddings")
+
+    let gemini_cfg = EmbedderConfig {
+        provider: "gemini",
+        base_url: "https://generativelanguage.googleapis.com/v1beta",
+        api_key: "gem-key",
+        model: "text-embedding-004"
+    }
+    assert_eq(resolve_embed_endpoint(gemini_cfg), "https://generativelanguage.googleapis.com/v1beta/models/text-embedding-004:embedContent")
+
+    let openai_cfg = EmbedderConfig {
+        provider: "openai",
+        base_url: "https://api.openai.com/v1",
+        api_key: "sk-x",
+        model: "text-embedding-3-small"
+    }
+    assert_eq(resolve_embed_endpoint(openai_cfg), "https://api.openai.com/v1/embeddings")
+
+    // Empty Cohere API key gracefully falls back to HybridLexicalReranker
+    let cohere = CohereReranker { base_url: "https://api.cohere.com/v2", api_key: "", model: "rerank-v3.5" }
+    var empty_meta: map[str, str] = {}
+    let items = [
+        MemoryItem {
+            id: "1", memory: "Prefers Python", hash: "h1", user_id: Some("u1"), agent_id: None, run_id: None,
+            metadata: empty_meta, created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z", expiration_date: None, score: Some(0.8)
+        }
+        ,
+        MemoryItem {
+            id: "2", memory: "Loves Mora compiler", hash: "h2", user_id: Some("u1"), agent_id: None, run_id: None,
+            metadata: empty_meta, created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z", expiration_date: None, score: Some(0.75)
+        }
+    ]
+    let ranked = cohere.rerank("Mora compiler", items, 2)
+    assert_eq(len(ranked), 2)
+    assert_eq(ranked[0].id, "2")
+}
+
+test "v06 get_all_filtered delete_all_filtered and includes excludes prompt" {
+    let db_path = "/tmp/memora_v06_filt_" + crypto.random_hex(4) + ".db"
+    let log_path = "/tmp/memora_v06_log_" + crypto.random_hex(4) + ".txt"
+    var cfg = MemoraConfig::from_env()
+    cfg.store.db_path = db_path
+    let mem = create_memora[V06MockLlm, V06MockEmbedder](cfg, V06MockLlm { log_path: log_path }, V06MockEmbedder { dim: 3 })
+
+    let scope = MemoryScope { user_id: Some("u_filt"), agent_id: None, run_id: None }
+    var m_work: map[str, str] = {}
+    m_work["category"] = "work"
+    var m_food: map[str, str] = {}
+    m_food["category"] = "food"
+
+    let _ = mem.add([Message { role: "user", content: "Work note 1" }], scope, m_work, false, None)
+    let _ = mem.add([Message { role: "user", content: "Work note 2" }], scope, m_work, false, None)
+    let _ = mem.add([Message { role: "user", content: "Food note 1" }], scope, m_food, false, None)
+
+    var empty_meta: map[str, str] = {}
+    let work_page1 = mem.get_all_filtered(scope, empty_meta, ListFilterOptions {
+            category: Some("work"),
+            created_after: Some("2020-01-01T00:00:00Z"),
+            created_before: Some("2099-01-01T00:00:00Z"),
+            page: 1,
+            page_size: 1
+        }
+    )
+    assert_eq(len(work_page1), 1)
+    assert_eq(work_page1[0].metadata["category"], "work")
+
+    let work_all = mem.get_all_filtered(scope, empty_meta, ListFilterOptions {
+            category: Some("work"),
+            created_after: None,
+            created_before: None,
+            page: 1,
+            page_size: 10
+        }
+    )
+    assert_eq(len(work_all), 2)
+
+    let del_count = mem.delete_all_filtered(scope, Some("work"))
+    assert_eq(del_count, 2)
+    assert_eq(len(mem.get_all(scope, 10)), 1)
+
+    // Verify includes / excludes injection in extraction prompt
+    let add_opts = AddOptions {
+        memory_type: None,
+        custom_fact_extraction_prompt: None,
+        custom_update_memory_prompt: None,
+        includes: Some("programming languages"),
+        excludes: Some("food preferences")
+    }
+    let _ = mem.add_with_options([Message { role: "user", content: "I like Mora" }], scope, empty_meta, true, None, add_opts)
+    let sys_log = fs.read(log_path)
+    assert(str.contains(sys_log, "programming languages"))
+    assert(str.contains(sys_log, "food preferences"))
+}
+
+test "v06 graph memory v2 multi-hop bfs delete entity relation and neo4j url" {
+    let db_path = "/tmp/memora_v06_graph_" + crypto.random_hex(4) + ".db"
+    var cfg = MemoraConfig::from_env()
+    cfg.store.db_path = db_path
+    let mem = create_memora[V06MockLlm, V06MockEmbedder](cfg, V06MockLlm { log_path: "" }, V06MockEmbedder { dim: 3 })
+
+    let scope = MemoryScope { user_id: Some("u_graph"), agent_id: None, run_id: None }
+    mem.graph_store.add_relation("alice", "KNOWS", "bob", scope, "2026-01-01T00:00:00Z")
+    mem.graph_store.add_relation("bob", "WORKS_AT", "muaraai", scope, "2026-01-01T00:00:01Z")
+    mem.graph_store.add_relation("muaraai", "BUILDS", "memora", scope, "2026-01-01T00:00:02Z")
+
+    // 2-hop BFS from "alice" reaches alice->bob, bob->muaraai, and muaraai->memora
+    let hop2 = mem.search_graph_hops("alice", scope, 2, 20)
+    assert_eq(len(hop2), 3)
+
+    // Delete relation by id via REST
+    let rel_id = hop2[0].id
+    let r_del_rel = handle_http_parts[V06MockLlm, V06MockEmbedder]("DELETE", "/graph/relations/" + rel_id, "", "", "", mem, "")
+    assert_eq(r_del_rel.status, 200)
+    assert_eq(len(mem.get_relations(scope, 20)), 2)
+
+    // Delete entity "bob" via REST removes remaining incident relation
+    let r_del_ent = handle_http_parts[V06MockLlm, V06MockEmbedder]("DELETE", "/graph/entities/bob", "user_id=u_graph", "", "", mem, "")
+    assert_eq(r_del_ent.status, 200)
+
+    let neo = Neo4jGraphStore { base_url: "http://127.0.0.1:7474/", token: "tok", database: "neo4j" }
+    assert(neo.is_configured())
+    assert_eq(neo.tx_url(), "http://127.0.0.1:7474/db/neo4j/tx/commit")
+}
+
+test "v06 feedback rest endpoints webhook signing and configure redaction" {
+    let db_path = "/tmp/memora_v06_fb_" + crypto.random_hex(4) + ".db"
+    var cfg = MemoraConfig::from_env()
+    cfg.store.db_path = db_path
+    cfg.cohere_api_key = "cohere-secret"
+    cfg.webhook_secret = "wh-secret"
+    cfg.store.neo4j_token = "neo-secret"
+    let mem = create_memora[V06MockLlm, V06MockEmbedder](cfg, V06MockLlm { log_path: "" }, V06MockEmbedder { dim: 3 })
+
+    let scope = MemoryScope { user_id: Some("u_fb"), agent_id: None, run_id: None }
+    var empty_meta: map[str, str] = {}
+    let added = mem.add([Message { role: "user", content: "Memora feedback test" }], scope, empty_meta, false, None).unwrap_or(AddResponse { results: [] })
+    let mid = added.results[0].id
+
+    // Invalid feedback rejected
+    let bad_fb = mem.add_feedback(mid, "MAYBE", None)
+    assert(bad_fb.is_err())
+
+    // REST POST /feedback + GET /feedback
+    let fb_body = json.stringify(FeedbackReq { memory_id: mid, feedback: "positive", feedback_reason: Some("Accurate recall") })
+    let r_post = handle_http_parts[V06MockLlm, V06MockEmbedder]("POST", "/feedback", "", fb_body, "", mem, "")
+    assert_eq(r_post.status, 200)
+    assert(str.contains(r_post.body, "POSITIVE"))
+
+    let r_get = handle_http_parts[V06MockLlm, V06MockEmbedder]("GET", "/feedback", "memory_id=" + mid, "", "", mem, "")
+    assert_eq(r_get.status, 200)
+    assert(str.contains(r_get.body, "Accurate recall"))
+
+    // Webhook signature deterministic
+    let sig = sign_webhook_payload("wh-secret", "{\"event\":\"ADD\"}")
+    assert(str.starts_with(sig, "sha256="))
+    assert_eq(sig, sign_webhook_payload("wh-secret", "{\"event\":\"ADD\"}"))
+
+    // GET /configure redacts v0.6 secrets
+    let r_cfg = handle_http_parts[V06MockLlm, V06MockEmbedder]("GET", "/configure", "", "", "", mem, "")
+    assert_eq(r_cfg.status, 200)
+    assert(!str.contains(r_cfg.body, "cohere-secret"))
+    assert(!str.contains(r_cfg.body, "wh-secret"))
+    assert(!str.contains(r_cfg.body, "neo-secret"))
+}

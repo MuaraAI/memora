@@ -1,0 +1,105 @@
+import "../types.mr"
+schema Neo4jStatement {
+    statement: str
+    parameters: map[str, str]
+}
+
+schema Neo4jTxReq {
+    statements: list[Neo4jStatement]
+}
+
+schema Neo4jGraphStore {
+    base_url: str
+    token: str
+    database: str
+}
+
+fn neo4j_trim_slash(url: str) -> str {
+    var s = str.trim(url)
+    while len(s) > 0 && str.ends_with(s, "/") {
+        s = str.slice(s, 0, len(s) - 1)
+    }
+    return s
+}
+
+fn neo4j_headers(token: str) -> map[str, str] {
+    var hdrs: map[str, str] = {}
+    hdrs["Content-Type"] = "application/json"
+    if len(token) > 0 {
+        hdrs["Authorization"] = "Basic " + token
+    }
+    return hdrs
+}
+
+impl Neo4jGraphStore {
+    fn is_configured(self) -> bool {
+        return len(str.trim(self.base_url)) > 0
+    }
+
+    fn tx_url(self) -> str {
+        var db_name = str.trim(self.database)
+        if len(db_name) == 0 {
+            db_name = "neo4j"
+        }
+        return neo4j_trim_slash(self.base_url) + "/db/" + db_name + "/tx/commit"
+    }
+
+    fn upsert_relation(self, src: str, rel: str, dst: str, scope: MemoryScope) -> Result[bool, str] {
+        if !self.is_configured() {
+            return Err("Neo4j URL not configured")
+        }
+        let cypher = "MERGE (a:Entity {name: $src, user_id: $uid}) MERGE (b:Entity {name: $dst, user_id: $uid}) MERGE (a)-[r:RELATES {type: $rel, user_id: $uid}]->(b)"
+        var params: map[str, str] = {}
+        params["src"] = str.lower(str.trim(src))
+        params["rel"] = str.upper(str.trim(rel))
+        params["dst"] = str.lower(str.trim(dst))
+        params["uid"] = scope.user_id.unwrap_or(scope.agent_id.unwrap_or(scope.run_id.unwrap_or("default")))
+        let body = json.stringify(Neo4jTxReq {
+                statements: [Neo4jStatement { statement: cypher, parameters: params }]
+            }
+        )
+        var opts: map[str, str] = {}
+        opts["timeout_ms"] = "10000"
+        let resp = http.request_ex("POST", self.tx_url(), neo4j_headers(self.token), body, opts)
+        if resp.status >= 200 && resp.status < 300 {
+            return Ok(true)
+        }
+        return Err("Neo4j upsert failed: " + resp.body)
+    }
+
+    fn delete_entity_cypher(self, name: str, scope: MemoryScope) -> Result[bool, str] {
+        if !self.is_configured() {
+            return Err("Neo4j URL not configured")
+        }
+        let cypher = "MATCH (n:Entity {name: $name, user_id: $uid}) DETACH DELETE n"
+        var params: map[str, str] = {}
+        params["name"] = str.lower(str.trim(name))
+        params["uid"] = scope.user_id.unwrap_or(scope.agent_id.unwrap_or(scope.run_id.unwrap_or("default")))
+        let body = json.stringify(Neo4jTxReq {
+                statements: [Neo4jStatement { statement: cypher, parameters: params }]
+            }
+        )
+        var opts: map[str, str] = {}
+        opts["timeout_ms"] = "10000"
+        let resp = http.request_ex("POST", self.tx_url(), neo4j_headers(self.token), body, opts)
+        if resp.status >= 200 && resp.status < 300 {
+            return Ok(true)
+        }
+        return Err("Neo4j delete entity failed: " + resp.body)
+    }
+
+    fn health(self) -> bool {
+        if !self.is_configured() {
+            return false
+        }
+        var params: map[str, str] = {}
+        let body = json.stringify(Neo4jTxReq {
+                statements: [Neo4jStatement { statement: "RETURN 1", parameters: params }]
+            }
+        )
+        var opts: map[str, str] = {}
+        opts["timeout_ms"] = "5000"
+        let resp = http.request_ex("POST", self.tx_url(), neo4j_headers(self.token), body, opts)
+        return resp.status >= 200 && resp.status < 300
+    }
+}

@@ -37,7 +37,10 @@ fn g_placeholder(n: i64) -> str {
     if n == 2 {
         return "?2"
     }
-    return "?3"
+    if n == 3 {
+        return "?3"
+    }
+    return "?4"
 }
 
 fn build_graph_scope_query(scope: MemoryScope) -> GraphScopeQuery {
@@ -148,7 +151,7 @@ impl SqliteGraphStore {
         return out
     }
 
-    fn search_relations(self, query: str, scope: MemoryScope, limit: i64) -> list[GraphRelation] {
+    fn search_relations_hops(self, query: str, scope: MemoryScope, max_hops: i64, limit: i64) -> list[GraphRelation] {
         let all_rels = self.list_relations(scope, 0)
         let tokens = tokenize_query(query)
         if len(tokens) == 0 {
@@ -162,8 +165,16 @@ impl SqliteGraphStore {
             return all_rels
         }
 
+        var hops = max_hops
+        if hops < 1 {
+            hops = 1
+        }
+        if hops > 5 {
+            hops = 5
+        }
+
         var matched_ids: list[str] = []
-        var seed_nodes: list[str] = []
+        var frontier: list[str] = []
         var out: list[GraphRelation] = []
 
         for r in all_rels {
@@ -178,24 +189,41 @@ impl SqliteGraphStore {
             if hit {
                 matched_ids.push(r.id)
                 out.push(r)
-                if !contains_str(seed_nodes, r.source) {
-                    seed_nodes.push(r.source)
+                if !contains_str(frontier, r.source) {
+                    frontier.push(r.source)
                 }
-                if !contains_str(seed_nodes, r.destination) {
-                    seed_nodes.push(r.destination)
+                if !contains_str(frontier, r.destination) {
+                    frontier.push(r.destination)
                 }
             }
         }
 
-        // 1-hop neighbor expansion
-        for r in all_rels {
-            if contains_str(matched_ids, r.id) {
-                continue
+        // Multi-hop BFS neighbor expansion
+        var hop = 0
+        while hop < hops {
+            if len(frontier) == 0 {
+                break
             }
-            if contains_str(seed_nodes, r.source) || contains_str(seed_nodes, r.destination) {
-                matched_ids.push(r.id)
-                out.push(r)
+            var next_frontier: list[str] = []
+            for r in all_rels {
+                if contains_str(matched_ids, r.id) {
+                    continue
+                }
+                let src_hit = contains_str(frontier, r.source)
+                let dst_hit = contains_str(frontier, r.destination)
+                if src_hit || dst_hit {
+                    matched_ids.push(r.id)
+                    out.push(r)
+                    if !contains_str(frontier, r.source) && !contains_str(next_frontier, r.source) {
+                        next_frontier.push(r.source)
+                    }
+                    if !contains_str(frontier, r.destination) && !contains_str(next_frontier, r.destination) {
+                        next_frontier.push(r.destination)
+                    }
+                }
             }
+            frontier = next_frontier
+            hop = hop + 1
         }
 
         if limit > 0 && len(out) > limit {
@@ -206,6 +234,50 @@ impl SqliteGraphStore {
             return capped
         }
         return out
+    }
+
+    fn search_relations(self, query: str, scope: MemoryScope, limit: i64) -> list[GraphRelation] {
+        return self.search_relations_hops(query, scope, 1, limit)
+    }
+
+    fn delete_entity(self, name: str, scope: MemoryScope) -> i64 {
+        let norm_name = str.lower(str.trim(name))
+        if len(norm_name) == 0 {
+            return 0
+        }
+        let all_rels = self.list_relations(scope, 0)
+        var deleted_rels: i64 = 0
+        for r in all_rels {
+            if r.source == norm_name || r.destination == norm_name {
+                var r_params: list[str] = [r.id]
+                db.exec_params(self.db_path, "DELETE FROM graph_relations WHERE id = ?1", r_params)
+                deleted_rels = deleted_rels + 1
+            }
+        }
+        let sq = build_graph_scope_query(scope)
+        let n_idx = g_placeholder(len(sq.params) + 1)
+        var ent_params: list[str] = []
+        for p in sq.params {
+            ent_params.push(p)
+        }
+        ent_params.push(norm_name)
+        db.exec_params(self.db_path, "DELETE FROM graph_entities WHERE " + sq.where_sql + " AND name = " + n_idx, ent_params)
+        return deleted_rels
+    }
+
+    fn delete_relation(self, relation_id: str) -> bool {
+        var params: list[str] = [relation_id]
+        let rows: list[SqlGraphRelationRow] = db.query_params(
+            self.db_path,
+            "SELECT id, source, relationship, destination, user_id, agent_id, run_id, created_at FROM graph_relations WHERE id = ?1",
+            params,
+            SqlGraphRelationRow
+        )
+        if len(rows) == 0 {
+            return false
+        }
+        db.exec_params(self.db_path, "DELETE FROM graph_relations WHERE id = ?1", params)
+        return true
     }
 
     fn delete_by_scope(self, scope: MemoryScope) {

@@ -57,7 +57,9 @@ test "v05 custom fact and update prompts per request" {
     let opts = AddOptions {
         memory_type: None,
         custom_fact_extraction_prompt: Some("CUSTOM_FACT_PROMPT: extract developer tools"),
-        custom_update_memory_prompt: Some("CUSTOM_UPDATE_PROMPT: {existing_memories} vs {new_facts}")
+        custom_update_memory_prompt: Some("CUSTOM_UPDATE_PROMPT: {existing_memories} vs {new_facts}"),
+        includes: None,
+        excludes: None
     }
     let res = mem.add_with_options(msgs, scope, meta, true, None, opts)
     assert(res.is_ok())
@@ -88,7 +90,9 @@ test "v05 procedural_memory and invalid memory_type validation" {
     let bad_opts = AddOptions {
         memory_type: Some("episodic_invalid"),
         custom_fact_extraction_prompt: None,
-        custom_update_memory_prompt: None
+        custom_update_memory_prompt: None,
+        includes: None,
+        excludes: None
     }
     let bad_res = mem.add_with_options(msgs, scope, meta, true, None, bad_opts)
     assert(bad_res.is_err())
@@ -97,7 +101,9 @@ test "v05 procedural_memory and invalid memory_type validation" {
     let proc_opts = AddOptions {
         memory_type: Some("procedural_memory"),
         custom_fact_extraction_prompt: None,
-        custom_update_memory_prompt: None
+        custom_update_memory_prompt: None,
+        includes: None,
+        excludes: None
     }
     let proc_res = mem.add_with_options(msgs, scope, meta, true, None, proc_opts)
     assert(proc_res.is_ok())

@@ -4,7 +4,7 @@ import "../config.mr"
 import "../traits.mr"
 import "../memory.mr"
 import "../llm/router.mr"
-import "../embedder/openai_compat.mr"
+import "../embedder/router.mr"
 import "./dashboard.mr"
 schema CreateMemoryReq {
     messages: list[Message]
@@ -17,6 +17,8 @@ schema CreateMemoryReq {
     memory_type: Option[str]
     custom_fact_extraction_prompt: Option[str]
     custom_update_memory_prompt: Option[str]
+    includes: Option[str]
+    excludes: Option[str]
 }
 
 schema SearchMemoryReq {
@@ -53,6 +55,7 @@ schema GraphSearchReq {
     agent_id: Option[str]
     run_id: Option[str]
     limit: Option[i64]
+    max_hops: Option[i64]
 }
 
 schema ListGraphResp {
@@ -188,7 +191,7 @@ fn handle_http_parts[L: LlmClient, E: Embedder](method: str, path: str, query: s
         return http.response(200, "text/html; charset=utf-8", dashboard_html())
     }
     if method == "GET" && path == "/health" {
-        return http.json(200, HealthResp { status: "ok", service: "memora", version: "0.5.0" })
+        return http.json(200, HealthResp { status: "ok", service: "memora", version: "0.6.0" })
     }
 
     if !check_bearer_auth(auth_header, api_key) {
@@ -211,7 +214,9 @@ fn handle_http_parts[L: LlmClient, E: Embedder](method: str, path: str, query: s
         let add_opts = AddOptions {
             memory_type: payload.memory_type,
             custom_fact_extraction_prompt: payload.custom_fact_extraction_prompt,
-            custom_update_memory_prompt: payload.custom_update_memory_prompt
+            custom_update_memory_prompt: payload.custom_update_memory_prompt,
+            includes: payload.includes,
+            excludes: payload.excludes
         }
         let res = mem.add_with_options(payload.messages, scope, meta, infer, payload.expiration_date, add_opts)
         if res.is_err() {
@@ -229,6 +234,25 @@ fn handle_http_parts[L: LlmClient, E: Embedder](method: str, path: str, query: s
         if scope.is_empty() {
             return json_err(400, t(lang, "scope_required"))
         }
+        let cat = get_query_param(query, "category")
+        let after = get_query_param(query, "created_after")
+        let before = get_query_param(query, "created_before")
+        let page_opt = get_query_param(query, "page")
+        let page_size_opt = get_query_param(query, "page_size")
+        if cat.is_some() || after.is_some() || before.is_some() || page_opt.is_some() || page_size_opt.is_some() {
+            let page = parse_i64_str(page_opt.unwrap_or("1"), 1)
+            let page_size = parse_i64_str(page_size_opt.unwrap_or("100"), 100)
+            var empty_meta: map[str, str] = {}
+            let f_opts = ListFilterOptions {
+                category: cat,
+                created_after: after,
+                created_before: before,
+                page: page,
+                page_size: page_size
+            }
+            let items = mem.get_all_filtered(scope, empty_meta, f_opts)
+            return http.json(200, ListMemoriesResp { results: items })
+        }
         let lim_str = get_query_param(query, "limit").unwrap_or("100")
         let limit = parse_i64_str(lim_str, 100)
         let items = mem.get_all(scope, limit)
@@ -244,7 +268,12 @@ fn handle_http_parts[L: LlmClient, E: Embedder](method: str, path: str, query: s
         if scope.is_empty() {
             return json_err(400, t(lang, "scope_required"))
         }
-        mem.delete_all(scope)
+        let cat = get_query_param(query, "category")
+        if cat.is_some() {
+            let _ = mem.delete_all_filtered(scope, cat)
+        } else {
+            mem.delete_all(scope)
+        }
         return http.json(200, MsgResp { message: t(lang, "all_memories_deleted") })
     }
 
@@ -301,8 +330,56 @@ fn handle_http_parts[L: LlmClient, E: Embedder](method: str, path: str, query: s
             return json_err(400, t(lang, "scope_required"))
         }
         let limit = payload.limit.unwrap_or(20)
-        let rels = mem.search_graph(payload.query, scope, limit)
+        let max_hops = payload.max_hops.unwrap_or(1)
+        let rels = mem.search_graph_hops(payload.query, scope, max_hops, limit)
         return http.json(200, ListGraphResp { relations: rels })
+    }
+
+    if method == "DELETE" && str.starts_with(path, "/graph/entities/") {
+        let ent_name = str.slice(path, 16, len(path))
+        let scope = MemoryScope {
+            user_id: get_query_param(query, "user_id"),
+            agent_id: get_query_param(query, "agent_id"),
+            run_id: get_query_param(query, "run_id")
+        }
+        if scope.is_empty() {
+            return json_err(400, t(lang, "scope_required"))
+        }
+        let _ = mem.delete_graph_entity(ent_name, scope)
+        return http.json(200, MsgResp { message: "Graph entity deleted" })
+    }
+
+    if method == "DELETE" && str.starts_with(path, "/graph/relations/") {
+        let rel_id = str.slice(path, 17, len(path))
+        if !mem.delete_graph_relation(rel_id) {
+            return json_err(404, "Graph relation not found")
+        }
+        return http.json(200, MsgResp { message: "Graph relation deleted" })
+    }
+
+    if path == "/feedback" || path == "/v1/feedback" || path == "/v1/feedback/" {
+        if method == "POST" {
+            if !looks_like_json_object(body) {
+                return json_err(400, t(lang, "invalid_json"))
+            }
+            let payload = json.parse(body, FeedbackReq)
+            let res = mem.add_feedback(payload.memory_id, payload.feedback, payload.feedback_reason)
+            if res.is_err() {
+                return json_err(400, res.err().unwrap_or("Feedback failed"))
+            }
+            return http.json(200, res.unwrap_or(FeedbackItem {
+                        id: "", memory_id: payload.memory_id, feedback: payload.feedback,
+                        feedback_reason: payload.feedback_reason, created_at: ""
+                    }
+            ))
+        }
+        if method == "GET" {
+            let mid = get_query_param(query, "memory_id").unwrap_or("")
+            if len(mid) == 0 {
+                return json_err(400, "memory_id query param is required")
+            }
+            return http.json(200, ListFeedbackResp { results: mem.list_feedback(mid) })
+        }
     }
 
     if method == "POST" && path == "/reset" {
@@ -317,6 +394,9 @@ fn handle_http_parts[L: LlmClient, E: Embedder](method: str, path: str, query: s
         redacted.api_key = redact_key(redacted.api_key)
         redacted.store.qdrant_api_key = redact_key(redacted.store.qdrant_api_key)
         redacted.store.pgvector_api_key = redact_key(redacted.store.pgvector_api_key)
+        redacted.store.neo4j_token = redact_key(redacted.store.neo4j_token)
+        redacted.cohere_api_key = redact_key(redacted.cohere_api_key)
+        redacted.webhook_secret = redact_key(redacted.webhook_secret)
         return http.json(200, redacted)
     }
 
@@ -455,12 +535,12 @@ fn handle_http_parts[L: LlmClient, E: Embedder](method: str, path: str, query: s
 
 fn runtime_http_handler(req: Request) -> Response {
     let cfg = load_effective_config()
-    let mem = create_memora[RuntimeLlm, OpenAiCompatEmbedder](
+    let mem = create_memora[RuntimeLlm, RuntimeEmbedder](
         cfg,
         RuntimeLlm { config: cfg.llm },
-        OpenAiCompatEmbedder { config: cfg.embedder }
+        RuntimeEmbedder { config: cfg.embedder }
     )
-    return handle_http_parts[RuntimeLlm, OpenAiCompatEmbedder](req.method, req.path, req.query, req.body, req.header("authorization"), mem, cfg.api_key)
+    return handle_http_parts[RuntimeLlm, RuntimeEmbedder](req.method, req.path, req.query, req.body, req.header("authorization"), mem, cfg.api_key)
 }
 
 fn serve_rest(addr: str) {

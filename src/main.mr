@@ -3,7 +3,7 @@ import "./i18n.mr"
 import "./config.mr"
 import "./memory.mr"
 import "./llm/router.mr"
-import "./embedder/openai_compat.mr"
+import "./embedder/router.mr"
 import "./server/rest.mr"
 import "./mcp/server.mr"
 import "./hooks/runner.mr"
@@ -45,13 +45,13 @@ fn resolve_cli_lang(args: list[str]) -> str {
     return cfg.lang
 }
 
-fn cli_memora(lang: str) -> Memora[RuntimeLlm, OpenAiCompatEmbedder] {
+fn cli_memora(lang: str) -> Memora[RuntimeLlm, RuntimeEmbedder] {
     var cfg = load_effective_config()
     cfg.lang = lang
-    return create_memora[RuntimeLlm, OpenAiCompatEmbedder](
+    return create_memora[RuntimeLlm, RuntimeEmbedder](
         cfg,
         RuntimeLlm { config: cfg.llm },
-        OpenAiCompatEmbedder { config: cfg.embedder }
+        RuntimeEmbedder { config: cfg.embedder }
     )
 }
 
@@ -66,7 +66,7 @@ fn main() {
 
     let cmd = args[0]
     if cmd == "version" || cmd == "--version" || cmd == "-v" {
-        print("memora 0.5.0")
+        print("memora 0.6.0")
         return
     }
     if cmd == "help" || cmd == "--help" || cmd == "-h" {
@@ -124,7 +124,7 @@ fn main() {
             return
         }
         let h_mem = cli_memora(lang)
-        print(handle_hook_event[RuntimeLlm, OpenAiCompatEmbedder](ev, raw_in, h_mem))
+        print(handle_hook_event[RuntimeLlm, RuntimeEmbedder](ev, raw_in, h_mem))
         return
     }
 
@@ -145,7 +145,9 @@ fn main() {
         let add_opts = AddOptions {
             memory_type: opt_flag(args, "--memory-type"),
             custom_fact_extraction_prompt: opt_flag(args, "--fact-prompt"),
-            custom_update_memory_prompt: opt_flag(args, "--update-prompt")
+            custom_update_memory_prompt: opt_flag(args, "--update-prompt"),
+            includes: opt_flag(args, "--includes"),
+            excludes: opt_flag(args, "--excludes")
         }
         var msgs: list[Message] = [Message { role: "user", content: text }]
         var empty_meta: map[str, str] = {}
