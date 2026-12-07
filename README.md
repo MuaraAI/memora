@@ -12,13 +12,14 @@ It compiles into **1 single zero-dependency native binary (< 500 KB, ~4.45 MB id
 
 ## Why Memora? (Measured vs Mem0)
 
-| Metric | Memora (`v1.0.0` Native) | Mem0 (`mem0/` + `server/`) |
+| Metric | Memora (`v1.2.0` Native) | Mem0 (`mem0/` + `server/`) |
 |---|---|---|
-| **Distribution** | **1 ELF64 binary (~498 KB)** | Python `>=3.10` + FastAPI + Postgres pg17 + Next.js (3 Docker containers) |
+| **Distribution** | **1 ELF64 binary (~544 KB)** | Python `>=3.10` + FastAPI + Postgres pg17 + Next.js (3 Docker containers) |
 | **OS Dependencies (`ldd`)** | `libsqlite3`, `libm`, `libc` only | 8 core pip deps + optional vector/LLM SDKs |
-| **Idle Server RAM (`VmRSS`)** | **4.45 MB** (`4,552 kB`, 1 thread) | Multi-process Python + Postgres + Node stack |
-| **CLI Cold-Start (median)** | **9.80 ms** (min **5.89 ms**) | **128.68 ms** (`python3` stdlib only, before `mem0ai`) |
-| **654-Op Workload** | **103 ms** (`6,350 ops/sec`, 14.02 MB peak RSS) | **339 ms** (`1,929 ops/sec`, 21.88 MB peak RSS) |
+| **Idle Server RAM (`VmRSS`)** | **4.43 MB** (1 thread) | Multi-process Python + Postgres + Node stack |
+| **CLI Cold-Start** | **8.52 ms** | **140.31 ms** (`python3` stdlib only, before `mem0ai`) |
+| **654-Op SQLite Workload** | **268 ms** (`13.90 MB` peak RSS) | **269 ms** (`21.82 MB` peak RSS) |
+| **Token / Disk Savings** | **~50% fewer LLM tokens** on initial turns (`Empty-Scope Fast-Path`) + `embed_batch` + **`q8:` (>3x smaller vectors)** | 2 LLM calls/add + N embed calls + raw JSON/float vectors |
 
 > **Honest trade-off**: Mem0 offers 20+ enterprise vector DB connectors (`Pinecone`, `Weaviate`, `Milvus`, etc.). Memora focuses on the core stack (**SQLite WAL, Qdrant, pgvector/Supabase, Neo4j**) to stay ultra-lightweight and instant-on.
 

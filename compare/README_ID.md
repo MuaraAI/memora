@@ -2,9 +2,15 @@
 
 # Suite Perbandingan Memora vs Mem0
 
-Suite ini mengadu **Memora (`v1.0.0`, 100% Mora `--native`)** melawan **Mem0 (referensi Python asli `SQLiteManager`)** pada ukuran distribusi, latensi cold-start, Peak RAM (RSS), throughput, serta seluruh beban kerja 654 operasi.
+Suite ini mengadu **Memora (`v1.2.0`, 100% Mora `--native`)** melawan **Mem0 (referensi Python asli `SQLiteManager` dan `v2.2.1` SDK + Qdrant)** pada ukuran distribusi, latensi cold-start, Peak RAM (RSS), throughput, beban kerja SQLite 654 operasi, Ollama lokal, serta mode offline tanpa internet.
 
-## Hasil Terukur (Linux x86_64, `v1.0.0`)
+## Ringkasan Keunggulan Terukur
+- **Hemat Token LLM (~50% di turn awal)**: *Empty-Scope Fast-Path* melewati call LLM rekonsiliasi ke-2 saat scope masih kosong; *Dual-Model Routing* opsional menjaga model reasoning hanya dipakai saat ada konflik memori.
+- **1x Request Embedder (`embed_batch`)**: Mengirim seluruh fakta hasil ekstraksi dalam 1 call `/v1/embeddings`.
+- **Hemat Disk >3x (`q8:`)**: Kuantisasi int8 di SQLite menekan ukuran vektor (`4,0 KB` total DB untuk 50 dokumen 384-dim pada mode `local`).
+- **18,8x–24,5x Lebih Ringan RAM & Startup**: RAM idle `4,43 MB` (vs `108,5 MB` Mem0 SDK), cold-start CLI `8,52 ms` (vs `140,31 ms` `python3`), dan `1,71 ms/dok` ingest offline.
+
+## Hasil Terukur (Linux x86_64, `v1.2.0`)
 
 ![Benchmark Memora vs Mem0](benchmark.svg)
 
@@ -12,18 +18,25 @@ Beban kerja (654 operasi): 500 insert memori + 500 baris audit `history`, pencar
 
 | Metrik | Memora Native (`--native`) | Memora Interpreter (`mora run`) | Mem0 Python (`SQLiteManager`) |
 | --- | --- | --- | --- |
-| **Ukuran Distribusi** | **509.504 B (498 KB ELF64)** | Membutuhkan runtime `mora` | Python `>=3.10` + dependensi `mem0ai` |
-| **Cold-Start CLI** | **2,79 ms** | — | 56,64 ms (hanya stdlib `sqlite3+json`) |
-| **Peak RAM (RSS)** | **14,02 MB** | 14,02 MB | 21,88 MB |
-| **500 Insert + History** | **87 ms** | 76 ms | 296 ms |
-| **Pencarian Cosine Top-10** | **3 ms** | 54 ms | 4 ms |
-| **Pencarian Filter (`$in+$gt`)** | **2 ms** | 33 ms | 2 ms |
-| **Rerank Leksikal (Top-30)** | **3 ms** | 51 ms | 3 ms |
-| **100 Operasi Graph + 1-Hop** | **6 ms** | 8 ms | 22 ms |
-| **50 Update** | **1 ms** | 2 ms | 11 ms |
-| **Hapus per Scope** | **1 ms** | 2 ms | 1 ms |
-| **Total Beban Kerja** | **103 ms** | 226 ms | 339 ms (~3,3x lebih lambat) |
-| **Throughput** | **6.350 ops/detik** | 2.894 ops/detik | 1.929 ops/detik |
+| **Ukuran Distribusi** | **557.040 B (544 KB ELF64)** | Membutuhkan runtime `mora` | Python `>=3.10` + dependensi `mem0ai` |
+| **Cold-Start CLI** | **8,52 ms** | — | 140,31 ms (hanya stdlib `sqlite3+json`) |
+| **Peak RAM (RSS)** | **13,90 MB** | 14,03 MB | 21,82 MB |
+| **500 Insert + History** | 238 ms | **199 ms** | 232 ms |
+| **Pencarian Cosine Top-10** | 5 ms | 104 ms | **4 ms** |
+| **Pencarian Filter (`$in+$gt`)** | 6 ms | 45 ms | **1 ms** |
+| **Rerank Leksikal (Top-30)** | 3 ms | 98 ms | **2 ms** |
+| **100 Operasi Graph + 1-Hop** | 10 ms | **7 ms** | 19 ms |
+| **50 Update** | **3 ms** | 5 ms | 10 ms |
+| **Hapus per Scope** | 3 ms | 2 ms | **1 ms** |
+| **Total Beban Kerja** | **268 ms** | 460 ms | 269 ms |
+| **Throughput** | **2.440 ops/detik** | 1.422 ops/detik | 2.431 ops/detik |
+
+## Benchmark Edge Tanpa Internet (`v1.2.0`, `MEMORA_EMBED_PROVIDER=local`)
+
+Diukur pada `v1.2.0` lewat `python3 compare/bench_offline_local.py` (`384-dim` `q8:`, 0 HTTP/Ollama/Docker/Python):
+- **Startup**: `33,25 ms` | **RAM Idle**: `4,43 MB` | **RAM Puncak**: `10,04 MB` | **DB (50 dok)**: `4,0 KB`
+- **Ingest 50 dok (HTTP + local embed + `q8:` SQLite)**: **`85,54 ms` (`1,71 ms/dok`)**
+- **Rata-rata Search (5 query pada 50 dok)**: **`2,86 ms`** (5/5 Top-1 akurat)
 
 ## Hasil Uji Ollama Lokal Head-to-Head (`v1.1.0`, 0 Internet Latency)
 

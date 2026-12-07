@@ -6,7 +6,10 @@ license: Apache-2.0
 
 # Memora AI Memory Layer (`v1.2.0`)
 
-**Memora** is an open-source (**Apache-2.0**) **Always-On AI Second Brain** compatible with Mem0 API patterns, written 100% in **Mora (`.mr`)** by **MuaraAI**. It compiles to a single `< 500 KB` (`498 KB`) native binary (`4.45 MB` idle RAM, `< 10 ms` cold-start) and exposes a REST API + Web Dashboard + OpenAPI 3.0.3, a 14-tool MCP server (`stdio` / `--http`), Always-On lifecycle hooks (`memora hook`), a CLI, and an importable Mora library.
+**Memora** is an open-source (**Apache-2.0**) **Always-On AI Second Brain** compatible with Mem0 API patterns, written 100% in **Mora (`.mr`)** by **MuaraAI**. It compiles to a single `~544 KB` native binary (`4.43 MB` idle RAM, `< 10 ms` cold-start) and exposes a REST API + Web Dashboard + OpenAPI 3.0.3, a 14-tool MCP server (`stdio` / `--http`), Always-On lifecycle hooks (`memora hook`), a CLI (`memora init`, `memora upgrade`), and an importable Mora library.
+
+- Repository: https://github.com/MuaraAI/memora
+- Website & LLM Index: https://memora.muaraai.com/ | https://memora.muaraai.com/llms.txt
 
 ## Install Skill & Plugins
 
@@ -32,8 +35,14 @@ Plugin manifests are included in `integrations/` and root marketplaces for **Cla
 # Build native binary
 mora build --native -o memora
 
+# Initialize .env (auto-loaded from ./.env or ~/.memora/.env)
+./memora init [--mode cloud|ollama|local|gguf]
+
 # Start Mem0-compatible REST API
 ./memora serve --addr 127.0.0.1:8000
+
+# Self-update binary to latest GitHub release
+./memora upgrade
 
 # Start MCP server (stdio or Streamable HTTP)
 ./memora mcp
@@ -45,10 +54,12 @@ mora build --native -o memora
 
 ## Environment Variables
 
-Copy `.env.example` to `.env` (never hardcode API keys):
+Auto-loaded from `./.env` or `~/.memora/.env` (run `memora init` to generate; never hardcode API keys):
 - `MEMORA_LANG` (`en` or `id`)
-- `MEMORA_LLM_PROVIDER` (`openai` | `anthropic`), `MEMORA_LLM_BASE_URL`, `MEMORA_LLM_API_KEY`, `MEMORA_LLM_MODEL`
-- `MEMORA_EMBED_PROVIDER` (`openai` | `ollama` | `gemini`), `MEMORA_EMBED_BASE_URL`, `MEMORA_EMBED_API_KEY`, `MEMORA_EMBED_MODEL`
+- `MEMORA_LLM_PROVIDER` (`openai` | `anthropic` | `gguf`), `MEMORA_LLM_BASE_URL`, `MEMORA_LLM_API_KEY`, `MEMORA_LLM_MODEL`, `MEMORA_LLM_GGUF_PATH`
+- `MEMORA_LLM_REASONING`, `MEMORA_LLM_JSON_MODE`, `MEMORA_LLM_MAX_TOKENS`, `MEMORA_HTTP_TIMEOUT_MS`
+- Optional dual-model reconciliation: `MEMORA_DECISION_LLM_MODEL` (`_PROVIDER`, `_BASE_URL`, `_API_KEY`, `_REASONING`, `_MAX_TOKENS`)
+- `MEMORA_EMBED_PROVIDER` (`openai` | `ollama` | `gemini` | `local` | `gguf`), `MEMORA_EMBED_BASE_URL`, `MEMORA_EMBED_API_KEY`, `MEMORA_EMBED_MODEL`, `MEMORA_EMBED_DIMS`, `MEMORA_GGUF_PATH`, `MEMORA_LLAMA_LIB`
 - `MEMORA_VECTOR_PROVIDER` (`sqlite` | `qdrant` | `pgvector`), `MEMORA_DB_PATH` (default `./memora.db`)
 - `MEMORA_RERANKER_PROVIDER` (`lexical` | `cohere`), `MEMORA_ENABLE_GRAPH`, `MEMORA_ENABLE_RERANK`
 - `MEMORA_WEBHOOK_URL`, `MEMORA_WEBHOOK_SECRET`, `MEMORA_CUSTOM_CATEGORIES`
@@ -76,8 +87,14 @@ fn main() {
 
 ## Documentation Map
 
-- REST API: `docs/api.md` (`docs/api_ID.md`)
-- MCP Server: `docs/mcp.md` (`docs/mcp_ID.md`)
-- CLI & Library: `docs/cli.md` (`docs/cli_ID.md`)
-- Roadmap: `docs/roadmap.md` (`docs/roadmap_ID.md`)
-- Mem0 Benchmarks: `compare/README.md` (`compare/README_ID.md`)
+- Docs Hub: https://github.com/MuaraAI/memora/blob/main/docs/README.md ([ID](https://github.com/MuaraAI/memora/blob/main/docs/README_ID.md))
+- REST API: https://github.com/MuaraAI/memora/blob/main/docs/api.md ([ID](https://github.com/MuaraAI/memora/blob/main/docs/api_ID.md))
+- MCP Server: https://github.com/MuaraAI/memora/blob/main/docs/mcp.md ([ID](https://github.com/MuaraAI/memora/blob/main/docs/mcp_ID.md))
+- CLI & Library: https://github.com/MuaraAI/memora/blob/main/docs/cli.md ([ID](https://github.com/MuaraAI/memora/blob/main/docs/cli_ID.md))
+- Providers & Reasoning/Decision LLM: https://github.com/MuaraAI/memora/blob/main/docs/providers.md ([ID](https://github.com/MuaraAI/memora/blob/main/docs/providers_ID.md))
+- Zero-Internet Edge (`local` & `gguf`): https://github.com/MuaraAI/memora/blob/main/docs/edge-offline.md ([ID](https://github.com/MuaraAI/memora/blob/main/docs/edge-offline_ID.md))
+- Always-On Hooks: https://github.com/MuaraAI/memora/blob/main/docs/hooks.md ([ID](https://github.com/MuaraAI/memora/blob/main/docs/hooks_ID.md))
+- Deploy (VPS / Docker): https://github.com/MuaraAI/memora/blob/main/docs/deploy.md ([ID](https://github.com/MuaraAI/memora/blob/main/docs/deploy_ID.md))
+- Roadmap: https://github.com/MuaraAI/memora/blob/main/docs/roadmap.md ([ID](https://github.com/MuaraAI/memora/blob/main/docs/roadmap_ID.md))
+- Mem0 Benchmarks: https://github.com/MuaraAI/memora/blob/main/compare/README.md ([ID](https://github.com/MuaraAI/memora/blob/main/compare/README_ID.md))
+- LLM Quick Index: https://github.com/MuaraAI/memora/blob/main/LLM.md | https://github.com/MuaraAI/memora/blob/main/docs/llms.txt

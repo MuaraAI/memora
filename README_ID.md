@@ -12,13 +12,14 @@ Memora dikompilasi menjadi **1 binary native tanpa dependensi (< 500 KB, ~4.45 M
 
 ## Kenapa Memora? (Terukur vs Mem0)
 
-| Metrik | Memora (`v1.0.0` Native) | Mem0 (`mem0/` + `server/`) |
+| Metrik | Memora (`v1.2.0` Native) | Mem0 (`mem0/` + `server/`) |
 |---|---|---|
-| **Distribusi** | **1 binary ELF64 (~498 KB)** | Python `>=3.10` + FastAPI + Postgres pg17 + Next.js (3 container Docker) |
+| **Distribusi** | **1 binary ELF64 (~544 KB)** | Python `>=3.10` + FastAPI + Postgres pg17 + Next.js (3 container Docker) |
 | **Dependensi OS (`ldd`)** | Hanya `libsqlite3`, `libm`, `libc` | 8 core pip deps + optional vector/LLM SDK |
-| **RAM Server Idle (`VmRSS`)** | **4.45 MB** (`4,552 kB`, 1 thread) | Multi-proses Python + Postgres + Node |
-| **Cold-Start CLI (median)** | **9.80 ms** (min **5.89 ms**) | **128.68 ms** (`python3` stdlib saja, belum `mem0ai`) |
-| **Beban Uji 654 Operasi** | **103 ms** (`6.350 ops/detik`, 14,02 MB peak RSS) | **339 ms** (`1.929 ops/detik`, 21,88 MB peak RSS) |
+| **RAM Server Idle (`VmRSS`)** | **4,43 MB** (1 thread) | Multi-proses Python + Postgres + Node |
+| **Cold-Start CLI** | **8,52 ms** | **140,31 ms** (`python3` stdlib saja, belum `mem0ai`) |
+| **Beban Uji 654 Operasi** | **268 ms** (`13,90 MB` peak RSS) | **269 ms** (`21,82 MB` peak RSS) |
+| **Hemat Token & Disk** | **~50% lebih hemat token LLM** di turn awal (`Empty-Scope Fast-Path`) + `embed_batch` + **`q8:` (>3x lebih kecil)** | 2 call LLM/add + N call embed + vektor mentah |
 
 > **Trade-off jujur**: Mem0 punya 20+ konektor vector DB enterprise (`Pinecone`, `Weaviate`, `Milvus`, dll.). Memora fokus pada stack inti paling populer (**SQLite WAL, Qdrant, pgvector/Supabase, Neo4j**) agar tetap super ringan dan instan.
 

@@ -19,7 +19,7 @@
   </defs>
   <rect class="bg" x="0" y="0" width="960" height="690" rx="12"/>
   <text class="title" x="28" y="36">Memora (Mora Native) vs Mem0 (Python SQLiteManager)</text>
-  <text class="subtitle" x="28" y="56">Linux x86_64 | Native Binary: 498 KB ELF64 | 654-Op Suite: 500 Inserts+History, Cosine, Filter, Rerank, 100 Graph, 50 Updates, Delete</text>
+  <text class="subtitle" x="28" y="56">Linux x86_64 | Native Binary: 544 KB ELF64 | 654-Op Suite: 500 Inserts+History, Cosine, Filter, Rerank, 100 Graph, 50 Updates, Delete</text>
 
   <!-- Legend -->
   <rect class="accent" x="28" y="72" width="12" height="12" rx="2"/>
@@ -34,44 +34,44 @@
   <text class="panel-title" x="44" y="122">1. CLI Cold-Start (ms)</text>
   <text class="label" x="44" y="152">Memora Native</text>
   <rect class="track" x="44" y="160" width="190" height="13" rx="3"/>
-  <rect class="accent" x="44" y="160" width="9.4" height="13" rx="3"/>
-  <text class="val" x="242" y="171">2.79 ms</text>
+  <rect class="accent" x="44" y="160" width="11.5" height="13" rx="3"/>
+  <text class="val" x="242" y="171">8.52 ms</text>
   <text class="label" x="44" y="198">Python3 stdlib</text>
   <rect class="track" x="44" y="206" width="190" height="13" rx="3"/>
   <rect class="base" x="44" y="206" width="190.0" height="13" rx="3"/>
-  <text class="val" x="242" y="217">56.64 ms</text>
+  <text class="val" x="242" y="217">140.31 ms</text>
 
   <!-- Panel 2: Peak RAM (RSS) -->
   <rect class="card" x="334" y="98" width="292" height="150" rx="8"/>
   <text class="panel-title" x="350" y="122">2. Peak RAM / RSS (MB)</text>
   <text class="label" x="350" y="150">Native</text>
   <rect class="track" x="418" y="140" width="130" height="12" rx="3"/>
-  <rect class="accent" x="418" y="140" width="83.3" height="12" rx="3"/>
-  <text class="val" x="556" y="150">14.0 MB</text>
+  <rect class="accent" x="418" y="140" width="82.8" height="12" rx="3"/>
+  <text class="val" x="556" y="150">13.9 MB</text>
   <text class="label" x="350" y="182">Interp</text>
   <rect class="track" x="418" y="172" width="130" height="12" rx="3"/>
-  <rect class="mid" x="418" y="172" width="83.3" height="12" rx="3"/>
+  <rect class="mid" x="418" y="172" width="83.6" height="12" rx="3"/>
   <text class="val" x="556" y="182">14.0 MB</text>
   <text class="label" x="350" y="214">Mem0 Py</text>
   <rect class="track" x="418" y="204" width="130" height="12" rx="3"/>
   <rect class="base" x="418" y="204" width="130.0" height="12" rx="3"/>
-  <text class="val" x="556" y="214">21.9 MB</text>
+  <text class="val" x="556" y="214">21.8 MB</text>
 
   <!-- Panel 3: Total Workload & Throughput -->
   <rect class="card" x="642" y="98" width="290" height="150" rx="8"/>
   <text class="panel-title" x="658" y="122">3. Total Time &amp; Throughput</text>
   <text class="label" x="658" y="150">Native</text>
   <rect class="track" x="714" y="140" width="105" height="12" rx="3"/>
-  <rect class="accent" x="714" y="140" width="31.9" height="12" rx="3"/>
-  <text class="val" x="826" y="150">103ms (6350/s)</text>
+  <rect class="accent" x="714" y="140" width="61.2" height="12" rx="3"/>
+  <text class="val" x="826" y="150">268ms (2440/s)</text>
   <text class="label" x="658" y="182">Interp</text>
   <rect class="track" x="714" y="172" width="105" height="12" rx="3"/>
-  <rect class="mid" x="714" y="172" width="70.0" height="12" rx="3"/>
-  <text class="val" x="826" y="182">226ms (2894/s)</text>
+  <rect class="mid" x="714" y="172" width="105.0" height="12" rx="3"/>
+  <text class="val" x="826" y="182">460ms (1422/s)</text>
   <text class="label" x="658" y="214">Mem0 Py</text>
   <rect class="track" x="714" y="204" width="105" height="12" rx="3"/>
-  <rect class="base" x="714" y="204" width="105.0" height="12" rx="3"/>
-  <text class="val" x="826" y="214">339ms (1929/s)</text>
+  <rect class="base" x="714" y="204" width="61.4" height="12" rx="3"/>
+  <text class="val" x="826" y="214">269ms (2431/s)</text>
 
   <!-- Panel 4: Operation Breakdown -->
   <rect class="card" x="28" y="264" width="904" height="398" rx="8"/>
@@ -81,73 +81,73 @@
   <text class="muted" x="715" y="312">Mem0 Python</text>
   <text class="label" x="46" y="344">500 Inserts + History</text>
   <rect class="track" x="255" y="334" width="160" height="11" rx="2"/>
-  <rect class="accent" x="255" y="334" width="47.0" height="11" rx="2"/>
-  <text class="val" x="421" y="344">87 ms</text>
+  <rect class="accent" x="255" y="334" width="160.0" height="11" rx="2"/>
+  <text class="val" x="421" y="344">238 ms</text>
   <rect class="track" x="485" y="334" width="160" height="11" rx="2"/>
-  <rect class="mid" x="485" y="334" width="41.1" height="11" rx="2"/>
-  <text class="val" x="651" y="344">76 ms</text>
+  <rect class="mid" x="485" y="334" width="133.8" height="11" rx="2"/>
+  <text class="val" x="651" y="344">199 ms</text>
   <rect class="track" x="715" y="334" width="160" height="11" rx="2"/>
-  <rect class="base" x="715" y="334" width="160.0" height="11" rx="2"/>
-  <text class="val" x="881" y="344">296 ms</text>
+  <rect class="base" x="715" y="334" width="156.0" height="11" rx="2"/>
+  <text class="val" x="881" y="344">232 ms</text>
   <text class="label" x="46" y="386">Top-10 Cosine Search</text>
   <rect class="track" x="255" y="376" width="160" height="11" rx="2"/>
-  <rect class="accent" x="255" y="376" width="8.9" height="11" rx="2"/>
-  <text class="val" x="421" y="386">3 ms</text>
+  <rect class="accent" x="255" y="376" width="7.7" height="11" rx="2"/>
+  <text class="val" x="421" y="386">5 ms</text>
   <rect class="track" x="485" y="376" width="160" height="11" rx="2"/>
   <rect class="mid" x="485" y="376" width="160.0" height="11" rx="2"/>
-  <text class="val" x="651" y="386">54 ms</text>
+  <text class="val" x="651" y="386">104 ms</text>
   <rect class="track" x="715" y="376" width="160" height="11" rx="2"/>
-  <rect class="base" x="715" y="376" width="11.9" height="11" rx="2"/>
+  <rect class="base" x="715" y="376" width="6.2" height="11" rx="2"/>
   <text class="val" x="881" y="386">4 ms</text>
   <text class="label" x="46" y="428">Filtered Search ($in+$gt)</text>
   <rect class="track" x="255" y="418" width="160" height="11" rx="2"/>
-  <rect class="accent" x="255" y="418" width="9.7" height="11" rx="2"/>
-  <text class="val" x="421" y="428">2 ms</text>
+  <rect class="accent" x="255" y="418" width="21.3" height="11" rx="2"/>
+  <text class="val" x="421" y="428">6 ms</text>
   <rect class="track" x="485" y="418" width="160" height="11" rx="2"/>
   <rect class="mid" x="485" y="418" width="160.0" height="11" rx="2"/>
-  <text class="val" x="651" y="428">33 ms</text>
+  <text class="val" x="651" y="428">45 ms</text>
   <rect class="track" x="715" y="418" width="160" height="11" rx="2"/>
-  <rect class="base" x="715" y="418" width="9.7" height="11" rx="2"/>
-  <text class="val" x="881" y="428">2 ms</text>
+  <rect class="base" x="715" y="418" width="4" height="11" rx="2"/>
+  <text class="val" x="881" y="428">1 ms</text>
   <text class="label" x="46" y="470">Lexical Rerank (Top-30)</text>
   <rect class="track" x="255" y="460" width="160" height="11" rx="2"/>
-  <rect class="accent" x="255" y="460" width="9.4" height="11" rx="2"/>
+  <rect class="accent" x="255" y="460" width="4.9" height="11" rx="2"/>
   <text class="val" x="421" y="470">3 ms</text>
   <rect class="track" x="485" y="460" width="160" height="11" rx="2"/>
   <rect class="mid" x="485" y="460" width="160.0" height="11" rx="2"/>
-  <text class="val" x="651" y="470">51 ms</text>
+  <text class="val" x="651" y="470">98 ms</text>
   <rect class="track" x="715" y="460" width="160" height="11" rx="2"/>
-  <rect class="base" x="715" y="460" width="9.4" height="11" rx="2"/>
-  <text class="val" x="881" y="470">3 ms</text>
+  <rect class="base" x="715" y="460" width="4" height="11" rx="2"/>
+  <text class="val" x="881" y="470">2 ms</text>
   <text class="label" x="46" y="512">100 Graph Ops + 1-Hop</text>
   <rect class="track" x="255" y="502" width="160" height="11" rx="2"/>
-  <rect class="accent" x="255" y="502" width="43.6" height="11" rx="2"/>
-  <text class="val" x="421" y="512">6 ms</text>
+  <rect class="accent" x="255" y="502" width="84.2" height="11" rx="2"/>
+  <text class="val" x="421" y="512">10 ms</text>
   <rect class="track" x="485" y="502" width="160" height="11" rx="2"/>
-  <rect class="mid" x="485" y="502" width="58.2" height="11" rx="2"/>
-  <text class="val" x="651" y="512">8 ms</text>
+  <rect class="mid" x="485" y="502" width="58.9" height="11" rx="2"/>
+  <text class="val" x="651" y="512">7 ms</text>
   <rect class="track" x="715" y="502" width="160" height="11" rx="2"/>
   <rect class="base" x="715" y="502" width="160.0" height="11" rx="2"/>
-  <text class="val" x="881" y="512">22 ms</text>
+  <text class="val" x="881" y="512">19 ms</text>
   <text class="label" x="46" y="554">50 Updates</text>
   <rect class="track" x="255" y="544" width="160" height="11" rx="2"/>
-  <rect class="accent" x="255" y="544" width="14.5" height="11" rx="2"/>
-  <text class="val" x="421" y="554">1 ms</text>
+  <rect class="accent" x="255" y="544" width="48.0" height="11" rx="2"/>
+  <text class="val" x="421" y="554">3 ms</text>
   <rect class="track" x="485" y="544" width="160" height="11" rx="2"/>
-  <rect class="mid" x="485" y="544" width="29.1" height="11" rx="2"/>
-  <text class="val" x="651" y="554">2 ms</text>
+  <rect class="mid" x="485" y="544" width="80.0" height="11" rx="2"/>
+  <text class="val" x="651" y="554">5 ms</text>
   <rect class="track" x="715" y="544" width="160" height="11" rx="2"/>
   <rect class="base" x="715" y="544" width="160.0" height="11" rx="2"/>
-  <text class="val" x="881" y="554">11 ms</text>
+  <text class="val" x="881" y="554">10 ms</text>
   <text class="label" x="46" y="596">Scope Delete</text>
   <rect class="track" x="255" y="586" width="160" height="11" rx="2"/>
-  <rect class="accent" x="255" y="586" width="80.0" height="11" rx="2"/>
-  <text class="val" x="421" y="596">1 ms</text>
+  <rect class="accent" x="255" y="586" width="160.0" height="11" rx="2"/>
+  <text class="val" x="421" y="596">3 ms</text>
   <rect class="track" x="485" y="586" width="160" height="11" rx="2"/>
-  <rect class="mid" x="485" y="586" width="160.0" height="11" rx="2"/>
+  <rect class="mid" x="485" y="586" width="106.7" height="11" rx="2"/>
   <text class="val" x="651" y="596">2 ms</text>
   <rect class="track" x="715" y="586" width="160" height="11" rx="2"/>
-  <rect class="base" x="715" y="586" width="80.0" height="11" rx="2"/>
+  <rect class="base" x="715" y="586" width="53.3" height="11" rx="2"/>
   <text class="val" x="881" y="596">1 ms</text>
   <text class="muted" x="46" y="646">Generated by compare/generate_svg.py via compare/run_compare.sh (Peak RSS via OS wait4)</text>
 </svg>
