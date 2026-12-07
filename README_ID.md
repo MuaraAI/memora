@@ -27,7 +27,7 @@ Memora dikompilasi menjadi **1 binary native tanpa dependensi (< 500 KB, ~4.45 M
 
 ![Benchmark Edge Tanpa Internet Memora v1.2.0](compare/benchmark_offline_v12.svg)
 
-Diuji pada `v1.2.0` dengan 0 internet, 0 Docker, 0 Python, dan 0 Ollama (`384-dim` `q8:`): RAM idle **4,43 MB**, RAM puncak **10,04 MB**, DB 50 dok **4,0 KB**, ingest **1,71 ms/dok** (`85,54 ms`), dan rata-rata search **2,86 ms** (**5/5 Top-1 akurat**).
+Diuji pada `v1.2.0` dengan 0 internet, 0 Docker, 0 Python, dan 0 Ollama (`384-dim` `q8:`): startup **33,25 ms** (**19,0x lebih cepat** vs Mem0 `631,8 ms`), RAM idle **4,43 MB** (**24,5x lebih hemat** vs `108,50 MB`), RAM puncak **10,04 MB** (**11,1x lebih hemat** vs `111,09 MB`), DB 50 dok **4,0 KB**, ingest **1,71 ms/dok** (`85,54 ms`), dan rata-rata search **2,86 ms** (**5/5 Top-1 akurat**).
 
 ### Benchmark Model Lokal Head-to-Head (`v1.1.0`, 0 Internet Latency)
 

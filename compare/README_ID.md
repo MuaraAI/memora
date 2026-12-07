@@ -35,8 +35,8 @@ Beban kerja (654 operasi): 500 insert memori + 500 baris audit `history`, pencar
 
 ![Benchmark Edge Tanpa Internet Memora v1.2.0](benchmark_offline_v12.svg)
 
-Diukur pada `v1.2.0` lewat `python3 compare/bench_offline_local.py` (`384-dim` `q8:`, 0 HTTP/Ollama/Docker/Python):
-- **Startup**: `33,25 ms` | **RAM Idle**: `4,43 MB` | **RAM Puncak**: `10,04 MB` | **DB (50 dok)**: `4,0 KB`
+Diukur pada `v1.2.0` lewat `python3 compare/bench_offline_local.py` (`384-dim` `q8:`, 0 HTTP/Ollama/Docker/Python), dibandingkan berdampingan dengan Mem0 `v2.2.1` (`631,8 ms` startup, `108,50 MB` idle, `111,09 MB` puncak):
+- **Startup**: `33,25 ms` (**19,0x lebih cepat**) | **RAM Idle**: `4,43 MB` (**24,5x lebih hemat**) | **RAM Puncak**: `10,04 MB` (**11,1x lebih hemat**) | **DB (50 dok)**: `4,0 KB`
 - **Ingest 50 dok (HTTP + local embed + `q8:` SQLite)**: **`85,54 ms` (`1,71 ms/dok`)**
 - **Rata-rata Search (5 query pada 50 dok)**: **`2,86 ms`** (5/5 Top-1 akurat)
 

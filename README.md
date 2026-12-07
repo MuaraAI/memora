@@ -27,7 +27,7 @@ It compiles into **1 single zero-dependency native binary (< 500 KB, ~4.45 MB id
 
 ![Memora v1.2.0 Zero-Internet Edge Benchmark](compare/benchmark_offline_v12.svg)
 
-Tested on `v1.2.0` with 0 internet, 0 Docker, 0 Python, and 0 Ollama (`384-dim` `q8:`): **4.43 MB** idle RAM, **10.04 MB** peak RAM, **4.0 KB** DB for 50 docs, **1.71 ms/doc** ingest (`85.54 ms`), and **2.86 ms** search avg (**5/5 Top-1 accurate**).
+Tested on `v1.2.0` with 0 internet, 0 Docker, 0 Python, and 0 Ollama (`384-dim` `q8:`): **33.25 ms** startup (**19.0x faster** vs Mem0 `631.8 ms`), **4.43 MB** idle RAM (**24.5x smaller** vs `108.50 MB`), **10.04 MB** peak RAM (**11.1x smaller** vs `111.09 MB`), **4.0 KB** DB for 50 docs, **1.71 ms/doc** ingest (`85.54 ms`), and **2.86 ms** search avg (**5/5 Top-1 accurate**).
 
 ### Local-Model Head-to-Head Benchmark (`v1.1.0`, Zero Internet Latency)
 

@@ -35,8 +35,8 @@ Workload (654 operations): 500 memory inserts + 500 `history` audit rows, top-10
 
 ![Memora v1.2.0 Zero-Internet Edge Benchmark](benchmark_offline_v12.svg)
 
-Measured on `v1.2.0` via `python3 compare/bench_offline_local.py` (`384-dim` `q8:`, 0 HTTP/Ollama/Docker/Python):
-- **Startup**: `33.25 ms` | **Idle RAM**: `4.43 MB` | **Peak RAM**: `10.04 MB` | **DB (50 docs)**: `4.0 KB`
+Measured on `v1.2.0` via `python3 compare/bench_offline_local.py` (`384-dim` `q8:`, 0 HTTP/Ollama/Docker/Python), compared side-by-side against Mem0 `v2.2.1` (`631.8 ms` startup, `108.50 MB` idle, `111.09 MB` peak):
+- **Startup**: `33.25 ms` (**19.0x faster**) | **Idle RAM**: `4.43 MB` (**24.5x smaller**) | **Peak RAM**: `10.04 MB` (**11.1x smaller**) | **DB (50 docs)**: `4.0 KB`
 - **Ingest 50 docs (HTTP + local embed + `q8:` SQLite)**: **`85.54 ms` (`1.71 ms/doc`)**
 - **Search Avg (5 queries across 50 docs)**: **`2.86 ms`** (5/5 Top-1 accurate)
 
