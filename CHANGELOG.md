@@ -4,6 +4,14 @@
 
 All notable changes to **Memora** are documented in this file.
 
+## [0.4.0] - 2026-12-07
+
+### Added
+- **Always-On "Second Brain" Lifecycle Hooks (`src/hooks/runner.mr`, `plugins/memora/hooks/hooks.json`)**:
+  - Native `memora hook <session-start|user-prompt|stop|flush>` command for Claude Code, Cursor, Codex, and Antigravity.
+  - Automatic recall on `SessionStart` and `UserPromptSubmit`, plus automatic memory extraction & save on `Stop`, `PreCompact`, and `SessionEnd`.
+  - Supports both local SQLite mode and remote VPS mode (`MEMORA_REMOTE_URL` + `MEMORA_API_KEY`).
+
 ## [0.3.0] - 2026-12-07
 
 ### Added

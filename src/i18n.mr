@@ -101,10 +101,11 @@ fn t(lang: str, key: str) -> str {
 fn usage_text(lang: str) -> str {
     let l = normalize_lang(lang)
     if l == "id" {
-        return "Memora v0.3.0 - Lapisan memori AI kompatibel Mem0 dalam 100% Mora\n\n" +
+        return "Memora v0.4.0 - Lapisan memori AI kompatibel Mem0 dalam 100% Mora\n\n" +
         "Penggunaan:\n" +
         "  memora serve [--addr 127.0.0.1:8000]     Jalankan server REST API kompatibel Mem0\n" +
         "  memora mcp [--http 127.0.0.1:8001]       Jalankan server MCP (stdio default, atau --http)\n" +
+        "  memora hook <event> [--input <json>]     Jalankan lifecycle hook (session-start|user-prompt|stop|flush)\n" +
         "  memora add <teks> --user <id> [--no-infer]\n" +
         "  memora search <kueri> --user <id> [--limit 10]\n" +
         "  memora list --user <id> [--limit 100]\n" +
@@ -118,10 +119,11 @@ fn usage_text(lang: str) -> str {
         "  memora version\n" +
         "  memora help [--lang en|id]"
     }
-    return "Memora v0.3.0 - Mem0-compatible AI memory layer in 100% Mora\n\n" +
+    return "Memora v0.4.0 - Mem0-compatible AI memory layer in 100% Mora\n\n" +
     "Usage:\n" +
     "  memora serve [--addr 127.0.0.1:8000]     Start Mem0-compatible REST API server\n" +
     "  memora mcp [--http 127.0.0.1:8001]       Start MCP server (stdio by default, or --http)\n" +
+    "  memora hook <event> [--input <json>]     Run lifecycle hook (session-start|user-prompt|stop|flush)\n" +
     "  memora add <text> --user <id> [--no-infer]\n" +
     "  memora search <query> --user <id> [--limit 10]\n" +
     "  memora list --user <id> [--limit 100]\n" +

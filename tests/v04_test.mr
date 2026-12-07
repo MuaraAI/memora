@@ -1,0 +1,68 @@
+import "../src/types.mr"
+import "../src/config.mr"
+import "../src/traits.mr"
+import "../src/memory.mr"
+import "../src/hooks/runner.mr"
+schema V04MockLlm {
+    tag: str
+}
+
+impl LlmClient for V04MockLlm {
+    fn complete_json(self, system_prompt: str, user_prompt: str) -> Result[str, str] {
+        if str.contains(system_prompt, "Organizer") {
+            return Ok("{\"facts\": [\"Prefers TypeScript and Mora\"]}")
+        }
+        return Ok("{\"memory\": [{\"id\": \"0\", \"text\": \"Prefers TypeScript and Mora\", \"event\": \"ADD\"}]}")
+    }
+}
+
+schema V04MockEmbedder {
+    dim: i64
+}
+
+impl Embedder for V04MockEmbedder {
+    fn embed(self, text: str) -> Result[list[f32], str] {
+        return Ok([0.9, 0.2, 0.1])
+    }
+}
+
+test "v04 hooks session-start user-prompt stop and empty input" {
+    let db_path = "/tmp/memora_v04_hook_" + crypto.random_hex(4) + ".db"
+    var cfg = MemoraConfig::from_env()
+    cfg.store.db_path = db_path
+    let mem = create_memora[V04MockLlm, V04MockEmbedder](cfg, V04MockLlm { tag: "h" }, V04MockEmbedder { dim: 3 })
+
+    // Empty DB -> session-start returns "{}"
+    let empty_ss = handle_hook_event[V04MockLlm, V04MockEmbedder]("session-start", "{\"user_id\":\"alice\"}", mem)
+    assert_eq(empty_ss, "{}")
+
+    // Stop hook extracts and stores memory
+    let stop_out = handle_hook_event[V04MockLlm, V04MockEmbedder](
+        "stop",
+        "{\"user_id\":\"alice\",\"prompt\":\"I prefer TypeScript and Mora\",\"last_assistant_message\":\"Got it\"}",
+        mem
+    )
+    assert_eq(stop_out, "{\"continue\":true}")
+
+    // SessionStart now recalls stored memory
+    let ss_out = handle_hook_event[V04MockLlm, V04MockEmbedder]("session-start", "{\"user_id\":\"alice\"}", mem)
+    assert(str.contains(ss_out, "SessionStart"))
+    assert(str.contains(ss_out, "Prefers TypeScript and Mora"))
+
+    // UserPromptSubmit recalls matching memory
+    let up_out = handle_hook_event[V04MockLlm, V04MockEmbedder](
+        "user-prompt",
+        "{\"user_id\":\"alice\",\"prompt\":\"What language do I prefer?\"}",
+        mem
+    )
+    assert(str.contains(up_out, "UserPromptSubmit"))
+    assert(str.contains(up_out, "Prefers TypeScript and Mora"))
+
+    // Malformed / empty stdin returns "{}" safely
+    let bad = handle_hook_event[V04MockLlm, V04MockEmbedder]("user-prompt", "not-json", mem)
+    assert_eq(bad, "{}")
+
+    if fs.exists(db_path) {
+        fs.remove(db_path)
+    }
+}

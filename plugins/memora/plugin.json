@@ -1,6 +1,6 @@
 {
   "name": "memora",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Persistent Mem0-compatible memory layer for AI agents (vector + graph + history) powered by Mora.",
   "author": {
     "name": "MuaraAI",
@@ -10,5 +10,6 @@
   "homepage": "https://memora.muaraai.com",
   "repository": "https://github.com/MuaraAI/memora",
   "mcpServers": "./.mcp.json",
+  "hooks": "./hooks/hooks.json",
   "skills": "../../skills/memora/SKILL.md"
 }

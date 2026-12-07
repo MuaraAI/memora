@@ -4,6 +4,14 @@
 
 Seluruh perubahan penting pada **Memora** dicatat dalam berkas ini.
 
+## [0.4.0] - 2026-12-07
+
+### Ditambahkan
+- **Lifecycle Hooks "Second Brain" Selalu Aktif (`src/hooks/runner.mr`, `plugins/memora/hooks/hooks.json`)**:
+  - Perintah native `memora hook <session-start|user-prompt|stop|flush>` untuk Claude Code, Cursor, Codex, dan Antigravity.
+  - Recall otomatis pada `SessionStart` dan `UserPromptSubmit`, serta ekstraksi & simpan memori otomatis pada `Stop`, `PreCompact`, dan `SessionEnd`.
+  - Mendukung mode SQLite lokal maupun mode VPS remote (`MEMORA_REMOTE_URL` + `MEMORA_API_KEY`).
+
 ## [0.3.0] - 2026-12-07
 
 ### Ditambahkan

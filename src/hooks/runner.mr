@@ -1,0 +1,250 @@
+import "../types.mr"
+import "../traits.mr"
+import "../memory.mr"
+schema HookInput {
+    session_id: Option[str]
+    cwd: Option[str]
+    prompt: Option[str]
+    last_assistant_message: Option[str]
+    user_id: Option[str]
+}
+
+schema HookSpecificOutput {
+    hookEventName: str
+    additionalContext: str
+}
+
+schema HookContextResponse {
+    hookSpecificOutput: HookSpecificOutput
+}
+
+schema HookContinueResponse {
+    continue_flag: bool
+}
+
+schema RemoteSearchPayload {
+    query: str
+    user_id: str
+    limit: i64
+    threshold: f32
+}
+
+schema RemoteAddPayload {
+    messages: list[Message]
+    user_id: str
+    infer: bool
+}
+
+fn hook_looks_like_json(raw: str) -> bool {
+    let s = str.trim(raw)
+    return len(s) >= 2 && str.starts_with(s, "{") && str.ends_with(s, "}")
+}
+
+fn parse_hook_input(raw_stdin: str) -> HookInput {
+    if !hook_looks_like_json(raw_stdin) {
+        return HookInput {
+            session_id: None,
+            cwd: None,
+            prompt: None,
+            last_assistant_message: None,
+            user_id: None
+        }
+    }
+    return json.parse(str.trim(raw_stdin), HookInput)
+}
+
+fn resolve_hook_user(inp: HookInput) -> str {
+    let uid = str.trim(inp.user_id.unwrap_or(""))
+    if len(uid) > 0 {
+        return uid
+    }
+    let env_uid = str.trim(env.get_or("MEMORA_USER_ID", ""))
+    if len(env_uid) > 0 {
+        return env_uid
+    }
+    return "default"
+}
+
+fn format_recall_context(items: list[MemoryItem]) -> str {
+    if len(items) == 0 {
+        return ""
+    }
+    var lines: list[str] = ["[Memora Recalled Context]"]
+    for item in items {
+        lines.push("- " + item.memory)
+    }
+    return str.join(lines, "\n")
+}
+
+fn hook_infer_enabled() -> bool {
+    let v = str.lower(str.trim(env.get_or("MEMORA_HOOK_INFER", "true")))
+    return v != "false" && v != "0" && v != "no"
+}
+
+fn handle_hook_event[L: LlmClient, E: Embedder](event_name: str, raw_stdin: str, mem: Memora[L, E]) -> str {
+    let inp = parse_hook_input(raw_stdin)
+    let uid = resolve_hook_user(inp)
+    let scope = MemoryScope { user_id: Some(uid), agent_id: None, run_id: None }
+
+    if event_name == "session-start" {
+        let items = mem.get_all(scope, 5)
+        if len(items) == 0 {
+            return "{}"
+        }
+        return json.stringify(HookContextResponse {
+                hookSpecificOutput: HookSpecificOutput {
+                    hookEventName: "SessionStart",
+                    additionalContext: format_recall_context(items)
+                }
+            }
+        )
+    }
+
+    if event_name == "user-prompt" {
+        let prompt = str.trim(inp.prompt.unwrap_or(""))
+        if len(prompt) < 4 {
+            return "{}"
+        }
+        var empty_filter: map[str, str] = {}
+        let res = mem.search(prompt, scope, empty_filter, 5, 0.25)
+        if res.is_err() {
+            return "{}"
+        }
+        let hits = res.unwrap_or(SearchResponse { results: [] }).results
+        if len(hits) == 0 {
+            return "{}"
+        }
+        return json.stringify(HookContextResponse {
+                hookSpecificOutput: HookSpecificOutput {
+                    hookEventName: "UserPromptSubmit",
+                    additionalContext: format_recall_context(hits)
+                }
+            }
+        )
+    }
+
+    if event_name == "stop" || event_name == "flush" {
+        var text = str.trim(inp.last_assistant_message.unwrap_or(""))
+        let p_text = str.trim(inp.prompt.unwrap_or(""))
+        if len(p_text) > 0 && len(text) > 0 {
+            text = "User: " + p_text + "\nAssistant: " + text
+        } else if len(p_text) > 0 {
+            text = p_text
+        }
+        if len(text) < 4 {
+            return "{\"continue\":true}"
+        }
+        var msgs: list[Message] = [Message { role: "user", content: text }]
+        var empty_meta: map[str, str] = {}
+        let _ = mem.add(msgs, scope, empty_meta, hook_infer_enabled(), None)
+        return "{\"continue\":true}"
+    }
+
+    return "{}"
+}
+
+fn hook_trim_slash(url: str) -> str {
+    var s = str.trim(url)
+    while len(s) > 0 && str.ends_with(s, "/") {
+        s = str.slice(s, 0, len(s) - 1)
+    }
+    return s
+}
+
+fn run_hook_remote(event_name: str, raw_stdin: str, remote_url: str, api_key: str) -> str {
+    let inp = parse_hook_input(raw_stdin)
+    let uid = resolve_hook_user(inp)
+    let base = hook_trim_slash(remote_url)
+
+    var hdrs: map[str, str] = {}
+    hdrs["Content-Type"] = "application/json"
+    if len(api_key) > 0 {
+        hdrs["Authorization"] = "Bearer " + api_key
+    }
+    var opts: map[str, str] = {}
+    opts["timeout_ms"] = "4500"
+
+    if event_name == "session-start" {
+        let resp = http.request_ex("GET", base + "/memories?user_id=" + uid + "&limit=5", hdrs, "", opts)
+        if resp.status < 200 || resp.status >= 300 {
+            return "{}"
+        }
+        let parsed = json.parse(resp.body, SearchResponse)
+        if len(parsed.results) == 0 {
+            return "{}"
+        }
+        return json.stringify(HookContextResponse {
+                hookSpecificOutput: HookSpecificOutput {
+                    hookEventName: "SessionStart",
+                    additionalContext: format_recall_context(parsed.results)
+                }
+            }
+        )
+    }
+
+    if event_name == "user-prompt" {
+        let prompt = str.trim(inp.prompt.unwrap_or(""))
+        if len(prompt) < 4 {
+            return "{}"
+        }
+        let body = json.stringify(RemoteSearchPayload {
+                query: prompt,
+                user_id: uid,
+                limit: 5,
+                threshold: 0.25
+            }
+        )
+        let resp = http.request_ex("POST", base + "/search", hdrs, body, opts)
+        if resp.status < 200 || resp.status >= 300 {
+            return "{}"
+        }
+        let parsed = json.parse(resp.body, SearchResponse)
+        if len(parsed.results) == 0 {
+            return "{}"
+        }
+        return json.stringify(HookContextResponse {
+                hookSpecificOutput: HookSpecificOutput {
+                    hookEventName: "UserPromptSubmit",
+                    additionalContext: format_recall_context(parsed.results)
+                }
+            }
+        )
+    }
+
+    if event_name == "stop" || event_name == "flush" {
+        var text = str.trim(inp.last_assistant_message.unwrap_or(""))
+        let p_text = str.trim(inp.prompt.unwrap_or(""))
+        if len(p_text) > 0 && len(text) > 0 {
+            text = "User: " + p_text + "\nAssistant: " + text
+        } else if len(p_text) > 0 {
+            text = p_text
+        }
+        if len(text) < 4 {
+            return "{\"continue\":true}"
+        }
+        let body = json.stringify(RemoteAddPayload {
+                messages: [Message { role: "user", content: text }],
+                user_id: uid,
+                infer: hook_infer_enabled()
+            }
+        )
+        let _ = http.request_ex("POST", base + "/memories", hdrs, body, opts)
+        return "{\"continue\":true}"
+    }
+
+    return "{}"
+}
+
+fn read_all_stdin() -> str {
+    var lines: list[str] = []
+    var count = 0
+    while count < 256 {
+        let line = io.read_line()
+        if len(line) == 0 {
+            break
+        }
+        lines.push(line)
+        count = count + 1
+    }
+    return str.join(lines, "\n")
+}
