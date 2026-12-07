@@ -146,7 +146,7 @@ test "v07 custom categories auto-tagging and openapi spec" {
     let r_api = handle_http_parts[V07MockLlm, V07MockEmbedder]("GET", "/openapi.json", "", "", "", mem, "")
     assert_eq(r_api.status, 200)
     assert(str.contains(r_api.body, "3.0.3"))
-    assert(str.contains(r_api.body, "1.1.0"))
+    assert(str.contains(r_api.body, "1.2.0"))
     assert(str.contains(r_api.body, "/exports"))
     assert(str.contains(r_api.body, "/users"))
 }

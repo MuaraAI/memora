@@ -101,9 +101,11 @@ fn t(lang: str, key: str) -> str {
 fn usage_text(lang: str) -> str {
     let l = normalize_lang(lang)
     if l == "id" {
-        return "Memora v1.1.0 - Lapisan memori AI kompatibel Mem0 dalam 100% Mora\n\n" +
+        return "Memora v1.2.0 - Lapisan memori AI kompatibel Mem0 dalam 100% Mora\n\n" +
         "Penggunaan:\n" +
         "  memora serve [--addr 127.0.0.1:8000]     Jalankan server REST API kompatibel Mem0\n" +
+        "  memora init [--mode cloud|ollama|local|gguf] [--force]  Buat .env siap pakai\n" +
+        "  memora upgrade                           Periksa & perbarui binary ke rilis terbaru\n" +
         "  memora mcp [--http 127.0.0.1:8001]       Jalankan server MCP (stdio default, atau --http)\n" +
         "  memora hook <event> [--input <json>]     Jalankan lifecycle hook (session-start|user-prompt|stop|flush)\n" +
         "  memora add <teks> --user <id> [--no-infer]\n" +
@@ -119,9 +121,11 @@ fn usage_text(lang: str) -> str {
         "  memora version\n" +
         "  memora help [--lang en|id]"
     }
-    return "Memora v1.1.0 - Mem0-compatible AI memory layer in 100% Mora\n\n" +
+    return "Memora v1.2.0 - Mem0-compatible AI memory layer in 100% Mora\n\n" +
     "Usage:\n" +
     "  memora serve [--addr 127.0.0.1:8000]     Start Mem0-compatible REST API server\n" +
+    "  memora init [--mode cloud|ollama|local|gguf] [--force]  Generate .env config\n" +
+    "  memora upgrade                           Check & self-update to latest release\n" +
     "  memora mcp [--http 127.0.0.1:8001]       Start MCP server (stdio by default, or --http)\n" +
     "  memora hook <event> [--input <json>]     Run lifecycle hook (session-start|user-prompt|stop|flush)\n" +
     "  memora add <text> --user <id> [--no-infer]\n" +

@@ -104,3 +104,13 @@ test "v12 runtime llm routes gguf provider with clear error when path missing" {
     assert(res.is_err())
     assert(str.contains(res.err().unwrap_or(""), "MEMORA_LLM_GGUF_PATH"))
 }
+
+test "v12 dotenv parser loads quoted and unquoted keys cleanly" {
+    var empty: map[str, str] = {}
+    let sample = "# comment\nMEMORA_LANG=\"id\"\nexport MEMORA_EMBED_PROVIDER='local'\nMEMORA_EMBED_DIMS=256\n"
+    let parsed = parse_dotenv_into(sample, empty)
+    assert_eq(cfg_env(parsed, "MEMORA_LANG", "en"), "id")
+    assert_eq(cfg_env(parsed, "MEMORA_EMBED_PROVIDER", "openai"), "local")
+    assert_eq(cfg_env(parsed, "MEMORA_EMBED_DIMS", "384"), "256")
+    assert_eq(cfg_env(parsed, "MEMORA_MISSING_KEY", "fallback"), "fallback")
+}

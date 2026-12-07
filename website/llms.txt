@@ -1,4 +1,4 @@
-# Memora (v1.1.0)
+# Memora (v1.2.0)
 
 > Always-On AI Second Brain compatible with Mem0 API patterns, written 100% in Mora (.mr) by MuaraAI.
 

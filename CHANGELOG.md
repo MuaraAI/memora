@@ -4,6 +4,15 @@
 
 All notable changes to **Memora** are documented in this file.
 
+## [1.2.0] - 2026-12-07
+
+### Zero-Internet Offline AI, `.env` Auto-Load & One-Click Releases
+- **Automatic `.env` Loading + `memora init`**: Memora automatically loads `./.env` and `~/.memora/.env` at startup (OS env overrides `.env`). Run `memora init [--mode cloud|ollama|local|gguf]` to generate a ready-to-edit `.env` in 1 second.
+- **One-Command Self-Update (`memora upgrade`) + Dashboard Update Check**: Check and upgrade to the latest GitHub Release directly from CLI or via the Web Dashboard header.
+- **Zero-Dependency Local Embedder (`MEMORA_EMBED_PROVIDER=local`)**: Pure-Mora L2-normalized word/bigram/char-trigram embeddings (`384` dims, `1.79 ms/doc` ingest, `2.84 ms` search across 50 docs, `0` internet/Docker/Ollama).
+- **Native GGUF C ABI (`MEMORA_EMBED_PROVIDER=gguf` & `MEMORA_LLM_PROVIDER=gguf`)**: Dynamic `dlopen`/`LoadLibraryA` `llama.cpp` shim (`src/native/gguf_llama_shim.c`) for local `.gguf` embeddings and chat/extraction.
+- **FluxCode-Style Per-OS Release Bundles**: Automated Linux `.tar.gz`, macOS `.tar.gz`, Windows `.zip` (`Install.cmd`), raw binaries, `SHA256SUMS.txt`, and Quickstart release notes.
+
 ## [1.1.0] - 2026-12-07
 
 ### Performance, Reasoning & Storage Efficiency

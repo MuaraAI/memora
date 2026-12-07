@@ -4,7 +4,7 @@
   <img src="website/assets/logo.svg" alt="Logo Memora" width="64" height="64" />
 </p>
 
-# Memora (`v1.1.0`)
+# Memora (`v1.2.0`)
 
 **Memora** adalah **AI Second Brain selalu aktif (Always-On)** yang kompatibel dengan pola API Mem0, ditulis **100% dalam bahasa [Mora](https://github.com/MuaraAI/Mora) (`.mr`)** oleh **MuaraAI**.
 
@@ -83,11 +83,12 @@ mora build --native -o memora
 ./memora version
 ```
 
-### 3. Konfigurasi Environment
+### 3. Konfigurasi Environment (Otomatis Dibaca dari `.env`)
 
 ```bash
-cp .env.example .env
-# Isi .env dengan API key dan MEMORA_LANG pilihan Anda (en | id)
+./memora init                    # Buat .env (atau --mode ollama | local | gguf)
+# Isi API key di .env, atau pakai --mode local untuk 100% offline
+# Update kapan saja dalam 1 perintah: ./memora upgrade
 ```
 
 ### 3. Jalankan REST Server, MCP Server, atau CLI

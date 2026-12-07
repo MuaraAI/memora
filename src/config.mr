@@ -125,13 +125,90 @@ fn first_non_empty(a: str, b: str, c: str, fallback: str) -> str {
     return fallback
 }
 
+fn strip_quotes(val: str) -> str {
+    let s = str.trim(val)
+    let n = len(s)
+    if n >= 2 {
+        if (str.starts_with(s, "\"") && str.ends_with(s, "\"")) || (str.starts_with(s, "'") && str.ends_with(s, "'")) {
+            return str.slice(s, 1, n - 1)
+        }
+    }
+    return s
+}
+
+fn parse_dotenv_into(raw: str, out: map[str, str]) -> map[str, str] {
+    var m = out
+    let lines = str.split(raw, "\n")
+    for line in lines {
+        var s = str.trim(line)
+        if len(s) == 0 || str.starts_with(s, "#") {
+            continue
+        }
+        if str.starts_with(s, "export ") {
+            s = str.trim(str.slice(s, 7, len(s)))
+        }
+        var eq: i64 = -1
+        var i: i64 = 0
+        let slen = len(s)
+        while i < slen {
+            if str.byte_at(s, i) == 61 {
+                eq = i
+                break
+            }
+            i = i + 1
+        }
+        if eq <= 0 {
+            continue
+        }
+        let key = str.trim(str.slice(s, 0, eq))
+        let val = strip_quotes(str.slice(s, eq + 1, slen))
+        if len(key) > 0 && len(val) > 0 {
+            m[key] = val
+        }
+    }
+    return m
+}
+
+fn load_dotenv_map() -> map[str, str] {
+    var m: map[str, str] = {}
+    let home = first_non_empty(env.get_or("HOME", ""), env.get_or("USERPROFILE", ""), "", "")
+    if len(home) > 0 {
+        let user_env = home + "/.memora/.env"
+        if fs.exists(user_env) {
+            m = parse_dotenv_into(fs.read(user_env), m)
+        }
+    }
+    if fs.exists(".env") {
+        m = parse_dotenv_into(fs.read(".env"), m)
+    }
+    return m
+}
+
+fn cfg_env(dotenv: map[str, str], key: str, fallback: str) -> str {
+    let direct = env.get_or(key, "")
+    if len(direct) > 0 {
+        return direct
+    }
+    let ks = dotenv.keys()
+    for k in ks {
+        if k == key {
+            let v = dotenv[k]
+            if len(v) > 0 {
+                return v
+            }
+        }
+    }
+    return fallback
+}
+
 impl MemoraConfig {
     fn from_env() -> MemoraConfig {
-        let lang = normalize_lang(env.get_or("MEMORA_LANG", "en"))
-        let llm_provider = str.lower(str.trim(env.get_or("MEMORA_LLM_PROVIDER", "openai")))
-        let openai_key = env.get_or("OPENAI_API_KEY", "")
-        let anthropic_key = env.get_or("ANTHROPIC_API_KEY", "")
-        let mora_key = env.get_or("MORA_LLM_API_KEY", "")
+        let dotenv = load_dotenv_map()
+        let lang = normalize_lang(cfg_env(dotenv, "MEMORA_LANG", "en"))
+        let llm_provider = str.lower(str.trim(cfg_env(dotenv, "MEMORA_LLM_PROVIDER", "openai")))
+        let openai_key = cfg_env(dotenv, "OPENAI_API_KEY", "")
+        let anthropic_key = cfg_env(dotenv, "ANTHROPIC_API_KEY", "")
+        let mora_key = cfg_env(dotenv, "MORA_LLM_API_KEY", "")
         var provider_fallback_key = openai_key
         var default_llm_url = "https://api.openai.com/v1"
         var default_llm_model = "gpt-4o-mini"
@@ -143,11 +220,11 @@ impl MemoraConfig {
             default_llm_url = ""
             default_llm_model = "gguf-local"
         }
-        let llm_gguf_path = first_non_empty(env.get_or("MEMORA_LLM_GGUF_PATH", ""), env.get_or("MEMORA_GGUF_PATH", ""), "", "")
-        let llm_llama_lib = env.get_or("MEMORA_LLAMA_LIB", "")
-        let llm_key = first_non_empty(env.get_or("MEMORA_LLM_API_KEY", ""), mora_key, provider_fallback_key, "")
-        let embed_provider = str.lower(str.trim(env.get_or("MEMORA_EMBED_PROVIDER", "openai")))
-        var default_embed_url = first_non_empty(env.get_or("MORA_LLM_BASE_URL", ""), "", "", "https://api.openai.com/v1")
+        let llm_gguf_path = first_non_empty(cfg_env(dotenv, "MEMORA_LLM_GGUF_PATH", ""), cfg_env(dotenv, "MEMORA_GGUF_PATH", ""), "", "")
+        let llm_llama_lib = cfg_env(dotenv, "MEMORA_LLAMA_LIB", "")
+        let llm_key = first_non_empty(cfg_env(dotenv, "MEMORA_LLM_API_KEY", ""), mora_key, provider_fallback_key, "")
+        let embed_provider = str.lower(str.trim(cfg_env(dotenv, "MEMORA_EMBED_PROVIDER", "openai")))
+        var default_embed_url = first_non_empty(cfg_env(dotenv, "MORA_LLM_BASE_URL", ""), "", "", "https://api.openai.com/v1")
         var default_embed_model = "text-embedding-3-small"
         var embed_key_fallback = openai_key
         if embed_provider == "ollama" {
@@ -156,7 +233,7 @@ impl MemoraConfig {
         } else if embed_provider == "gemini" {
             default_embed_url = "https://generativelanguage.googleapis.com/v1beta"
             default_embed_model = "text-embedding-004"
-            embed_key_fallback = first_non_empty(env.get_or("GEMINI_API_KEY", ""), env.get_or("GOOGLE_API_KEY", ""), openai_key, "")
+            embed_key_fallback = first_non_empty(cfg_env(dotenv, "GEMINI_API_KEY", ""), cfg_env(dotenv, "GOOGLE_API_KEY", ""), openai_key, "")
         } else if embed_provider == "local" {
             default_embed_url = ""
             default_embed_model = "local-hash-384"
@@ -164,28 +241,28 @@ impl MemoraConfig {
             default_embed_url = ""
             default_embed_model = "gguf-local"
         }
-        let embed_gguf_path = env.get_or("MEMORA_GGUF_PATH", "")
-        let embed_llama_lib = env.get_or("MEMORA_LLAMA_LIB", "")
-        let embed_dims = parse_env_i64(env.get_or("MEMORA_EMBED_DIMS", ""), 384)
-        let embed_key = first_non_empty(env.get_or("MEMORA_EMBED_API_KEY", ""), llm_key, embed_key_fallback, "")
+        let embed_gguf_path = cfg_env(dotenv, "MEMORA_GGUF_PATH", "")
+        let embed_llama_lib = cfg_env(dotenv, "MEMORA_LLAMA_LIB", "")
+        let embed_dims = parse_env_i64(cfg_env(dotenv, "MEMORA_EMBED_DIMS", ""), 384)
+        let embed_key = first_non_empty(cfg_env(dotenv, "MEMORA_EMBED_API_KEY", ""), llm_key, embed_key_fallback, "")
 
-        let mora_url = env.get_or("MORA_LLM_BASE_URL", "")
-        let llm_url = first_non_empty(env.get_or("MEMORA_LLM_BASE_URL", ""), mora_url, "", default_llm_url)
-        let embed_url = first_non_empty(env.get_or("MEMORA_EMBED_BASE_URL", ""), "", "", default_embed_url)
+        let mora_url = cfg_env(dotenv, "MORA_LLM_BASE_URL", "")
+        let llm_url = first_non_empty(cfg_env(dotenv, "MEMORA_LLM_BASE_URL", ""), mora_url, "", default_llm_url)
+        let embed_url = first_non_empty(cfg_env(dotenv, "MEMORA_EMBED_BASE_URL", ""), "", "", default_embed_url)
 
-        let mora_model = env.get_or("MORA_LLM_MODEL", "")
-        let llm_model = first_non_empty(env.get_or("MEMORA_LLM_MODEL", ""), mora_model, "", default_llm_model)
-        let llm_reasoning = parse_env_bool(env.get_or("MEMORA_LLM_REASONING", "false"))
+        let mora_model = cfg_env(dotenv, "MORA_LLM_MODEL", "")
+        let llm_model = first_non_empty(cfg_env(dotenv, "MEMORA_LLM_MODEL", ""), mora_model, "", default_llm_model)
+        let llm_reasoning = parse_env_bool(cfg_env(dotenv, "MEMORA_LLM_REASONING", "false"))
         var default_json_mode = "true"
         var default_max_toks: i64 = 2000
         if llm_reasoning {
             default_json_mode = "false"
             default_max_toks = 4096
         }
-        let llm_json_mode = parse_env_bool(env.get_or("MEMORA_LLM_JSON_MODE", default_json_mode))
-        let llm_max_tokens = parse_env_i64(env.get_or("MEMORA_LLM_MAX_TOKENS", ""), default_max_toks)
+        let llm_json_mode = parse_env_bool(cfg_env(dotenv, "MEMORA_LLM_JSON_MODE", default_json_mode))
+        let llm_max_tokens = parse_env_i64(cfg_env(dotenv, "MEMORA_LLM_MAX_TOKENS", ""), default_max_toks)
 
-        let dec_provider = str.lower(str.trim(first_non_empty(env.get_or("MEMORA_DECISION_LLM_PROVIDER", ""), llm_provider, "", "openai")))
+        let dec_provider = str.lower(str.trim(first_non_empty(cfg_env(dotenv, "MEMORA_DECISION_LLM_PROVIDER", ""), llm_provider, "", "openai")))
         var dec_default_url = llm_url
         if dec_provider != llm_provider {
             if dec_provider == "anthropic" {
@@ -194,14 +271,14 @@ impl MemoraConfig {
                 dec_default_url = "https://api.openai.com/v1"
             }
         }
-        let dec_url = first_non_empty(env.get_or("MEMORA_DECISION_LLM_BASE_URL", ""), dec_default_url, "", llm_url)
-        let dec_key = first_non_empty(env.get_or("MEMORA_DECISION_LLM_API_KEY", ""), llm_key, "", "")
-        let dec_model = first_non_empty(env.get_or("MEMORA_DECISION_LLM_MODEL", ""), llm_model, "", llm_model)
+        let dec_url = first_non_empty(cfg_env(dotenv, "MEMORA_DECISION_LLM_BASE_URL", ""), dec_default_url, "", llm_url)
+        let dec_key = first_non_empty(cfg_env(dotenv, "MEMORA_DECISION_LLM_API_KEY", ""), llm_key, "", "")
+        let dec_model = first_non_empty(cfg_env(dotenv, "MEMORA_DECISION_LLM_MODEL", ""), llm_model, "", llm_model)
         var dec_reasoning_str = "false"
         if llm_reasoning {
             dec_reasoning_str = "true"
         }
-        let dec_reasoning = parse_env_bool(env.get_or("MEMORA_DECISION_LLM_REASONING", dec_reasoning_str))
+        let dec_reasoning = parse_env_bool(cfg_env(dotenv, "MEMORA_DECISION_LLM_REASONING", dec_reasoning_str))
         var dec_default_json = "true"
         var dec_default_max: i64 = llm_max_tokens
         if dec_reasoning {
@@ -210,23 +287,23 @@ impl MemoraConfig {
                 dec_default_max = 4096
             }
         }
-        let dec_json_mode = parse_env_bool(env.get_or("MEMORA_DECISION_LLM_JSON_MODE", dec_default_json))
-        let dec_max_tokens = parse_env_i64(env.get_or("MEMORA_DECISION_LLM_MAX_TOKENS", ""), dec_default_max)
+        let dec_json_mode = parse_env_bool(cfg_env(dotenv, "MEMORA_DECISION_LLM_JSON_MODE", dec_default_json))
+        let dec_max_tokens = parse_env_i64(cfg_env(dotenv, "MEMORA_DECISION_LLM_MAX_TOKENS", ""), dec_default_max)
 
-        let embed_model = first_non_empty(env.get_or("MEMORA_EMBED_MODEL", ""), env.get_or("MORA_EMBED_MODEL", ""), "", default_embed_model)
+        let embed_model = first_non_empty(cfg_env(dotenv, "MEMORA_EMBED_MODEL", ""), cfg_env(dotenv, "MORA_EMBED_MODEL", ""), "", default_embed_model)
 
-        let db_path = env.get_or("MEMORA_DB_PATH", "./memora.db")
-        let qdrant_url = env.get_or("MEMORA_QDRANT_URL", "")
-        let qdrant_api_key = env.get_or("MEMORA_QDRANT_API_KEY", "")
-        let qdrant_collection = env.get_or("MEMORA_QDRANT_COLLECTION", "memora")
-        let pgvector_url = env.get_or("MEMORA_PGVECTOR_URL", "")
-        let pgvector_api_key = env.get_or("MEMORA_PGVECTOR_API_KEY", "")
-        let pgvector_table = env.get_or("MEMORA_PGVECTOR_TABLE", "memora_memories")
-        let pgvector_rpc = env.get_or("MEMORA_PGVECTOR_RPC", "match_memora_memories")
-        let neo4j_url = env.get_or("MEMORA_NEO4J_URL", "")
-        let neo4j_token = env.get_or("MEMORA_NEO4J_TOKEN", "")
-        let neo4j_database = env.get_or("MEMORA_NEO4J_DATABASE", "neo4j")
-        var vector_provider = str.lower(str.trim(env.get_or("MEMORA_VECTOR_PROVIDER", "")))
+        let db_path = cfg_env(dotenv, "MEMORA_DB_PATH", "./memora.db")
+        let qdrant_url = cfg_env(dotenv, "MEMORA_QDRANT_URL", "")
+        let qdrant_api_key = cfg_env(dotenv, "MEMORA_QDRANT_API_KEY", "")
+        let qdrant_collection = cfg_env(dotenv, "MEMORA_QDRANT_COLLECTION", "memora")
+        let pgvector_url = cfg_env(dotenv, "MEMORA_PGVECTOR_URL", "")
+        let pgvector_api_key = cfg_env(dotenv, "MEMORA_PGVECTOR_API_KEY", "")
+        let pgvector_table = cfg_env(dotenv, "MEMORA_PGVECTOR_TABLE", "memora_memories")
+        let pgvector_rpc = cfg_env(dotenv, "MEMORA_PGVECTOR_RPC", "match_memora_memories")
+        let neo4j_url = cfg_env(dotenv, "MEMORA_NEO4J_URL", "")
+        let neo4j_token = cfg_env(dotenv, "MEMORA_NEO4J_TOKEN", "")
+        let neo4j_database = cfg_env(dotenv, "MEMORA_NEO4J_DATABASE", "neo4j")
+        var vector_provider = str.lower(str.trim(cfg_env(dotenv, "MEMORA_VECTOR_PROVIDER", "")))
         if len(vector_provider) == 0 {
             if len(str.trim(qdrant_url)) > 0 {
                 vector_provider = "qdrant"
@@ -236,16 +313,16 @@ impl MemoraConfig {
                 vector_provider = "sqlite"
             }
         }
-        let server_api_key = env.get_or("MEMORA_API_KEY", "")
-        let enable_graph = parse_env_bool(env.get_or("MEMORA_ENABLE_GRAPH", "false"))
-        let enable_rerank = parse_env_bool(env.get_or("MEMORA_ENABLE_RERANK", "false"))
-        let reranker_provider = str.lower(str.trim(env.get_or("MEMORA_RERANKER_PROVIDER", "lexical")))
-        let cohere_url = env.get_or("MEMORA_COHERE_URL", "https://api.cohere.com/v2")
-        let cohere_api_key = first_non_empty(env.get_or("MEMORA_COHERE_API_KEY", ""), env.get_or("COHERE_API_KEY", ""), "", "")
-        let cohere_model = env.get_or("MEMORA_COHERE_MODEL", "rerank-v3.5")
-        let webhook_url = env.get_or("MEMORA_WEBHOOK_URL", "")
-        let webhook_secret = env.get_or("MEMORA_WEBHOOK_SECRET", "")
-        let custom_categories = env.get_or("MEMORA_CUSTOM_CATEGORIES", "")
+        let server_api_key = cfg_env(dotenv, "MEMORA_API_KEY", "")
+        let enable_graph = parse_env_bool(cfg_env(dotenv, "MEMORA_ENABLE_GRAPH", "false"))
+        let enable_rerank = parse_env_bool(cfg_env(dotenv, "MEMORA_ENABLE_RERANK", "false"))
+        let reranker_provider = str.lower(str.trim(cfg_env(dotenv, "MEMORA_RERANKER_PROVIDER", "lexical")))
+        let cohere_url = cfg_env(dotenv, "MEMORA_COHERE_URL", "https://api.cohere.com/v2")
+        let cohere_api_key = first_non_empty(cfg_env(dotenv, "MEMORA_COHERE_API_KEY", ""), cfg_env(dotenv, "COHERE_API_KEY", ""), "", "")
+        let cohere_model = cfg_env(dotenv, "MEMORA_COHERE_MODEL", "rerank-v3.5")
+        let webhook_url = cfg_env(dotenv, "MEMORA_WEBHOOK_URL", "")
+        let webhook_secret = cfg_env(dotenv, "MEMORA_WEBHOOK_SECRET", "")
+        let custom_categories = cfg_env(dotenv, "MEMORA_CUSTOM_CATEGORIES", "")
 
         return MemoraConfig {
             lang: lang,

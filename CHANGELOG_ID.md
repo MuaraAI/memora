@@ -4,6 +4,15 @@
 
 Seluruh perubahan penting pada **Memora** dicatat dalam berkas ini.
 
+## [1.2.0] - 2026-12-07
+
+### AI Offline Tanpa Internet, Auto-Load `.env` & Rilis Satu-Klik
+- **Auto-Load `.env` Otomatis + `memora init`**: Memora otomatis membaca `./.env` dan `~/.memora/.env` saat start (env OS tetap prioritas). Jalankan `memora init [--mode cloud|ollama|local|gguf]` untuk membuat `.env` siap pakai.
+- **Self-Update 1 Perintah (`memora upgrade`) + Cek Update Dashboard**: Periksa dan perbarui ke rilis terbaru langsung dari CLI atau tombol di header Web Dashboard.
+- **Embedder Lokal Tanpa Dependensi (`MEMORA_EMBED_PROVIDER=local`)**: Embedding pure-Mora (`384` dim, `1,79 ms/dok` ingest, `2,84 ms` search pada 50 dok, `0` internet/Docker/Ollama).
+- **Native GGUF C ABI (`MEMORA_EMBED_PROVIDER=gguf` & `MEMORA_LLM_PROVIDER=gguf`)**: Shim `llama.cpp` dinamis (`src/native/gguf_llama_shim.c`) via `dlopen`/`LoadLibraryA` untuk embedding dan chat/ekstraksi `.gguf` lokal.
+- **Paket Rilis Per-OS ala FluxCode**: Bundle otomatis Linux `.tar.gz`, macOS `.tar.gz`, Windows `.zip` (`Install.cmd`), binary raw, `SHA256SUMS.txt`, serta panduan Quickstart di halaman rilis.
+
 ## [1.1.0] - 2026-12-07
 
 ### Performa, Reasoning & Efisiensi Storage

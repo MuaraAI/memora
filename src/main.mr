@@ -7,6 +7,57 @@ import "./embedder/router.mr"
 import "./server/rest.mr"
 import "./mcp/server.mr"
 import "./hooks/runner.mr"
+schema GhLatestRelease {
+    tag_name: str
+    html_url: str
+}
+
+fn default_dotenv_template(mode: str) -> str {
+    let m = str.lower(str.trim(mode))
+    if m == "local" {
+        return "# Memora Zero-Internet Offline Config (auto-loaded from ./.env or ~/.memora/.env)\n" +
+        "MEMORA_LANG=en\n" +
+        "MEMORA_EMBED_PROVIDER=local\n" +
+        "MEMORA_EMBED_DIMS=384\n" +
+        "MEMORA_ENABLE_RERANK=true\n" +
+        "MEMORA_DB_PATH=./memora.db\n"
+    }
+    if m == "ollama" {
+        return "# Memora Local Ollama Config (auto-loaded from ./.env or ~/.memora/.env)\n" +
+        "MEMORA_LANG=en\n" +
+        "MEMORA_LLM_PROVIDER=openai\n" +
+        "MEMORA_LLM_BASE_URL=http://127.0.0.1:11434/v1\n" +
+        "MEMORA_LLM_API_KEY=ollama\n" +
+        "MEMORA_LLM_MODEL=qwen2.5:3b\n" +
+        "MEMORA_EMBED_PROVIDER=ollama\n" +
+        "MEMORA_EMBED_BASE_URL=http://127.0.0.1:11434\n" +
+        "MEMORA_EMBED_MODEL=all-minilm\n" +
+        "MEMORA_DB_PATH=./memora.db\n"
+    }
+    if m == "gguf" {
+        return "# Memora Native GGUF C FFI Config (auto-loaded from ./.env or ~/.memora/.env)\n" +
+        "MEMORA_LANG=en\n" +
+        "MEMORA_EMBED_PROVIDER=gguf\n" +
+        "MEMORA_GGUF_PATH=/path/to/all-minilm.gguf\n" +
+        "MEMORA_LLM_PROVIDER=gguf\n" +
+        "MEMORA_LLM_GGUF_PATH=/path/to/qwen2.5-1.5b-instruct.gguf\n" +
+        "MEMORA_LLAMA_LIB=/usr/local/lib/ollama/libllama.so\n" +
+        "MEMORA_EMBED_DIMS=384\n" +
+        "MEMORA_DB_PATH=./memora.db\n"
+    }
+    return "# Memora Cloud / OpenAI-Compatible Config (auto-loaded from ./.env or ~/.memora/.env)\n" +
+    "MEMORA_LANG=en\n" +
+    "MEMORA_LLM_PROVIDER=openai\n" +
+    "MEMORA_LLM_BASE_URL=https://api.openai.com/v1\n" +
+    "MEMORA_LLM_API_KEY=sk-your-api-key\n" +
+    "MEMORA_LLM_MODEL=gpt-4o-mini\n" +
+    "MEMORA_EMBED_PROVIDER=openai\n" +
+    "MEMORA_EMBED_BASE_URL=https://api.openai.com/v1\n" +
+    "MEMORA_EMBED_API_KEY=sk-your-api-key\n" +
+    "MEMORA_EMBED_MODEL=text-embedding-3-small\n" +
+    "MEMORA_DB_PATH=./memora.db\n"
+}
+
 fn flag_val(args: list[str], flag: str, fallback: str) -> str {
     let n = len(args)
     var i = 0
@@ -66,11 +117,61 @@ fn main() {
 
     let cmd = args[0]
     if cmd == "version" || cmd == "--version" || cmd == "-v" {
-        print("memora 1.1.0")
+        print("memora 1.2.0")
         return
     }
     if cmd == "help" || cmd == "--help" || cmd == "-h" {
         print(usage_text(lang))
+        return
+    }
+
+    if cmd == "init" {
+        let mode = flag_val(args, "--mode", "cloud")
+        let force = has_flag(args, "--force")
+        if fs.exists(".env") && !force {
+            print("Found existing .env (pass --force to overwrite). Memora auto-loads ./.env and ~/.memora/.env automatically.")
+            return
+        }
+        fs.write(".env", default_dotenv_template(mode))
+        print("Created .env (mode=" + mode + "). Edit it if needed, then run: memora serve")
+        return
+    }
+
+    if cmd == "upgrade" {
+        var hdrs: map[str, str] = {}
+        hdrs["User-Agent"] = "memora-cli"
+        var opts: map[str, str] = {}
+        opts["timeout_ms"] = "15000"
+        let resp = http.request_ex("GET", "https://api.github.com/repos/MuaraAI/memora/releases/latest", hdrs, "", opts)
+        if resp.status < 200 || resp.status >= 300 {
+            io.eprint("Failed to check latest release (HTTP " + int_to_str(resp.status) + ")")
+            os.exit(1)
+        }
+        let rel = json.parse(resp.body, GhLatestRelease)
+        let latest = str.trim(rel.tag_name)
+        if latest == "v1.2.0" || len(latest) == 0 {
+            print("Memora is already up to date (v1.2.0).")
+            return
+        }
+        print("New Memora release available: " + latest + " (" + rel.html_url + ")")
+        let is_win = len(env.get_or("OS", "")) > 0 && str.contains(str.lower(env.get_or("OS", "")), "windows")
+        if is_win {
+            print("Updating via install.ps1...")
+            let ps_res = proc.run("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", "irm https://memora.muaraai.com/install.ps1 | iex"])
+            print(ps_res.stdout)
+            if ps_res.status != 0 {
+                io.eprint(ps_res.stderr)
+                os.exit(1)
+            }
+        } else {
+            print("Updating via install.sh...")
+            let sh_res = proc.run("sh", ["-c", "curl -fsSL https://memora.muaraai.com/install.sh | sh"])
+            print(sh_res.stdout)
+            if sh_res.status != 0 {
+                io.eprint(sh_res.stderr)
+                os.exit(1)
+            }
+        }
         return
     }
 

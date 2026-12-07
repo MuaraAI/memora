@@ -4,7 +4,7 @@
   <img src="website/assets/logo.svg" alt="Memora logo" width="64" height="64" />
 </p>
 
-# Memora (`v1.1.0`)
+# Memora (`v1.2.0`)
 
 **Memora** is an **Always-On AI Second Brain** compatible with Mem0 API patterns, written **100% in [Mora](https://github.com/MuaraAI/Mora) (`.mr`)** by **MuaraAI**.
 
@@ -83,11 +83,12 @@ mora build --native -o memora
 ./memora version
 ```
 
-### 3. Configure Environment
+### 3. Configure Environment (Auto-Loaded from `.env`)
 
 ```bash
-cp .env.example .env
-# Edit .env with your API key and preferred MEMORA_LANG (en | id)
+./memora init                    # Creates .env (or --mode ollama | local | gguf)
+# Edit .env with your API key, or run 100% offline with --mode local
+# Update anytime in 1 command: ./memora upgrade
 ```
 
 ### 3. Run REST Server, MCP Server, or CLI

@@ -62,23 +62,65 @@ jobs:
         if: runner.os != 'Windows'
         shell: bash
         run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
           mora --version
           mora check
           mora test
           mora build --native --portable -o ${{ matrix.bin_name }}
           shasum -a 256 ${{ matrix.bin_name }} > ${{ matrix.bin_name }}.sha256
 
+          PKG_DIR="pkg-${{ matrix.target }}"
+          mkdir -p "$PKG_DIR"
+          cp ${{ matrix.bin_name }} "$PKG_DIR/memora"
+          chmod +x "$PKG_DIR/memora"
+          cp .env.example README.md "$PKG_DIR/"
+          cat <<'EOF' > "$PKG_DIR/install.sh"
+          #!/usr/bin/env bash
+          set -euo pipefail
+          DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+          DEST="${HOME}/.local/bin"
+          mkdir -p "$DEST"
+          cp "$DIR/memora" "$DEST/memora"
+          chmod +x "$DEST/memora"
+          echo "Installed memora to $DEST/memora"
+          echo "Next: run 'memora init' (or copy .env.example to .env) and 'memora serve'"
+          EOF
+          chmod +x "$PKG_DIR/install.sh"
+          tar -czf "memora-${TAG}-${{ matrix.target }}.tar.gz" -C "$PKG_DIR" .
+          shasum -a 256 "memora-${TAG}-${{ matrix.target }}.tar.gz" >> ${{ matrix.bin_name }}.sha256
+
       - name: Check, test, and build (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
+          $TAG = "${{ inputs.tag || github.ref_name }}"
           mora --version
           mora check
           mora test
           mora build -o ${{ matrix.bin_name }}
           $h = (Get-FileHash -Algorithm SHA256 ${{ matrix.bin_name }}).Hash.ToLower()
           "$h  ${{ matrix.bin_name }}" | Out-File -FilePath "${{ matrix.bin_name }}.sha256" -Encoding ascii
+
+          $PKG_DIR = "pkg-${{ matrix.target }}"
+          New-Item -ItemType Directory -Force -Path $PKG_DIR | Out-Null
+          Copy-Item ${{ matrix.bin_name }} "$PKG_DIR\memora.exe"
+          Copy-Item .env.example "$PKG_DIR\.env.example"
+          Copy-Item README.md "$PKG_DIR\README.md"
+          @"
+          @echo off
+          setlocal
+          set "DEST=%LOCALAPPDATA%\Programs\Memora\bin"
+          if not exist "%DEST%" mkdir "%DEST%"
+          copy /Y "%~dp0memora.exe" "%DEST%\memora.exe" >nul
+          echo Installed memora.exe to %DEST%\memora.exe
+          echo Add %DEST% to your PATH, then run: memora init ^&^& memora serve
+          pause
+          "@ | Out-File -FilePath "$PKG_DIR\Install.cmd" -Encoding ascii
+          $ZIP = "memora-$TAG-${{ matrix.target }}.zip"
+          Compress-Archive -Path "$PKG_DIR\*" -DestinationPath $ZIP -Force
+          $zh = (Get-FileHash -Algorithm SHA256 $ZIP).Hash.ToLower()
+          "$zh  $ZIP" | Out-File -FilePath "${{ matrix.bin_name }}.sha256" -Encoding ascii -Append
 
       - name: Upload release asset
         uses: actions/upload-artifact@v4
@@ -87,6 +129,8 @@ jobs:
           path: |
             ${{ matrix.bin_name }}
             ${{ matrix.bin_name }}.sha256
+            memora-*.tar.gz
+            memora-*.zip
 
   publish:
     needs: build
@@ -101,19 +145,52 @@ jobs:
           path: dist
           merge-multiple: true
 
-      - name: Combine SHA256SUMS.txt
+      - name: Combine SHA256SUMS.txt & Generate Release Notes
         run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
           cat dist/*.sha256 > dist/SHA256SUMS.txt
           ls -lh dist/
+          cat <<EOF > RELEASE_NOTES.md
+          ## Download
+
+          | System | File | Install |
+          | --- | --- | --- |
+          | Linux x86_64 | \`memora-${TAG}-linux-x86_64.tar.gz\` | Extract and run \`./install.sh\` (or download raw \`memora-linux-x86_64\`) |
+          | macOS arm64 | \`memora-${TAG}-macos-arm64.tar.gz\` | Extract and run \`./install.sh\` (or download raw \`memora-macos-arm64\`) |
+          | Windows x64 | \`memora-${TAG}-windows-x86_64.zip\` | Extract and run \`memora.exe\` or \`Install.cmd\` |
+
+          ## Quickstart (30 Seconds)
+
+          1. **Create config (auto-loaded from \`./.env\` or \`~/.memora/.env\`)**:
+             \`\`\`bash
+             memora init                   # Cloud OpenAI-compatible template
+             memora init --mode ollama     # Local Ollama template
+             memora init --mode local      # 100% offline zero-dependency mode
+             \`\`\`
+          2. **Start Memora REST API + Web Dashboard (\`http://127.0.0.1:8000\`)**:
+             \`\`\`bash
+             memora serve
+             \`\`\`
+          3. **Already installed? Self-update in 1 command**:
+             \`\`\`bash
+             memora upgrade
+             \`\`\`
+
+          ---
+          EOF
+          cat CHANGELOG.md >> RELEASE_NOTES.md
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.tag || github.ref_name }}
           name: "Memora ${{ inputs.tag || github.ref_name }}"
-          body_path: CHANGELOG.md
+          body_path: RELEASE_NOTES.md
           files: |
             dist/memora-linux-x86_64
             dist/memora-macos-arm64
             dist/memora-windows-x86_64.exe
+            dist/memora-*-linux-x86_64.tar.gz
+            dist/memora-*-macos-arm64.tar.gz
+            dist/memora-*-windows-x86_64.zip
             dist/SHA256SUMS.txt

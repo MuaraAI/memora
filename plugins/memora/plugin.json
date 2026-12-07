@@ -1,6 +1,6 @@
 {
   "name": "memora",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Persistent Mem0-compatible memory layer for AI agents (vector + graph + history) powered by Mora.",
   "author": {
     "name": "MuaraAI",
