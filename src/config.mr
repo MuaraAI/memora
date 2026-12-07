@@ -8,6 +8,8 @@ schema LlmConfig {
     max_tokens: i64
     reasoning_mode: bool
     json_mode: bool
+    gguf_path: str
+    llama_lib: str
 }
 
 schema EmbedderConfig {
@@ -137,7 +139,12 @@ impl MemoraConfig {
             provider_fallback_key = anthropic_key
             default_llm_url = "https://api.anthropic.com/v1"
             default_llm_model = "claude-3-5-haiku-latest"
+        } else if llm_provider == "gguf" {
+            default_llm_url = ""
+            default_llm_model = "gguf-local"
         }
+        let llm_gguf_path = first_non_empty(env.get_or("MEMORA_LLM_GGUF_PATH", ""), env.get_or("MEMORA_GGUF_PATH", ""), "", "")
+        let llm_llama_lib = env.get_or("MEMORA_LLAMA_LIB", "")
         let llm_key = first_non_empty(env.get_or("MEMORA_LLM_API_KEY", ""), mora_key, provider_fallback_key, "")
         let embed_provider = str.lower(str.trim(env.get_or("MEMORA_EMBED_PROVIDER", "openai")))
         var default_embed_url = first_non_empty(env.get_or("MORA_LLM_BASE_URL", ""), "", "", "https://api.openai.com/v1")
@@ -250,7 +257,9 @@ impl MemoraConfig {
                 temperature: 0.1,
                 max_tokens: llm_max_tokens,
                 reasoning_mode: llm_reasoning,
-                json_mode: llm_json_mode
+                json_mode: llm_json_mode,
+                gguf_path: llm_gguf_path,
+                llama_lib: llm_llama_lib
             }
             ,
             decision_llm: LlmConfig {
@@ -261,7 +270,9 @@ impl MemoraConfig {
                 temperature: 0.1,
                 max_tokens: dec_max_tokens,
                 reasoning_mode: dec_reasoning,
-                json_mode: dec_json_mode
+                json_mode: dec_json_mode,
+                gguf_path: llm_gguf_path,
+                llama_lib: llm_llama_lib
             }
             ,
             embedder: EmbedderConfig {

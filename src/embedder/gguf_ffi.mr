@@ -1,7 +1,6 @@
 import "../types.mr"
 import "../traits.mr"
 extern fn memora_gguf_embed_json(lib_path: str, model_path: str, text: str, max_dims: i64) -> str
-
 schema GgufFfiEmbedder {
     model_path: str
     lib_path: str

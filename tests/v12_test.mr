@@ -4,6 +4,7 @@ import "../src/traits.mr"
 import "../src/embedder/local.mr"
 import "../src/embedder/gguf_ffi.mr"
 import "../src/embedder/router.mr"
+import "../src/llm/router.mr"
 import "../src/memory.mr"
 schema V12DummyLlm {
     tag: str
@@ -83,4 +84,23 @@ test "v12 runtime embedder routes local and gguf providers" {
     if fs.exists(db_path) {
         fs.remove(db_path)
     }
+}
+
+test "v12 runtime llm routes gguf provider with clear error when path missing" {
+    let llm_cfg = LlmConfig {
+        provider: "gguf",
+        base_url: "",
+        api_key: "",
+        model: "gguf-local",
+        temperature: 0.1,
+        max_tokens: 512,
+        reasoning_mode: false,
+        json_mode: false,
+        gguf_path: "",
+        llama_lib: ""
+    }
+    let llm_router = RuntimeLlm { config: llm_cfg }
+    let res = llm_router.complete_json("Return JSON", "I like Rust")
+    assert(res.is_err())
+    assert(str.contains(res.err().unwrap_or(""), "MEMORA_LLM_GGUF_PATH"))
 }

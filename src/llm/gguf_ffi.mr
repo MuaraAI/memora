@@ -1,0 +1,28 @@
+import "../config.mr"
+import "../prompts.mr"
+import "../traits.mr"
+extern fn memora_gguf_chat_json(lib_path: str, model_path: str, system_prompt: str, user_prompt: str, max_tokens: i64) -> str
+schema GgufFfiLlm {
+    config: LlmConfig
+}
+
+impl LlmClient for GgufFfiLlm {
+    fn complete_json(self, system_prompt: str, user_prompt: str) -> Result[str, str] {
+        let mpath = str.trim(self.config.gguf_path)
+        if len(mpath) == 0 {
+            return Err("GGUF LLM requires MEMORA_LLM_GGUF_PATH (or MEMORA_GGUF_PATH) to point to a local .gguf model file")
+        }
+        if !fs.exists(mpath) {
+            return Err("GGUF LLM model file not found: " + mpath)
+        }
+        var lib = str.trim(self.config.llama_lib)
+        if len(lib) == 0 {
+            lib = "libllama.so"
+        }
+        let raw = memora_gguf_chat_json(lib, mpath, system_prompt, user_prompt, self.config.max_tokens)
+        if str.starts_with(raw, "ERR:") {
+            return Err(str.slice(raw, 4, len(raw)))
+        }
+        return Ok(strip_json_fences(raw))
+    }
+}

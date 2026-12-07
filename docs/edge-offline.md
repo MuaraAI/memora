@@ -26,11 +26,13 @@ In `local` mode, Memora computes deterministic L2-normalized word, bigram, and c
 
 ## Mode 2: Local Neural GGUF via `llama.cpp` C FFI (`gguf`)
 
-If you have `libllama.so` / `libllama.dylib` / `llama.dll` (e.g., from `llama.cpp` or Ollama's `/usr/local/lib/ollama/libllama.so`) and a `.gguf` embedding model file:
+If you have `libllama.so` / `libllama.dylib` / `llama.dll` (e.g., from `llama.cpp` or Ollama's `/usr/local/lib/ollama/libllama.so`) and local `.gguf` model files (embeddings and/or LLM):
 
 ```bash
 export MEMORA_EMBED_PROVIDER=gguf
 export MEMORA_GGUF_PATH=/path/to/all-minilm-l6-v2.gguf
+export MEMORA_LLM_PROVIDER=gguf
+export MEMORA_LLM_GGUF_PATH=/path/to/qwen2.5-1.5b-instruct-q4_k_m.gguf
 export MEMORA_LLAMA_LIB=/usr/local/lib/ollama/libllama.so
 export MEMORA_EMBED_DIMS=384
 

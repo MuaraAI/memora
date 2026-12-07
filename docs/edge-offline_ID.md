@@ -26,11 +26,13 @@ Pada mode `local`, Memora menghitung embedding kata, bigram, dan char-trigram L2
 
 ## Mode 2: Neural GGUF Lokal via `llama.cpp` C FFI (`gguf`)
 
-Jika sudah memiliki `libllama.so` / `libllama.dylib` / `llama.dll` (mis. dari `llama.cpp` atau `/usr/local/lib/ollama/libllama.so`) dan file model embedding `.gguf`:
+Jika sudah memiliki `libllama.so` / `libllama.dylib` / `llama.dll` (mis. dari `llama.cpp` atau `/usr/local/lib/ollama/libllama.so`) dan file model `.gguf` lokal (embedding dan/atau LLM):
 
 ```bash
 export MEMORA_EMBED_PROVIDER=gguf
 export MEMORA_GGUF_PATH=/path/to/all-minilm-l6-v2.gguf
+export MEMORA_LLM_PROVIDER=gguf
+export MEMORA_LLM_GGUF_PATH=/path/to/qwen2.5-1.5b-instruct-q4_k_m.gguf
 export MEMORA_LLAMA_LIB=/usr/local/lib/ollama/libllama.so
 export MEMORA_EMBED_DIMS=384
 
