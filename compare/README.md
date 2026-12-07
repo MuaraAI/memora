@@ -25,6 +25,24 @@ Workload (654 operations): 500 memory inserts + 500 `history` audit rows, top-10
 | **Total Workload** | **103 ms** | 226 ms | 339 ms (~3.3x slower) |
 | **Throughput** | **6,350 ops/sec** | 2,894 ops/sec | 1,929 ops/sec |
 
+## Local Ollama Head-to-Head Results (`v1.1.0`, Zero Internet Latency)
+
+![Memora vs Mem0 Local Ollama Benchmark (v1.1.0)](benchmark_local.svg)
+
+Measured locally on `v1.1.0` against Ollama (`http://127.0.0.1:11434/v1`) using **`muara-arus-1:latest`** + **`all-minilm`** (`384` dims):
+
+| Metric | Memora (`v1.1.0` Native REST) | Mem0 (`v2.2.1` Python SDK + Qdrant) |
+| --- | ---: | ---: |
+| **Startup / Init Time** | **25.8 ms** | 631.8 ms (~24.5x slower) |
+| **Idle RAM (`VmRSS`)** | **4.50 MB** | 108.50 MB (~24.1x larger) |
+| **Peak RAM (`VmHWM`)** | **5.92 MB** | 111.09 MB (~18.8x larger) |
+| **Add 1 Rich Conv (`infer=true`)** | **6,624.1 ms** *(0 retries)* | 32,428.4 ms (~4.9x slower) |
+| **Extracted Facts** | **6 facts** | 2 facts |
+| **Semantic Search Avg (6 queries)** | **12.3 ms** | 17.1 ms (~1.4x slower) |
+| **CRUD `update` (re-embed)** | **15.2 ms** | 23.4 ms |
+| **CRUD `history` / `delete`** | **0.8 / 0.9 ms** *(HTTP)* | 1.3 / 1.1 ms *(in-process)* |
+| **File Ingest 3 Chunks (`infer=false`)** | 468.1 ms | **420.3 ms** |
+
 ## Real-API Head-to-Head Results (`v1.0.0`)
 
 ![Memora vs Mem0 Real-API Benchmark (v1.0.0)](benchmark_real_api.svg)

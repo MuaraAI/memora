@@ -25,6 +25,24 @@ Beban kerja (654 operasi): 500 insert memori + 500 baris audit `history`, pencar
 | **Total Beban Kerja** | **103 ms** | 226 ms | 339 ms (~3,3x lebih lambat) |
 | **Throughput** | **6.350 ops/detik** | 2.894 ops/detik | 1.929 ops/detik |
 
+## Hasil Uji Ollama Lokal Head-to-Head (`v1.1.0`, 0 Internet Latency)
+
+![Benchmark Ollama Lokal Memora vs Mem0 (v1.1.0)](benchmark_local.svg)
+
+Diukur secara lokal pada **`v1.1.0`** menggunakan Ollama (`http://127.0.0.1:11434/v1`) dengan **`muara-arus-1:latest`** + **`all-minilm`** (`384` dim):
+
+| Metrik | Memora (`v1.1.0` Native REST) | Mem0 (`v2.2.1` Python SDK + Qdrant) |
+| --- | ---: | ---: |
+| **Startup / Init Time** | **25,8 ms** | 631,8 ms (~24,5x lebih lambat) |
+| **RAM Idle (`VmRSS`)** | **4,50 MB** | 108,50 MB (~24,1x lebih besar) |
+| **RAM Puncak (`VmHWM`)** | **5,92 MB** | 111,09 MB (~18,8x lebih besar) |
+| **Add 1 Conv (`infer=true`)** | **6.624,1 ms** *(0 retry)* | 32.428,4 ms (~4,9x lebih lambat) |
+| **Fakta Terekstrak** | **6 fakta** | 2 fakta |
+| **Rata-rata Search (6 query)** | **12,3 ms** | 17,1 ms (~1,4x lebih lambat) |
+| **CRUD `update` (re-embed)** | **15,2 ms** | 23,4 ms |
+| **CRUD `history` / `delete`** | **0,8 / 0,9 ms** *(HTTP)* | 1,3 / 1,1 ms *(in-process)* |
+| **Ingest File 3 Chunk (`infer=false`)** | 468,1 ms | **420,3 ms** |
+
 ## Hasil Uji Real-API Head-to-Head (`v1.0.0`)
 
 ![Benchmark Real-API Memora vs Mem0 (v1.0.0)](benchmark_real_api.svg)

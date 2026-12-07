@@ -22,6 +22,12 @@ It compiles into **1 single zero-dependency native binary (< 500 KB, ~4.45 MB id
 
 > **Honest trade-off**: Mem0 offers 20+ enterprise vector DB connectors (`Pinecone`, `Weaviate`, `Milvus`, etc.). Memora focuses on the core stack (**SQLite WAL, Qdrant, pgvector/Supabase, Neo4j**) to stay ultra-lightweight and instant-on.
 
+### Local-Model Head-to-Head Benchmark (`v1.1.0`, Zero Internet Latency)
+
+![Memora vs Mem0 Local Ollama Benchmark (v1.1.0)](compare/benchmark_local.svg)
+
+Tested locally on `v1.1.0` with Ollama (**`muara-arus-1:latest`** + **`all-minilm`** `384` dims): Memora started in **25.8 ms** (vs **631.8 ms**), used **5.92 MB** peak RAM (vs **111.09 MB**, **18.8x smaller**), finished `add(infer=true)` in **6.62 s** (vs **32.43 s**, **4.9x faster**), and averaged **12.3 ms** search latency (vs **17.1 ms**) while hitting Top-1 accurately on Rust & Neovim queries.
+
 ### Real-API Head-to-Head Benchmark (`v1.0.0`)
 
 ![Memora vs Mem0 Real-API Benchmark (v1.0.0)](compare/benchmark_real_api.svg)

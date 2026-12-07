@@ -22,6 +22,12 @@ Memora dikompilasi menjadi **1 binary native tanpa dependensi (< 500 KB, ~4.45 M
 
 > **Trade-off jujur**: Mem0 punya 20+ konektor vector DB enterprise (`Pinecone`, `Weaviate`, `Milvus`, dll.). Memora fokus pada stack inti paling populer (**SQLite WAL, Qdrant, pgvector/Supabase, Neo4j**) agar tetap super ringan dan instan.
 
+### Benchmark Model Lokal Head-to-Head (`v1.1.0`, 0 Internet Latency)
+
+![Benchmark Ollama Lokal Memora vs Mem0 (v1.1.0)](compare/benchmark_local.svg)
+
+Diuji lokal pada `v1.1.0` dengan Ollama (**`muara-arus-1:latest`** + **`all-minilm`** `384` dim): Memora start dalam **25,8 ms** (vs **631,8 ms**), memakai **5,92 MB** RAM puncak (vs **111,09 MB**, **18,8x lebih hemat**), menyelesaikan `add(infer=true)` dalam **6,62 detik** (vs **32,43 detik**, **4,9x lebih cepat**), dan rata-rata search **12,3 ms** (vs **17,1 ms**) dengan Top-1 akurat pada query Rust & Neovim.
+
 ### Benchmark Real-API Head-to-Head (`v1.0.0`)
 
 ![Benchmark Real-API Memora vs Mem0 (v1.0.0)](compare/benchmark_real_api.svg)
