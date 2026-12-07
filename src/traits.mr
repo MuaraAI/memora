@@ -5,6 +5,7 @@ trait LlmClient {
 
 trait Embedder {
     fn embed(self, text: str) -> Result[list[f32], str]
+    fn embed_batch(self, texts: list[str]) -> Result[list[list[f32]], str]
 }
 
 trait Reranker {

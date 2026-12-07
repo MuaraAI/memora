@@ -63,13 +63,18 @@ class MockOpenAiHandler(http.server.BaseHTTPRequestHandler):
             return
 
         if self.path.endswith("/embeddings"):
-            txt = str(req.get("input", "")).lower()
-            v = [0.1, 0.1, 0.1, 0.1]
-            if "nasi" in txt or "food" in txt:
-                v[0] = 1.0
-            if "mora" in txt or "compiler" in txt:
-                v[1] = 1.0
-            resp = {"data": [{"embedding": v}]}
+            raw_input = req.get("input", "")
+            inputs = raw_input if isinstance(raw_input, list) else [raw_input]
+            data_items = []
+            for item in inputs:
+                txt = str(item).lower()
+                v = [0.1, 0.1, 0.1, 0.1]
+                if "nasi" in txt or "food" in txt:
+                    v[0] = 1.0
+                if "mora" in txt or "compiler" in txt:
+                    v[1] = 1.0
+                data_items.append({"embedding": v})
+            resp = {"data": data_items}
             out = json.dumps(resp).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "application/json")

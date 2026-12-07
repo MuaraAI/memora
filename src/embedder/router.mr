@@ -107,4 +107,25 @@ impl Embedder for RuntimeEmbedder {
         let compat = OpenAiCompatEmbedder { config: self.config }
         return compat.embed(text)
     }
+
+    fn embed_batch(self, texts: list[str]) -> Result[list[list[f32]], str] {
+        var out: list[list[f32]] = []
+        if len(texts) == 0 {
+            return Ok(out)
+        }
+        let provider = str.lower(str.trim(self.config.provider))
+        let base = router_trim_slash(self.config.base_url)
+        if provider == "gemini" || (provider == "ollama" && !str.ends_with(base, "/v1")) {
+            for t in texts {
+                let r = self.embed(t)
+                if r.is_err() {
+                    return Err(r.err().unwrap_or("Embedder error"))
+                }
+                out.push(r.unwrap_or([]))
+            }
+            return Ok(out)
+        }
+        let compat = OpenAiCompatEmbedder { config: self.config }
+        return compat.embed_batch(texts)
+    }
 }

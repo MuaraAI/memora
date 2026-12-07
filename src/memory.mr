@@ -441,18 +441,25 @@ impl[L: LlmClient, E: Embedder] Memora[L, E] {
             return Ok(AddResponse { results: results })
         }
 
-        // Gather existing candidate memories per fact (deduplicated)
+        // Gather existing candidate memories per fact (batched embedding + deduplicated)
         var fact_embeddings: map[str, list[f32]] = {}
         var existing_by_id: map[str, MemoryItem] = {}
         var existing_order: list[str] = []
         var empty_filter: map[str, str] = {}
 
-        for fact in facts {
-            let emb_res = self.embedder.embed(fact)
-            if emb_res.is_err() {
-                return Err(emb_res.err().unwrap_or("Embedding failed"))
-            }
-            let emb = emb_res.unwrap_or([])
+        let batch_res = self.embedder.embed_batch(facts)
+        if batch_res.is_err() {
+            return Err(batch_res.err().unwrap_or("Embedding failed"))
+        }
+        let batch_vecs = batch_res.unwrap_or([])
+        if len(batch_vecs) != len(facts) {
+            return Err("Batch embedding count mismatch")
+        }
+
+        var fi = 0
+        while fi < len(facts) {
+            let fact = facts[fi]
+            let emb = batch_vecs[fi]
             fact_embeddings[fact] = emb
 
             let hits = self.vector_store.search(emb, scope, empty_filter, self.config.top_k_candidates, 0.0, ts)
@@ -469,129 +476,148 @@ impl[L: LlmClient, E: Embedder] Memora[L, E] {
                     existing_by_id[hit.id] = hit
                 }
             }
+            fi = fi + 1
         }
 
-        // Map real UUIDs to temporary integer string IDs ("0", "1", ...)
-        var temp_to_real: map[str, str] = {}
-        var prompt_existing: list[ExistingPromptItem] = []
-        var idx = 0
-        for real_id in existing_order {
-            let tid = int_to_str(idx)
-            temp_to_real[tid] = real_id
-            let item = existing_by_id[real_id]
-            prompt_existing.push(ExistingPromptItem { id: tid, text: item.memory })
-            idx = idx + 1
-        }
-
-        var update_prompt = build_update_memory_prompt(json.stringify(prompt_existing), json.stringify(facts))
         let custom_update_prompt = str.trim(opts.custom_update_memory_prompt.unwrap_or(""))
-        if len(custom_update_prompt) > 0 {
-            update_prompt = build_custom_update_memory_prompt(custom_update_prompt, json.stringify(prompt_existing), json.stringify(facts))
-        }
-        let upd_raw_res = self.llm.complete_json("You are a smart memory manager. Return ONLY valid JSON.", update_prompt)
-        if upd_raw_res.is_err() {
-            return Err(upd_raw_res.err().unwrap_or("Memory reconciliation failed"))
-        }
-        let upd_raw = strip_json_fences(upd_raw_res.unwrap_or("{}"))
-        if !str.starts_with(upd_raw, "{") {
-            return Err("Failed to parse memory update JSON: expected JSON object")
-        }
-        let parsed_upd = json.parse(upd_raw, LlmUpdateResponse)
-        let actions = parsed_upd.memory
-
-        for act in actions {
-            let ev_type = str.upper(str.trim(act.event))
-            if ev_type == "NONE" || len(str.trim(act.text)) == 0 {
-                continue
-            }
-            if ev_type == "ADD" {
-                var emb: list[f32] = []
-                if has_vec_key(fact_embeddings, act.text) {
-                    emb = fact_embeddings[act.text]
-                } else {
-                    let er = self.embedder.embed(act.text)
-                    if er.is_ok() {
-                        emb = er.unwrap_or([])
-                    }
+        if len(existing_order) == 0 && len(custom_update_prompt) == 0 {
+            for fact in facts {
+                if len(str.trim(fact)) == 0 {
+                    continue
                 }
+                let emb = fact_embeddings[fact]
                 var add_meta = metadata
                 if !has_str_key(add_meta, "category") {
-                    let cat_opt = infer_category(act.text, cats)
+                    let cat_opt = infer_category(fact, cats)
                     if cat_opt.is_some() {
                         add_meta["category"] = cat_opt.unwrap_or("")
                     }
                 }
-                let ev = self.create_memory(act.text, emb, scope, add_meta, expiration_date, ts)
+                let ev = self.create_memory(fact, emb, scope, add_meta, expiration_date, ts)
                 results.push(ev)
-            } else if ev_type == "UPDATE" {
-                if !has_str_key(temp_to_real, act.id) {
+            }
+        } else {
+            // Map real UUIDs to temporary integer string IDs ("0", "1", ...)
+            var temp_to_real: map[str, str] = {}
+            var prompt_existing: list[ExistingPromptItem] = []
+            var idx = 0
+            for real_id in existing_order {
+                let tid = int_to_str(idx)
+                temp_to_real[tid] = real_id
+                let item = existing_by_id[real_id]
+                prompt_existing.push(ExistingPromptItem { id: tid, text: item.memory })
+                idx = idx + 1
+            }
+
+            var update_prompt = build_update_memory_prompt(json.stringify(prompt_existing), json.stringify(facts))
+            if len(custom_update_prompt) > 0 {
+                update_prompt = build_custom_update_memory_prompt(custom_update_prompt, json.stringify(prompt_existing), json.stringify(facts))
+            }
+            let upd_raw_res = self.llm.complete_json("You are a smart memory manager. Return ONLY valid JSON.", update_prompt)
+            if upd_raw_res.is_err() {
+                return Err(upd_raw_res.err().unwrap_or("Memory reconciliation failed"))
+            }
+            let upd_raw = strip_json_fences(upd_raw_res.unwrap_or("{}"))
+            if !str.starts_with(upd_raw, "{") {
+                return Err("Failed to parse memory update JSON: expected JSON object")
+            }
+            let parsed_upd = json.parse(upd_raw, LlmUpdateResponse)
+            let actions = parsed_upd.memory
+
+            for act in actions {
+                let ev_type = str.upper(str.trim(act.event))
+                if ev_type == "NONE" || len(str.trim(act.text)) == 0 {
                     continue
                 }
-                let real_id = temp_to_real[act.id]
-                let prev_opt = self.vector_store.get(real_id)
-                if prev_opt.is_none() {
-                    continue
-                }
-                let prev_item = prev_opt.unwrap_or(MemoryItem {
-                        id: real_id, memory: "", hash: "", user_id: None, agent_id: None, run_id: None,
-                        metadata: metadata, created_at: ts, updated_at: ts, expiration_date: None, score: None
+                if ev_type == "ADD" {
+                    var emb: list[f32] = []
+                    if has_vec_key(fact_embeddings, act.text) {
+                        emb = fact_embeddings[act.text]
+                    } else {
+                        let er = self.embedder.embed(act.text)
+                        if er.is_ok() {
+                            emb = er.unwrap_or([])
+                        }
                     }
-                )
-                let er = self.embedder.embed(act.text)
-                if er.is_err() {
-                    return Err(er.err().unwrap_or("Embedding failed"))
-                }
-                let emb = er.unwrap_or([])
-                let new_hash = crypto.sha256(act.text)
-                self.vector_store.update(real_id, act.text, new_hash, emb, ts)
-                let updated_item = MemoryItem {
-                    id: real_id,
-                    memory: act.text,
-                    hash: new_hash,
-                    user_id: prev_item.user_id,
-                    agent_id: prev_item.agent_id,
-                    run_id: prev_item.run_id,
-                    metadata: prev_item.metadata,
-                    created_at: prev_item.created_at,
-                    updated_at: ts,
-                    expiration_date: prev_item.expiration_date,
-                    score: None
-                }
-                self.sync_remote_upsert(updated_item, emb)
-                self.history_store.add_history(real_id, Some(prev_item.memory), Some(act.text), "UPDATE", prev_item.created_at, ts, 0, actor_from_scope(scope), Some("user"))
-                let _ = self.webhook.emit("UPDATE", updated_item, ts)
-                results.push(MemoryEventResult {
+                    var add_meta = metadata
+                    if !has_str_key(add_meta, "category") {
+                        let cat_opt = infer_category(act.text, cats)
+                        if cat_opt.is_some() {
+                            add_meta["category"] = cat_opt.unwrap_or("")
+                        }
+                    }
+                    let ev = self.create_memory(act.text, emb, scope, add_meta, expiration_date, ts)
+                    results.push(ev)
+                } else if ev_type == "UPDATE" {
+                    if !has_str_key(temp_to_real, act.id) {
+                        continue
+                    }
+                    let real_id = temp_to_real[act.id]
+                    let prev_opt = self.vector_store.get(real_id)
+                    if prev_opt.is_none() {
+                        continue
+                    }
+                    let prev_item = prev_opt.unwrap_or(MemoryItem {
+                            id: real_id, memory: "", hash: "", user_id: None, agent_id: None, run_id: None,
+                            metadata: metadata, created_at: ts, updated_at: ts, expiration_date: None, score: None
+                        }
+                    )
+                    let er = self.embedder.embed(act.text)
+                    if er.is_err() {
+                        return Err(er.err().unwrap_or("Embedding failed"))
+                    }
+                    let emb = er.unwrap_or([])
+                    let new_hash = crypto.sha256(act.text)
+                    self.vector_store.update(real_id, act.text, new_hash, emb, ts)
+                    let updated_item = MemoryItem {
                         id: real_id,
                         memory: act.text,
-                        event: "UPDATE",
-                        previous_memory: Some(prev_item.memory)
+                        hash: new_hash,
+                        user_id: prev_item.user_id,
+                        agent_id: prev_item.agent_id,
+                        run_id: prev_item.run_id,
+                        metadata: prev_item.metadata,
+                        created_at: prev_item.created_at,
+                        updated_at: ts,
+                        expiration_date: prev_item.expiration_date,
+                        score: None
                     }
-                )
-            } else if ev_type == "DELETE" {
-                if !has_str_key(temp_to_real, act.id) {
-                    continue
+                    self.sync_remote_upsert(updated_item, emb)
+                    self.history_store.add_history(real_id, Some(prev_item.memory), Some(act.text), "UPDATE", prev_item.created_at, ts, 0, actor_from_scope(scope), Some("user"))
+                    let _ = self.webhook.emit("UPDATE", updated_item, ts)
+                    results.push(MemoryEventResult {
+                            id: real_id,
+                            memory: act.text,
+                            event: "UPDATE",
+                            previous_memory: Some(prev_item.memory)
+                        }
+                    )
+                } else if ev_type == "DELETE" {
+                    if !has_str_key(temp_to_real, act.id) {
+                        continue
+                    }
+                    let real_id = temp_to_real[act.id]
+                    let prev_opt = self.vector_store.get(real_id)
+                    if prev_opt.is_none() {
+                        continue
+                    }
+                    let prev_item = prev_opt.unwrap_or(MemoryItem {
+                            id: real_id, memory: "", hash: "", user_id: None, agent_id: None, run_id: None,
+                            metadata: metadata, created_at: ts, updated_at: ts, expiration_date: None, score: None
+                        }
+                    )
+                    self.vector_store.delete(real_id)
+                    self.sync_remote_delete(real_id)
+                    self.history_store.add_history(real_id, Some(prev_item.memory), None, "DELETE", prev_item.created_at, ts, 1, actor_from_scope(scope), Some("user"))
+                    let _ = self.webhook.emit("DELETE", prev_item, ts)
+                    results.push(MemoryEventResult {
+                            id: real_id,
+                            memory: prev_item.memory,
+                            event: "DELETE",
+                            previous_memory: Some(prev_item.memory)
+                        }
+                    )
                 }
-                let real_id = temp_to_real[act.id]
-                let prev_opt = self.vector_store.get(real_id)
-                if prev_opt.is_none() {
-                    continue
-                }
-                let prev_item = prev_opt.unwrap_or(MemoryItem {
-                        id: real_id, memory: "", hash: "", user_id: None, agent_id: None, run_id: None,
-                        metadata: metadata, created_at: ts, updated_at: ts, expiration_date: None, score: None
-                    }
-                )
-                self.vector_store.delete(real_id)
-                self.sync_remote_delete(real_id)
-                self.history_store.add_history(real_id, Some(prev_item.memory), None, "DELETE", prev_item.created_at, ts, 1, actor_from_scope(scope), Some("user"))
-                let _ = self.webhook.emit("DELETE", prev_item, ts)
-                results.push(MemoryEventResult {
-                        id: real_id,
-                        memory: prev_item.memory,
-                        event: "DELETE",
-                        previous_memory: Some(prev_item.memory)
-                    }
-                )
             }
         }
 

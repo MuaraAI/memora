@@ -22,6 +22,18 @@ impl Embedder for I18nMockEmbedder {
     fn embed(self, text: str) -> Result[list[f32], str] {
         return Ok([1.0, 0.0, 0.0])
     }
+
+    fn embed_batch(self, texts: list[str]) -> Result[list[list[f32]], str] {
+        var out: list[list[f32]] = []
+        for t in texts {
+            let r = self.embed(t)
+            if r.is_err() {
+                return Err(r.err().unwrap_or("err"))
+            }
+            out.push(r.unwrap_or([]))
+        }
+        return Ok(out)
+    }
 }
 
 test "i18n normalize_lang and localized strings" {

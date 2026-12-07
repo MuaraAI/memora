@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" role="img" aria-labelledby="real-bench-title real-bench-desc">
+  <title id="real-bench-title">Memora v1.0.0 vs Mem0 v2.2.1 Real-API Benchmark</title>
+  <desc id="real-bench-desc">Measured startup time, idle RAM, peak RAM, file ingestion, semantic search, update latency, and disk footprint with live LLM and 3072-dim embedding APIs.</desc>
+  <defs>
+    <style>
+      .bg { fill: #0F1115; }
+      .card { fill: #171A20; stroke: #2C323D; stroke-width: 1; }
+      .title { fill: #F0EEE9; font-family: system-ui, -apple-system, sans-serif; font-size: 18px; font-weight: 700; }
+      .subtitle { fill: #A3A8B2; font-family: system-ui, -apple-system, sans-serif; font-size: 12px; }
+      .panel-title { fill: #F0EEE9; font-family: system-ui, -apple-system, sans-serif; font-size: 13px; font-weight: 600; }
+      .label { fill: #F0EEE9; font-family: system-ui, -apple-system, sans-serif; font-size: 12px; }
+      .muted { fill: #A3A8B2; font-family: ui-monospace, monospace; font-size: 11px; }
+      .val { fill: #F0EEE9; font-family: ui-monospace, monospace; font-size: 11px; font-weight: 600; }
+      .accent-txt { fill: #2DC49A; font-family: ui-monospace, monospace; font-size: 11px; font-weight: 700; }
+      .accent { fill: #2DC49A; }
+      .base { fill: #4A5260; }
+      .track { fill: #1E232B; }
+    </style>
+  </defs>
+  <rect class="bg" x="0" y="0" width="960" height="560" rx="12"/>
+  <text class="title" x="28" y="36">Memora v1.0.0 (Native REST) vs Mem0 v2.2.1 (Python SDK + Qdrant)</text>
+  <text class="subtitle" x="28" y="56">Real-API Benchmark (v1.0.0) | LLM: gcli/grok-4.5-medium | Embedder: openrouter/openai/text-embedding-3-large (3072 dims)</text>
+
+  <!-- Legend -->
+  <rect class="accent" x="28" y="72" width="12" height="12" rx="2"/>
+  <text class="label" x="46" y="82">Memora v1.0.0 Native (REST)</text>
+  <rect class="base" x="258" y="72" width="12" height="12" rx="2"/>
+  <text class="label" x="276" y="82">Mem0 v2.2.1 (Python SDK + Qdrant Local)</text>
+
+  <!-- Panel 1: Startup / Init Time -->
+  <rect class="card" x="28" y="98" width="290" height="150" rx="8"/>
+  <text class="panel-title" x="44" y="122">1. Startup / Init Time (ms)</text>
+  <text class="accent-txt" x="218" y="122">24.3x faster</text>
+  <text class="label" x="44" y="152">Memora</text>
+  <rect class="track" x="44" y="160" width="180" height="13" rx="3"/>
+  <rect class="accent" x="44" y="160" width="7.4" height="13" rx="3"/>
+  <text class="val" x="232" y="171">27.5 ms</text>
+  <text class="label" x="44" y="198">Mem0 SDK</text>
+  <rect class="track" x="44" y="206" width="180" height="13" rx="3"/>
+  <rect class="base" x="44" y="206" width="180.0" height="13" rx="3"/>
+  <text class="val" x="232" y="217">669.6 ms</text>
+
+  <!-- Panel 2: Idle RAM -->
+  <rect class="card" x="334" y="98" width="292" height="150" rx="8"/>
+  <text class="panel-title" x="350" y="122">2. Idle RAM / VmRSS (MB)</text>
+  <text class="accent-txt" x="524" y="122">24.1x smaller</text>
+  <text class="label" x="350" y="152">Memora</text>
+  <rect class="track" x="350" y="160" width="175" height="13" rx="3"/>
+  <rect class="accent" x="350" y="160" width="7.3" height="13" rx="3"/>
+  <text class="val" x="533" y="171">4.49 MB</text>
+  <text class="label" x="350" y="198">Mem0 SDK</text>
+  <rect class="track" x="350" y="206" width="175" height="13" rx="3"/>
+  <rect class="base" x="350" y="206" width="175.0" height="13" rx="3"/>
+  <text class="val" x="533" y="217">108.21 MB</text>
+
+  <!-- Panel 3: Peak RAM -->
+  <rect class="card" x="642" y="98" width="290" height="150" rx="8"/>
+  <text class="panel-title" x="658" y="122">3. Peak RAM / VmHWM (MB)</text>
+  <text class="accent-txt" x="832" y="122">5.5x smaller</text>
+  <text class="label" x="658" y="152">Memora</text>
+  <rect class="track" x="658" y="160" width="175" height="13" rx="3"/>
+  <rect class="accent" x="658" y="160" width="32.1" height="13" rx="3"/>
+  <text class="val" x="841" y="171">20.82 MB</text>
+  <text class="label" x="658" y="198">Mem0 SDK</text>
+  <rect class="track" x="658" y="206" width="175" height="13" rx="3"/>
+  <rect class="base" x="658" y="206" width="175.0" height="13" rx="3"/>
+  <text class="val" x="841" y="217">113.64 MB</text>
+
+  <!-- Panel 4: Operations & Storage Breakdown -->
+  <rect class="card" x="28" y="266" width="904" height="266" rx="8"/>
+  <text class="panel-title" x="44" y="292">4. Real-API Operations &amp; Storage Breakdown (v1.0.0)</text>
+  <text class="muted" x="44" y="310">Lower is better. Network-bound latency reflects live remote API round-trips (Memora via REST vs Mem0 in-process).</text>
+  <text class="label" x="44" y="350">File Ingest 3 Chunks (infer=false)</text>
+  <rect class="track" x="315" y="338" width="470" height="10" rx="2"/>
+  <rect class="accent" x="315" y="338" width="470.0" height="10" rx="2"/>
+  <text class="val" x="795" y="347">2930.7 ms</text>
+  <rect class="track" x="315" y="352" width="470" height="10" rx="2"/>
+  <rect class="base" x="315" y="352" width="366.6" height="10" rx="2"/>
+  <text class="muted" x="795" y="361">2286.1 ms</text>
+  <text class="label" x="44" y="392">Semantic Search Avg (6 queries)</text>
+  <rect class="track" x="315" y="380" width="470" height="10" rx="2"/>
+  <rect class="accent" x="315" y="380" width="470.0" height="10" rx="2"/>
+  <text class="val" x="795" y="389">1081.5 ms</text>
+  <rect class="track" x="315" y="394" width="470" height="10" rx="2"/>
+  <rect class="base" x="315" y="394" width="368.8" height="10" rx="2"/>
+  <text class="muted" x="795" y="403">848.7 ms</text>
+  <text class="label" x="44" y="434">Update (re-embed 3072-dim)</text>
+  <rect class="track" x="315" y="422" width="470" height="10" rx="2"/>
+  <rect class="accent" x="315" y="422" width="470.0" height="10" rx="2"/>
+  <text class="val" x="795" y="431">1013.2 ms</text>
+  <rect class="track" x="315" y="436" width="470" height="10" rx="2"/>
+  <rect class="base" x="315" y="436" width="365.4" height="10" rx="2"/>
+  <text class="muted" x="795" y="445">787.7 ms</text>
+  <text class="label" x="44" y="476">Storage Disk Footprint</text>
+  <rect class="track" x="315" y="464" width="470" height="10" rx="2"/>
+  <rect class="accent" x="315" y="464" width="470.0" height="10" rx="2"/>
+  <text class="val" x="795" y="473">1033.8 KB</text>
+  <rect class="track" x="315" y="478" width="470" height="10" rx="2"/>
+  <rect class="base" x="315" y="478" width="122.2" height="10" rx="2"/>
+  <text class="muted" x="795" y="487">268.7 KB</text>
+  <text class="muted" x="44" y="516">Facts extracted: Memora 6 vs Mem0 5 | Bilingual ID query Top-1: Memora HIT, Mem0 missed | Vector BLOB &amp; TLS pooling planned for v1.1.0</text>
+</svg>

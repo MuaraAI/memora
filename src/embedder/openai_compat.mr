@@ -5,6 +5,11 @@ schema EmbedReqPayload {
     input: str
 }
 
+schema EmbedBatchReqPayload {
+    model: str
+    input: list[str]
+}
+
 schema EmbedDataItem {
     embedding: list[f32]
 }
@@ -54,5 +59,58 @@ impl Embedder for OpenAiCompatEmbedder {
             return Err("Embedder response contained no data")
         }
         return Ok(parsed.data[0].embedding)
+    }
+
+    fn embed_batch(self, texts: list[str]) -> Result[list[list[f32]], str] {
+        var out: list[list[f32]] = []
+        if len(texts) == 0 {
+            return Ok(out)
+        }
+        if len(texts) == 1 {
+            let one = self.embed(texts[0])
+            if one.is_err() {
+                return Err(one.err().unwrap_or("Embedder error"))
+            }
+            out.push(one.unwrap_or([]))
+            return Ok(out)
+        }
+
+        let base = embed_trim_slash(self.config.base_url)
+        let url = base + "/embeddings"
+        let payload = EmbedBatchReqPayload {
+            model: self.config.model,
+            input: texts
+        }
+        let body = json.stringify(payload)
+
+        var hdrs: map[str, str] = {}
+        hdrs["Content-Type"] = "application/json"
+        if len(self.config.api_key) > 0 {
+            hdrs["Authorization"] = "Bearer " + self.config.api_key
+        }
+
+        var opts: map[str, str] = {}
+        opts["timeout_ms"] = env.get_or("MEMORA_HTTP_TIMEOUT_MS", "120000")
+
+        let resp = http.request_ex("POST", url, hdrs, body, opts)
+        if resp.status >= 200 && resp.status < 300 {
+            let parsed = json.parse(resp.body, EmbedRespPayload)
+            if len(parsed.data) == len(texts) {
+                for item in parsed.data {
+                    out.push(item.embedding)
+                }
+                return Ok(out)
+            }
+        }
+
+        // Fallback to sequential single-input calls if proxy rejects batch input
+        for t in texts {
+            let r = self.embed(t)
+            if r.is_err() {
+                return Err(r.err().unwrap_or("Embedder error"))
+            }
+            out.push(r.unwrap_or([]))
+        }
+        return Ok(out)
     }
 }

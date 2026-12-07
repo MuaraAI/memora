@@ -42,6 +42,18 @@ impl Embedder for V05MockEmbedder {
     fn embed(self, text: str) -> Result[list[f32], str] {
         return Ok([0.8, 0.4, 0.1])
     }
+
+    fn embed_batch(self, texts: list[str]) -> Result[list[list[f32]], str] {
+        var out: list[list[f32]] = []
+        for t in texts {
+            let r = self.embed(t)
+            if r.is_err() {
+                return Err(r.err().unwrap_or("err"))
+            }
+            out.push(r.unwrap_or([]))
+        }
+        return Ok(out)
+    }
 }
 
 test "v05 custom fact and update prompts per request" {

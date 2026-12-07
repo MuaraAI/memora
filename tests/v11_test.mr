@@ -1,0 +1,131 @@
+import "../src/types.mr"
+import "../src/config.mr"
+import "../src/traits.mr"
+import "../src/memory.mr"
+fn append_log(path: str, line: str) {
+    if len(path) == 0 {
+        return
+    }
+    var existing = ""
+    if fs.exists(path) {
+        existing = fs.read(path)
+    }
+    fs.write(path, existing + line)
+}
+
+schema V11MockLlm {
+    log_path: str
+}
+
+impl LlmClient for V11MockLlm {
+    fn complete_json(self, system_prompt: str, user_prompt: str) -> Result[str, str] {
+        if str.contains(system_prompt, "Organizer") {
+            append_log(self.log_path, "LLM:EXTRACT\n")
+            return Ok("{\"facts\": [\"Prefers Rust\", \"Uses Neovim\", \"Deploys on Ubuntu\"]}")
+        }
+        append_log(self.log_path, "LLM:RECONCILE\n")
+        return Ok("{\"memory\": [{\"id\": \"0\", \"text\": \"Prefers Rust and Mora\", \"event\": \"UPDATE\", \"old_memory\": \"Prefers Rust\"}]}")
+    }
+}
+
+schema V11MockEmbedder {
+    log_path: str
+}
+
+impl Embedder for V11MockEmbedder {
+    fn embed(self, text: str) -> Result[list[f32], str] {
+        append_log(self.log_path, "EMB:SINGLE\n")
+        return Ok([0.5, 0.5, 0.1])
+    }
+
+    fn embed_batch(self, texts: list[str]) -> Result[list[list[f32]], str] {
+        append_log(self.log_path, "EMB:BATCH\n")
+        var out: list[list[f32]] = []
+        for t in texts {
+            out.push([0.5, 0.5, 0.1])
+        }
+        return Ok(out)
+    }
+}
+
+test "v11 batch embedding and empty-scope reconciliation fast-path" {
+    let db_path = "/tmp/memora_v11_fast_" + crypto.random_hex(4) + ".db"
+    let log_path = "/tmp/memora_v11_log_" + crypto.random_hex(4) + ".txt"
+    var cfg = MemoraConfig::from_env()
+    cfg.store.db_path = db_path
+    let mem = create_memora[V11MockLlm, V11MockEmbedder](cfg, V11MockLlm { log_path: log_path }, V11MockEmbedder { log_path: log_path })
+
+    let scope = MemoryScope { user_id: Some("budi"), agent_id: None, run_id: None }
+    var msgs: list[Message] = [Message { role: "user", content: "I prefer Rust, use Neovim, and deploy on Ubuntu" }]
+    var meta: map[str, str] = {}
+
+    let res = mem.add(msgs, scope, meta, true, None)
+    assert(res.is_ok())
+    let out = res.unwrap_or(AddResponse { results: [] })
+    assert_eq(len(out.results), 3)
+    assert_eq(out.results[0].event, "ADD")
+
+    let trace = fs.read(log_path)
+    assert(str.contains(trace, "LLM:EXTRACT"))
+    assert(!str.contains(trace, "LLM:RECONCILE"))
+    assert(str.contains(trace, "EMB:BATCH"))
+    assert(!str.contains(trace, "EMB:SINGLE"))
+
+    let all_items = mem.get_all(scope, 10)
+    assert_eq(len(all_items), 3)
+
+    if fs.exists(db_path) {
+        fs.remove(db_path)
+    }
+    if fs.exists(log_path) {
+        fs.remove(log_path)
+    }
+}
+
+test "v11 reconciliation runs when scope has existing memories or custom update prompt" {
+    let db_path = "/tmp/memora_v11_rec_" + crypto.random_hex(4) + ".db"
+    let log_path = "/tmp/memora_v11_reclog_" + crypto.random_hex(4) + ".txt"
+    var cfg = MemoraConfig::from_env()
+    cfg.store.db_path = db_path
+    let mem = create_memora[V11MockLlm, V11MockEmbedder](cfg, V11MockLlm { log_path: log_path }, V11MockEmbedder { log_path: log_path })
+
+    let scope = MemoryScope { user_id: Some("sari"), agent_id: None, run_id: None }
+    var meta: map[str, str] = {}
+
+    // Turn 1: empty scope -> fast-path
+    let r1 = mem.add([Message { role: "user", content: "Prefers Rust" }], scope, meta, true, None)
+    assert(r1.is_ok())
+
+    // Turn 2: non-empty scope -> must call LLM:RECONCILE
+    let r2 = mem.add([Message { role: "user", content: "Also Mora" }], scope, meta, true, None)
+    assert(r2.is_ok())
+    let trace = fs.read(log_path)
+    assert(str.contains(trace, "LLM:RECONCILE"))
+
+    // Empty scope WITH custom_update_memory_prompt -> must also call LLM:RECONCILE
+    let log2 = "/tmp/memora_v11_custom_" + crypto.random_hex(4) + ".txt"
+    let mem2 = create_memora[V11MockLlm, V11MockEmbedder](cfg, V11MockLlm { log_path: log2 }, V11MockEmbedder { log_path: log2 })
+    let scope2 = MemoryScope { user_id: Some("andi"), agent_id: None, run_id: None }
+    let opts = AddOptions {
+        memory_type: None,
+        custom_fact_extraction_prompt: None,
+        custom_update_memory_prompt: Some("Always reconcile strictly."),
+        includes: None,
+        excludes: None,
+        custom_categories: None
+    }
+    let r3 = mem2.add_with_options([Message { role: "user", content: "Prefers Rust" }], scope2, meta, true, None, opts)
+    assert(r3.is_ok())
+    let trace2 = fs.read(log2)
+    assert(str.contains(trace2, "LLM:RECONCILE"))
+
+    if fs.exists(db_path) {
+        fs.remove(db_path)
+    }
+    if fs.exists(log_path) {
+        fs.remove(log_path)
+    }
+    if fs.exists(log2) {
+        fs.remove(log2)
+    }
+}

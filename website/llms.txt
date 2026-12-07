@@ -13,6 +13,7 @@
 - Single < 500 KB (~498 KB) ELF64 native binary (`mora build --native -o memora`) linking only `libsqlite3`, `libm`, and `libc`.
 - Idle `memora serve` RAM: `4.45 MB` (`4,552 kB`, 1 thread); CLI cold-start: `2.79 ms` (`compare/run_compare.sh` benchmark) / `< 10 ms` (`memora version`).
 - 654-op head-to-head workload: `103 ms` (`6,350 ops/sec`, `14.02 MB` peak RSS) vs Mem0 Python `SQLiteManager` `339 ms` (`1,929 ops/sec`, `21.88 MB` peak RSS).
+- Real-API benchmark (`v1.0.0`, `gcli/grok-4.5-medium` + `openrouter/openai/text-embedding-3-large` 3072 dims): `27.5 ms` startup (vs `669.6 ms` Mem0 Python SDK + Qdrant), `4.49 MB` idle RAM (vs `108.21 MB`), `20.82 MB` peak RAM (vs `113.64 MB`), 6 extracted facts (vs 5), and Top-1 Indonesian bilingual retrieval accuracy.
 - Zero Python, Node, or Docker required at runtime; built-in SQLite WAL vector + history + graph + feedback + export stores, with optional Qdrant, pgvector, and Neo4j HTTP backends.
 - Multi-provider stack: LLM (`openai`-compat, `anthropic`), Embedder (`openai`, `ollama`, `gemini`), Reranker (`lexical`, `cohere`), and signed webhooks (`X-Memora-Signature`).
 - Bilingual runtime (`en` and `id`) via `MEMORA_LANG`, `memora lang <en|id>`, `--lang <en|id>`, and `POST /configure`.

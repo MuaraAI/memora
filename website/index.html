@@ -237,6 +237,12 @@
             </p>
           </div>
         </div>
+
+        <div class="real-bench-card" style="margin-top:2rem;padding:1.5rem;border:1px solid var(--border, #2C323D);border-radius:12px;background:var(--surface, #171A20);">
+          <h3 data-i18n="real_bench_title" style="margin:0 0 0.5rem 0;">Real-API Head-to-Head Benchmark (v1.0.0)</h3>
+          <p class="section-sub" data-i18n="real_bench_sub" style="margin:0 0 1rem 0;">Tested live with gcli/grok-4.5-medium and openrouter/openai/text-embedding-3-large (3072 dims): Memora started in 27.5 ms (vs 669.6 ms for Mem0 Python SDK + Qdrant), held 4.49 MB idle RAM (vs 108.21 MB) and 20.82 MB peak RAM (vs 113.64 MB), extracted 6 facts (vs 5), and hit Top-1 on Indonesian bilingual retrieval.</p>
+          <img src="assets/benchmark_real_api.svg" alt="Memora v1.0.0 vs Mem0 v2.2.1 Real-API Benchmark" loading="lazy" style="width:100%;height:auto;border-radius:8px;display:block;" />
+        </div>
       </div>
     </section>
 
@@ -340,6 +346,12 @@ fn main() {
 }</code></pre>
           </div>
         </div>
+
+        <div class="real-bench-card" style="margin-top:2rem;padding:1.5rem;border:1px solid var(--border, #2C323D);border-radius:12px;background:var(--surface, #171A20);">
+          <h3 data-i18n="real_bench_title" style="margin:0 0 0.5rem 0;">Real-API Head-to-Head Benchmark (v1.0.0)</h3>
+          <p class="section-sub" data-i18n="real_bench_sub" style="margin:0 0 1rem 0;">Tested live with gcli/grok-4.5-medium and openrouter/openai/text-embedding-3-large (3072 dims): Memora started in 27.5 ms (vs 669.6 ms for Mem0 Python SDK + Qdrant), held 4.49 MB idle RAM (vs 108.21 MB) and 20.82 MB peak RAM (vs 113.64 MB), extracted 6 facts (vs 5), and hit Top-1 on Indonesian bilingual retrieval.</p>
+          <img src="assets/benchmark_real_api.svg" alt="Memora v1.0.0 vs Mem0 v2.2.1 Real-API Benchmark" loading="lazy" style="width:100%;height:auto;border-radius:8px;display:block;" />
+        </div>
       </div>
     </section>
 
@@ -362,7 +374,11 @@ fn main() {
             </li>
             <li>
               <span class="ver mono">v1.0</span>
-              <span data-i18n="road_v10">Release gate: Cross-platform native binaries (Linux, macOS, Windows PE64) and Mora Registry package.</span>
+              <span data-i18n="road_v10">Shipped (v1.0.0 GA): Cross-platform native binaries (Linux, macOS, Windows PE64), full Mem0 API parity, and complete bilingual docs.</span>
+            </li>
+            <li>
+              <span class="ver mono">v1.1</span>
+              <span data-i18n="road_v11">In Progress: Configurable MEMORA_HTTP_TIMEOUT_MS (120s), batch embeddings, empty-scope reconciliation fast-path, compact SQLite vector BLOBs, and HTTP keep-alive.</span>
             </li>
           </ul>
         </div>
@@ -378,6 +394,12 @@ fn main() {
             <a class="btn btn-primary" href="https://saweria.co/MuaraAI" target="_blank" rel="noopener noreferrer" data-i18n="donate_saweria">Donate via Saweria</a>
             <a class="btn btn-secondary" href="https://sociabuzz.com/muaraai" target="_blank" rel="noopener noreferrer" data-i18n="donate_sociabuzz">Support on SociaBuzz</a>
           </div>
+        </div>
+
+        <div class="real-bench-card" style="margin-top:2rem;padding:1.5rem;border:1px solid var(--border, #2C323D);border-radius:12px;background:var(--surface, #171A20);">
+          <h3 data-i18n="real_bench_title" style="margin:0 0 0.5rem 0;">Real-API Head-to-Head Benchmark (v1.0.0)</h3>
+          <p class="section-sub" data-i18n="real_bench_sub" style="margin:0 0 1rem 0;">Tested live with gcli/grok-4.5-medium and openrouter/openai/text-embedding-3-large (3072 dims): Memora started in 27.5 ms (vs 669.6 ms for Mem0 Python SDK + Qdrant), held 4.49 MB idle RAM (vs 108.21 MB) and 20.82 MB peak RAM (vs 113.64 MB), extracted 6 facts (vs 5), and hit Top-1 on Indonesian bilingual retrieval.</p>
+          <img src="assets/benchmark_real_api.svg" alt="Memora v1.0.0 vs Mem0 v2.2.1 Real-API Benchmark" loading="lazy" style="width:100%;height:auto;border-radius:8px;display:block;" />
         </div>
       </div>
     </section>
