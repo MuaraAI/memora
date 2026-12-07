@@ -1,12 +1,12 @@
 [English](api.md) | [Bahasa Indonesia](api_ID.md)
 
-# Referensi REST API Memora (`v0.8.0`)
+# Referensi REST API Memora (`v1.0.0`)
 
 Base URL: `http://127.0.0.1:8000` (atur `MEMORA_API_KEY` untuk mewajibkan `Authorization: Bearer <key>` pada semua endpoint selain `/`, `/dashboard`, `/health`, dan `/openapi.json`).
 
 ## Health, Dashboard & OpenAPI
 - `GET /` | `GET /dashboard` — Web Dashboard bawaan (HTML).
-- `GET /health` — `{"status":"ok","service":"memora","version":"0.8.0"}`
+- `GET /health` — `{"status":"ok","service":"memora","version":"1.0.0"}`
 - `GET /openapi.json` — Spesifikasi OpenAPI 3.0.3.
 
 ## Memori

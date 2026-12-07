@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Memora: Mem0-Compatible Memory Layer in 100% Mora</title>
-  <meta name="description" content="Memora is a Mem0-compatible AI memory layer written 100% in Mora (.mr) by MuaraAI. Compiles to a single 295 KB native binary with REST API, MCP server, Graph Memory, Reranking, and CLI.">
+  <title>Memora: Always-On AI Second Brain in 100% Mora (&lt; 500 KB Binary)</title>
+  <meta name="description" content="Always-On AI Second Brain compatible with Mem0 API patterns in 1 native binary (&lt; 500 KB, 4.45 MB idle RAM, &lt; 10 ms cold-start, zero Python/Docker) with built-in Dashboard, 14 MCP tools, Lifecycle Hooks, and Bilingual EN/ID.">
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#0F1115">
   <link rel="canonical" href="https://memora.muaraai.com/">
@@ -14,8 +14,8 @@
   <!-- Open Graph -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Memora">
-  <meta property="og:title" content="Memora: Mem0-Compatible Memory Layer in 100% Mora">
-  <meta property="og:description" content="Clean-room Mem0-compatible AI memory engine written 100% in Mora (.mr). 295 KB ELF64 binary, 3.82 ms cold-start, 14.03 MB Peak RAM, REST API, MCP server, Graph Memory, and CLI.">
+  <meta property="og:title" content="Memora: Always-On AI Second Brain in 100% Mora">
+  <meta property="og:description" content="Mem0-compatible AI Second Brain in 1 native binary (&lt; 500 KB, 4.45 MB idle RAM, &lt; 10 ms cold-start). Built-in REST API, Web Dashboard, 14 MCP tools, Lifecycle Hooks, and Bilingual EN/ID.">
   <meta property="og:url" content="https://memora.muaraai.com/">
   <meta property="og:image" content="https://memora.muaraai.com/assets/og-image.png">
   <meta property="og:image:width" content="1200">
@@ -26,8 +26,8 @@
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Memora: Mem0-Compatible Memory Layer in 100% Mora">
-  <meta name="twitter:description" content="Clean-room Mem0-compatible AI memory engine in 100% Mora (.mr). 295 KB native binary, 3.82 ms cold-start, 14.03 MB RAM, REST + MCP + Graph + CLI.">
+  <meta name="twitter:title" content="Memora: Always-On AI Second Brain in 100% Mora">
+  <meta name="twitter:description" content="Mem0-compatible AI Second Brain in 1 native binary (&lt; 500 KB, 4.45 MB idle RAM, &lt; 10 ms cold-start). Built-in Dashboard + 14 MCP tools + Hooks + EN/ID.">
   <meta name="twitter:image" content="https://memora.muaraai.com/assets/og-image.png">
   <meta name="twitter:image:alt" content="Memora: Mem0-Compatible AI Memory Layer in 100% Mora">
 
@@ -39,8 +39,8 @@
     "name": "Memora",
     "applicationCategory": "DeveloperApplication",
     "operatingSystem": "Linux, macOS, Windows",
-    "softwareVersion": "0.2.0",
-    "description": "Mem0-compatible AI memory layer written 100% in Mora (.mr) by MuaraAI, with REST API, MCP server, CLI, and SQLite WAL vector store.",
+    "softwareVersion": "1.0.0",
+    "description": "Always-On AI Second Brain compatible with Mem0 API patterns in 100% Mora (.mr) by MuaraAI, with REST API, Web Dashboard, 14 MCP tools, Lifecycle Hooks, and SQLite WAL / Qdrant / pgvector / Neo4j.",
     "url": "https://memora.muaraai.com/",
     "codeRepository": "https://github.com/MuaraAI/memora",
     "license": "https://www.apache.org/licenses/LICENSE-2.0",
@@ -100,8 +100,8 @@
     <section id="top" class="hero">
       <div class="container hero-grid">
         <div class="hero-copy">
-          <h1 data-i18n="hero_title">Memory layer for AI agents in one 295 KB binary</h1>
-          <p class="hero-sub" data-i18n="hero_sub">Memora is a clean-room Mem0-compatible memory engine written 100% in Mora (.mr). Run it as a native REST server, an MCP stdio/HTTP server, a CLI, or a Mora library without Python or Docker.</p>
+          <h1 data-i18n="hero_title">Always-On AI Second Brain in one &lt; 500 KB binary</h1>
+          <p class="hero-sub" data-i18n="hero_sub">Memora is a Mem0-compatible AI memory engine written 100% in Mora (.mr). 4.45 MB idle RAM, &lt; 10 ms cold-start, zero Python or Docker required — with built-in REST API, Web Dashboard, 14 MCP tools, Lifecycle Hooks, and Bilingual EN/ID.</p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="#interfaces" data-i18n="cta_interfaces">Run Memora Locally</a>
             <a class="btn btn-secondary" href="#benchmarks" data-i18n="cta_benchmarks">Inspect Benchmarks</a>
@@ -110,7 +110,7 @@
 
         <aside class="spec-panel" aria-label="Runtime specifications">
           <div class="spec-panel-head">
-            <span class="spec-title" data-i18n="spec_title">v0.2.0 Build &amp; Runtime Specs</span>
+            <span class="spec-title" data-i18n="spec_title">v1.0.0 Build &amp; Runtime Specs</span>
             <span class="spec-tag">Apache-2.0</span>
           </div>
           <dl class="spec-list">
@@ -120,23 +120,23 @@
             </div>
             <div class="spec-row">
               <dt data-i18n="spec_bin_k">Native Binary</dt>
-              <dd class="mono">302,512 B (295 KB ELF64)</dd>
+              <dd class="mono">~498 KB ELF64 (&lt; 500 KB)</dd>
             </div>
             <div class="spec-row">
-              <dt data-i18n="spec_cold_k">CLI Cold-Start</dt>
-              <dd class="mono">3.82 ms (14.03 MB RAM)</dd>
+              <dt data-i18n="spec_cold_k">Idle RAM &amp; Cold-Start</dt>
+              <dd class="mono">4.45 MB RSS / &lt; 10 ms</dd>
             </div>
             <div class="spec-row">
-              <dt data-i18n="spec_store_k">Default Store</dt>
-              <dd class="mono">SQLite WAL + Graph + Rerank</dd>
+              <dt data-i18n="spec_store_k">Storage &amp; Backends</dt>
+              <dd class="mono">SQLite WAL + Qdrant / pgvector / Neo4j</dd>
             </div>
             <div class="spec-row">
               <dt data-i18n="spec_surface_k">Surfaces</dt>
-              <dd class="mono" data-i18n="spec_surface_v">14 REST / 7 MCP / CLI / Lib</dd>
+              <dd class="mono" data-i18n="spec_surface_v">REST + Dashboard + 14 MCP + Hooks + CLI</dd>
             </div>
             <div class="spec-row">
               <dt data-i18n="spec_tests_k">Verified Tests</dt>
-              <dd class="mono" data-i18n="spec_tests_v">13 unit + 2 live E2E suites</dd>
+              <dd class="mono" data-i18n="spec_tests_v">27 unit + 2 live E2E suites</dd>
             </div>
           </dl>
         </aside>
@@ -164,45 +164,45 @@
               <tbody>
                 <tr>
                   <td data-i18n="tbl_cold">CLI Cold-Start</td>
-                  <td class="mono highlight">3.82 ms</td>
+                  <td class="mono highlight">2.79 ms</td>
                   <td class="mono">-</td>
-                  <td class="mono">53.36 ms (stdlib only)</td>
+                  <td class="mono">56.64 ms (stdlib only)</td>
                 </tr>
                 <tr>
                   <td data-i18n="tbl_ram">Peak RAM (RSS)</td>
-                  <td class="mono highlight">14.03 MB</td>
-                  <td class="mono">14.21 MB</td>
+                  <td class="mono highlight">14.02 MB</td>
+                  <td class="mono">14.02 MB</td>
                   <td class="mono">21.88 MB</td>
                 </tr>
                 <tr>
                   <td data-i18n="tbl_ins">500 Inserts + History</td>
-                  <td class="mono highlight">80 ms</td>
-                  <td class="mono">66 ms</td>
-                  <td class="mono">236 ms</td>
+                  <td class="mono highlight">87 ms</td>
+                  <td class="mono">76 ms</td>
+                  <td class="mono">296 ms</td>
                 </tr>
                 <tr>
                   <td data-i18n="tbl_search">Top-10 Cosine + Filter + Rerank</td>
                   <td class="mono highlight">8 ms</td>
-                  <td class="mono">125 ms</td>
-                  <td class="mono">7 ms</td>
+                  <td class="mono">138 ms</td>
+                  <td class="mono">9 ms</td>
                 </tr>
                 <tr>
                   <td data-i18n="tbl_graph">100 Graph Ops + 1-Hop</td>
-                  <td class="mono highlight">4 ms</td>
+                  <td class="mono highlight">6 ms</td>
                   <td class="mono">8 ms</td>
-                  <td class="mono">20 ms</td>
+                  <td class="mono">22 ms</td>
                 </tr>
                 <tr>
                   <td data-i18n="tbl_upd">50 Updates + Delete</td>
                   <td class="mono highlight">2 ms</td>
-                  <td class="mono">3 ms</td>
-                  <td class="mono">10 ms</td>
+                  <td class="mono">4 ms</td>
+                  <td class="mono">12 ms</td>
                 </tr>
                 <tr class="total-row">
                   <td data-i18n="tbl_total">Total (654 Ops) &amp; Throughput</td>
-                  <td class="mono highlight">94 ms (6,957/s)</td>
-                  <td class="mono">202 ms (3,238/s)</td>
-                  <td class="mono">273 ms (2,396/s)</td>
+                  <td class="mono highlight">103 ms (6,350/s)</td>
+                  <td class="mono">226 ms (2,894/s)</td>
+                  <td class="mono">339 ms (1,929/s)</td>
                 </tr>
               </tbody>
             </table>
@@ -212,22 +212,22 @@
             <h3 data-i18n="chart_title">Total 654-Op Workload (Lower is Faster)</h3>
             <div class="bar-group">
               <div class="bar-meta">
-                <span>Memora Native (14.03 MB)</span>
-                <span class="mono">94 ms</span>
+                <span>Memora Native (14.02 MB)</span>
+                <span class="mono">103 ms</span>
               </div>
-              <div class="bar-track"><div class="bar-fill bar-accent" style="width: 34.4%"></div></div>
+              <div class="bar-track"><div class="bar-fill bar-accent" style="width: 30.4%"></div></div>
             </div>
             <div class="bar-group">
               <div class="bar-meta">
-                <span>Memora Interpreter (14.21 MB)</span>
-                <span class="mono">202 ms</span>
+                <span>Memora Interpreter (14.02 MB)</span>
+                <span class="mono">226 ms</span>
               </div>
-              <div class="bar-track"><div class="bar-fill bar-mid" style="width: 74.0%"></div></div>
+              <div class="bar-track"><div class="bar-fill bar-mid" style="width: 66.7%"></div></div>
             </div>
             <div class="bar-group">
               <div class="bar-meta">
                 <span>Mem0 Python (21.88 MB)</span>
-                <span class="mono">273 ms</span>
+                <span class="mono">339 ms</span>
               </div>
               <div class="bar-track"><div class="bar-fill bar-base" style="width: 100%"></div></div>
             </div>

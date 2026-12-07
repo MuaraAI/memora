@@ -101,7 +101,7 @@ fn t(lang: str, key: str) -> str {
 fn usage_text(lang: str) -> str {
     let l = normalize_lang(lang)
     if l == "id" {
-        return "Memora v0.8.0 - Lapisan memori AI kompatibel Mem0 dalam 100% Mora\n\n" +
+        return "Memora v1.0.0 - Lapisan memori AI kompatibel Mem0 dalam 100% Mora\n\n" +
         "Penggunaan:\n" +
         "  memora serve [--addr 127.0.0.1:8000]     Jalankan server REST API kompatibel Mem0\n" +
         "  memora mcp [--http 127.0.0.1:8001]       Jalankan server MCP (stdio default, atau --http)\n" +
@@ -119,7 +119,7 @@ fn usage_text(lang: str) -> str {
         "  memora version\n" +
         "  memora help [--lang en|id]"
     }
-    return "Memora v0.8.0 - Mem0-compatible AI memory layer in 100% Mora\n\n" +
+    return "Memora v1.0.0 - Mem0-compatible AI memory layer in 100% Mora\n\n" +
     "Usage:\n" +
     "  memora serve [--addr 127.0.0.1:8000]     Start Mem0-compatible REST API server\n" +
     "  memora mcp [--http 127.0.0.1:8001]       Start MCP server (stdio by default, or --http)\n" +

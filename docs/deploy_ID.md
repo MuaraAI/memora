@@ -13,7 +13,7 @@ Saat mengekspos Memora ke internet, **wajib** isi `MEMORA_API_KEY` yang kuat di 
 openssl rand -hex 32
 ```
 
-## 2. Opsi A: Systemd + Caddy HTTPS (Binary Native ~295 KB)
+## 2. Opsi A: Systemd + Caddy HTTPS (Binary Native < 500 KB)
 
 ```bash
 # Di VPS Anda

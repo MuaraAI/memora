@@ -1,6 +1,6 @@
 [English](hooks.md) | [Bahasa Indonesia](hooks_ID.md)
 
-# Always-On "Second Brain" Hooks (`v0.8.0`)
+# Always-On "Second Brain" Hooks (`v1.0.0`)
 
 Memora lifecycle hooks run automatically during agent sessions without requiring the agent to manually invoke MCP tools:
 

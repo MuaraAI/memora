@@ -1,6 +1,6 @@
 [English](hooks.md) | [Bahasa Indonesia](hooks_ID.md)
 
-# Hook "Second Brain" Selalu Aktif (`v0.8.0`)
+# Hook "Second Brain" Selalu Aktif (`v1.0.0`)
 
 Lifecycle hook Memora berjalan otomatis selama sesi agen tanpa perlu agen memanggil tool MCP secara manual:
 

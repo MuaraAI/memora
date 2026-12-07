@@ -4,6 +4,13 @@
 
 Seluruh perubahan penting pada **Memora** dicatat dalam berkas ini.
 
+## [1.0.0] - 2026-12-07
+
+### Rilis Stabil (GA)
+- **AI Second Brain Selalu Aktif (`v1.0.0`)**: 1 binary native ELF64 `< 500 KB` (`~498 KB`), RAM server idle `4.45 MB`, cold-start CLI `< 10 ms`, tanpa wajib Python/Node/Docker.
+- **Parity Penuh API Mem0**: Rekonsiliasi inti (`ADD`/`UPDATE`/`DELETE`/`NONE`), `procedural_memory`, custom prompt ekstraksi/update, `includes`/`excludes`, `custom_categories`, batch ops (`PUT/DELETE /v1/batch`), operator metadata, paginasi tanggal/kategori, Graph Memory v2 (BFS 1..5 hop + Neo4j), feedback, webhook bertanda tangan, ekspor/impor JSON/JSONL, API users/entities/summary, dan OpenAPI 3.0.3 (`/openapi.json`).
+- **4 Antarmuka + Ekosistem Multi-Agent**: Library Mora, REST API + Web Dashboard (`GET /`), Server MCP 14 tool (`stdio` & HTTP), Lifecycle Hooks selalu aktif (`memora hook`), 7 plugin agent (`integrations/`), contoh kode (`examples/`), serta `website/` & `README_ID.md`.
+
 ## [0.8.0] - 2026-12-07
 
 ### Ditambahkan

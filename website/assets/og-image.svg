@@ -11,22 +11,22 @@
     <circle cx="16" cy="22.5" r="3" fill="#2DC49A"/>
   </g>
 
-  <text x="192" y="156" fill="#F0EEE9" font-family="system-ui, -apple-system, sans-serif" font-size="44" font-weight="700">Memora</text>
-  <text x="96" y="268" fill="#F0EEE9" font-family="system-ui, -apple-system, sans-serif" font-size="52" font-weight="700">Mem0-Compatible AI Memory Layer</text>
-  <text x="96" y="330" fill="#A3A8B2" font-family="system-ui, -apple-system, sans-serif" font-size="30">Written 100% in Mora (.mr) by MuaraAI</text>
+  <text x="192" y="156" fill="#F0EEE9" font-family="system-ui, -apple-system, sans-serif" font-size="44" font-weight="700">Memora v1.0.0</text>
+  <text x="96" y="268" fill="#F0EEE9" font-family="system-ui, -apple-system, sans-serif" font-size="50" font-weight="700">Always-On AI Second Brain</text>
+  <text x="96" y="330" fill="#A3A8B2" font-family="system-ui, -apple-system, sans-serif" font-size="28">Mem0-Compatible Memory Layer in 100% Mora (.mr) by MuaraAI</text>
 
   <!-- Real Verified Specs Row -->
   <rect x="96" y="408" width="230" height="96" rx="10" fill="#0F1115" stroke="#2C323D" stroke-width="1.5"/>
   <text x="116" y="446" fill="#A3A8B2" font-family="system-ui, sans-serif" font-size="18">Native Binary</text>
-  <text x="116" y="482" fill="#2DC49A" font-family="ui-monospace, monospace" font-size="26" font-weight="700">295 KB ELF64</text>
+  <text x="116" y="482" fill="#2DC49A" font-family="ui-monospace, monospace" font-size="26" font-weight="700">498 KB ELF64</text>
 
   <rect x="348" y="408" width="230" height="96" rx="10" fill="#0F1115" stroke="#2C323D" stroke-width="1.5"/>
   <text x="368" y="446" fill="#A3A8B2" font-family="system-ui, sans-serif" font-size="18">CLI Cold-Start</text>
-  <text x="368" y="482" fill="#2DC49A" font-family="ui-monospace, monospace" font-size="26" font-weight="700">3.82 ms</text>
+  <text x="368" y="482" fill="#2DC49A" font-family="ui-monospace, monospace" font-size="26" font-weight="700">2.79 ms</text>
 
   <rect x="600" y="408" width="250" height="96" rx="10" fill="#0F1115" stroke="#2C323D" stroke-width="1.5"/>
-  <text x="620" y="446" fill="#A3A8B2" font-family="system-ui, sans-serif" font-size="18">Surfaces</text>
-  <text x="620" y="482" fill="#F0EEE9" font-family="ui-monospace, monospace" font-size="24" font-weight="700">REST + MCP + CLI</text>
+  <text x="620" y="446" fill="#A3A8B2" font-family="system-ui, sans-serif" font-size="18">Idle Server RAM</text>
+  <text x="620" y="482" fill="#F0EEE9" font-family="ui-monospace, monospace" font-size="26" font-weight="700">4.45 MB RSS</text>
 
   <rect x="872" y="408" width="232" height="96" rx="10" fill="#0F1115" stroke="#2C323D" stroke-width="1.5"/>
   <text x="892" y="446" fill="#A3A8B2" font-family="system-ui, sans-serif" font-size="18">License</text>

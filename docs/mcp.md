@@ -1,6 +1,6 @@
 [English](mcp.md) | [Bahasa Indonesia](mcp_ID.md)
 
-# Memora MCP Server & Tools (`v0.8.0`)
+# Memora MCP Server & Tools (`v1.0.0`)
 
 Run via stdio (default for Claude Code, Cursor, Antigravity, Codex, Kimi, OpenCode) or HTTP:
 ```bash

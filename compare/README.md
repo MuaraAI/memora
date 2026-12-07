@@ -2,9 +2,9 @@
 
 # Memora vs Mem0 Comparison Suite
 
-This suite benchmarks **Memora (`v0.2.0`, 100% Mora `--native`)** against **Mem0 (original Python reference `SQLiteManager`)** across distribution size, cold-start latency, Peak RAM (RSS), throughput, and full v0.1 + v0.2 workloads.
+This suite benchmarks **Memora (`v1.0.0`, 100% Mora `--native`)** against **Mem0 (original Python reference `SQLiteManager`)** across distribution size, cold-start latency, Peak RAM (RSS), throughput, and full 654-op workloads.
 
-## Measured Results (Linux x86_64, `mora 0.5.0`)
+## Measured Results (Linux x86_64, `v1.0.0`)
 
 ![Memora vs Mem0 Benchmark](benchmark.svg)
 
@@ -12,18 +12,18 @@ Workload (654 operations): 500 memory inserts + 500 `history` audit rows, top-10
 
 | Metric | Memora Native (`--native`) | Memora Interpreter (`mora run`) | Mem0 Python (`SQLiteManager`) |
 | --- | --- | --- | --- |
-| **Distribution Size** | **302,512 B (295 KB ELF64)** | Requires `mora` runtime | Python 3.14 + `mem0ai` deps |
-| **CLI Cold-Start** | **3.82 ms** | — | 53.36 ms (stdlib `sqlite3+json` only) |
-| **Peak RAM (RSS)** | **14.03 MB** | 14.21 MB | 21.88 MB |
-| **500 Inserts + History** | **80 ms** | 66 ms | 236 ms |
-| **Top-10 Cosine Search** | **3 ms** | 48 ms | 3 ms |
-| **Filtered Search (`$in+$gt`)** | **2 ms** | 28 ms | 1 ms |
-| **Lexical Rerank (Top-30)** | **3 ms** | 49 ms | 3 ms |
-| **100 Graph Ops + 1-Hop** | **4 ms** | 8 ms | 20 ms |
-| **50 Updates** | **1 ms** | 1 ms | 9 ms |
+| **Distribution Size** | **509,504 B (498 KB ELF64)** | Requires `mora` runtime | Python `>=3.10` + `mem0ai` deps |
+| **CLI Cold-Start** | **2.79 ms** | — | 56.64 ms (stdlib `sqlite3+json` only) |
+| **Peak RAM (RSS)** | **14.02 MB** | 14.02 MB | 21.88 MB |
+| **500 Inserts + History** | **87 ms** | 76 ms | 296 ms |
+| **Top-10 Cosine Search** | **3 ms** | 54 ms | 4 ms |
+| **Filtered Search (`$in+$gt`)** | **2 ms** | 33 ms | 2 ms |
+| **Lexical Rerank (Top-30)** | **3 ms** | 51 ms | 3 ms |
+| **100 Graph Ops + 1-Hop** | **6 ms** | 8 ms | 22 ms |
+| **50 Updates** | **1 ms** | 2 ms | 11 ms |
 | **Scope Delete** | **1 ms** | 2 ms | 1 ms |
-| **Total Workload** | **94 ms** | 202 ms | 273 ms (~2.9x slower) |
-| **Throughput** | **6,957 ops/sec** | 3,238 ops/sec | 2,396 ops/sec |
+| **Total Workload** | **103 ms** | 226 ms | 339 ms (~3.3x slower) |
+| **Throughput** | **6,350 ops/sec** | 2,894 ops/sec | 1,929 ops/sec |
 
 ## Running the Suite
 

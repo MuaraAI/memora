@@ -1,12 +1,12 @@
 [English](api.md) | [Bahasa Indonesia](api_ID.md)
 
-# Memora REST API Reference (`v0.8.0`)
+# Memora REST API Reference (`v1.0.0`)
 
 Base URL: `http://127.0.0.1:8000` (set `MEMORA_API_KEY` to require `Authorization: Bearer <key>` on all endpoints except `/`, `/dashboard`, `/health`, and `/openapi.json`).
 
 ## Health, Dashboard & OpenAPI
 - `GET /` | `GET /dashboard` — Embedded Web Dashboard (HTML).
-- `GET /health` — `{"status":"ok","service":"memora","version":"0.8.0"}`
+- `GET /health` — `{"status":"ok","service":"memora","version":"1.0.0"}`
 - `GET /openapi.json` — OpenAPI 3.0.3 specification.
 
 ## Memories

@@ -1,4 +1,4 @@
-# Memora — Complete LLM Reference (`v0.8.0`)
+# Memora — Complete LLM Reference (`v1.0.0`)
 
 Memora (`https://memora.muaraai.com`) is a Mem0-compatible AI memory layer written 100% in Mora (`.mr`), compiling to a single zero-dependency native binary with embedded SQLite WAL storage, optional Qdrant/pgvector/Neo4j remote backends, REST API, Web Dashboard, MCP server, and Always-On Second Brain lifecycle hooks.
 

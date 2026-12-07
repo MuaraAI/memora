@@ -13,7 +13,7 @@ When exposing Memora on a public VPS, **always** set a strong `MEMORA_API_KEY` i
 openssl rand -hex 32
 ```
 
-## 2. Option A: Systemd + Caddy HTTPS (Bare Metal Binary, ~295 KB)
+## 2. Option A: Systemd + Caddy HTTPS (Bare Metal Binary, < 500 KB)
 
 ```bash
 # On your VPS

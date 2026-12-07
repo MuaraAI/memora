@@ -1,29 +1,25 @@
-# Memora
+# Memora (v1.0.0)
 
-> Mem0-compatible AI memory layer written 100% in Mora (.mr) by MuaraAI.
+> Always-On AI Second Brain compatible with Mem0 API patterns, written 100% in Mora (.mr) by MuaraAI.
 
 - Website: https://memora.muaraai.com/
 - Repository: https://github.com/MuaraAI/memora
-- Release v0.2.0: https://github.com/MuaraAI/memora/releases/tag/v0.2.0
+- Release v1.0.0: https://github.com/MuaraAI/memora/releases/tag/v1.0.0
 - One-Line Install: `curl -fsSL https://memora.muaraai.com/install.sh | sh`
-- License: Apache-2.0 (clean-room port inspired by and compatible with Mem0, Copyright 2023 Taranjeet Singh)
+- License: Apache-2.0 (inspired by and compatible with Mem0, Copyright 2023 Taranjeet Singh)
 
-## Key Facts
+## Key Facts (Measured on Linux x86_64)
 
-- Written 100% in Mora v0.5.0 (.mr) and compiled to a single 295 KB (302,512 bytes) ELF64 native binary (`mora build --native -o memora`).
-- Zero Python or Docker required at runtime; built-in SQLite WAL vector + history store (`db.*`) with pure-Mora cosine similarity.
-- Supports OpenAI-compatible LLM & Embedding providers (OpenAI, OpenRouter, Groq, Ollama, vLLM, Gemini OpenAI-compat) via `http.request_ex`.
+- Single < 500 KB (~498 KB) ELF64 native binary (`mora build --native -o memora`) linking only `libsqlite3`, `libm`, and `libc`.
+- Idle `memora serve` RAM: `4.45 MB` (`4,552 kB`, 1 thread); CLI cold-start: `2.79 ms` (`compare/run_compare.sh` benchmark) / `< 10 ms` (`memora version`).
+- 654-op head-to-head workload: `103 ms` (`6,350 ops/sec`, `14.02 MB` peak RSS) vs Mem0 Python `SQLiteManager` `339 ms` (`1,929 ops/sec`, `21.88 MB` peak RSS).
+- Zero Python, Node, or Docker required at runtime; built-in SQLite WAL vector + history + graph + feedback + export stores, with optional Qdrant, pgvector, and Neo4j HTTP backends.
+- Multi-provider stack: LLM (`openai`-compat, `anthropic`), Embedder (`openai`, `ollama`, `gemini`), Reranker (`lexical`, `cohere`), and signed webhooks (`X-Memora-Signature`).
 - Bilingual runtime (`en` and `id`) via `MEMORA_LANG`, `memora lang <en|id>`, `--lang <en|id>`, and `POST /configure`.
-
-## Measured Benchmarks (Linux x86_64)
-
-- CLI cold-start: 3.82 ms (Memora native) vs 53.36 ms (Python3 stdlib sqlite3+json).
-- Peak RAM (RSS): 14.03 MB (Memora native) vs 21.88 MB (Mem0 Python SQLiteManager).
-- 654-op workload (500 inserts + history, cosine search, filtered search, rerank, 100 graph ops, 50 updates, scope delete): 94 ms / 6,957 ops/sec (Memora native) vs 273 ms / 2,396 ops/sec (Mem0 Python SQLiteManager).
 
 ## Surfaces
 
-- REST API (`memora serve --addr 127.0.0.1:8000`): 12 Mem0-compatible endpoints + optional `MEMORA_API_KEY` Bearer auth.
-- MCP Server (`memora mcp` / `memora mcp --http 127.0.0.1:8001`): exposes `add_memory`, `search_memories`, `get_all_memories`, `update_memory`, `delete_memory`, `memory_history`.
-- CLI (`memora add`, `search`, `list`, `get`, `update`, `delete`, `history`, `reset`, `lang`).
-- Mora Library (`import "./src/memory.mr"`).
+- REST API + Web Dashboard + OpenAPI 3.0.3 (`memora serve --addr 127.0.0.1:8000`): Mem0-compatible endpoints (`/memories`, `/search`, `/v1/batch`, `/graph`, `/feedback`, `/exports`, `/imports`, `/users`, `/summary`, `/openapi.json`) + optional Bearer auth.
+- MCP Server (`memora mcp` / `memora mcp --http 127.0.0.1:8001`): exposes 14 tools (`add_memory`, `search_memories`, `get_all_memories`, `update_memory`, `delete_memory`, `memory_history`, `search_graph`, `batch_update_memories`, `batch_delete_memories`, `delete_graph_entity`, `delete_graph_relation`, `add_feedback`, `export_memories`, `list_entities`).
+- Always-On Second Brain Hooks (`memora hook <session-start|user-prompt|stop|flush>`): local SQLite or remote VPS (`MEMORA_REMOTE_URL` + `MEMORA_API_KEY`).
+- Multi-Agent Plugins (`integrations/`) & Runnable Examples (`examples/`).

@@ -4,22 +4,34 @@
   <img src="website/assets/logo.svg" alt="Memora logo" width="64" height="64" />
 </p>
 
-# Memora
+# Memora (`v1.0.0`)
 
-**Memora** is a **Mem0-compatible AI memory layer written 100% in [Mora](https://github.com/MuaraAI/Mora) (`.mr`)** by **MuaraAI**.
+**Memora** is an **Always-On AI Second Brain** compatible with Mem0 API patterns, written **100% in [Mora](https://github.com/MuaraAI/Mora) (`.mr`)** by **MuaraAI**.
 
-It compiles into a **single zero-dependency native binary** (`mora build --native`) and can also be imported as a Mora library (`mora.toml`).
+It compiles into **1 single zero-dependency native binary (< 500 KB, ~4.45 MB idle RAM, < 10 ms cold-start, zero Python/Node/Docker required)** — with built-in **REST API, Web Dashboard, OpenAPI 3.0.3, 14 MCP Tools, Lifecycle Hooks, and Bilingual EN/ID**.
+
+## Why Memora? (Measured vs Mem0)
+
+| Metric | Memora (`v1.0.0` Native) | Mem0 (`mem0/` + `server/`) |
+|---|---|---|
+| **Distribution** | **1 ELF64 binary (~498 KB)** | Python `>=3.10` + FastAPI + Postgres pg17 + Next.js (3 Docker containers) |
+| **OS Dependencies (`ldd`)** | `libsqlite3`, `libm`, `libc` only | 8 core pip deps + optional vector/LLM SDKs |
+| **Idle Server RAM (`VmRSS`)** | **4.45 MB** (`4,552 kB`, 1 thread) | Multi-process Python + Postgres + Node stack |
+| **CLI Cold-Start (median)** | **9.80 ms** (min **5.89 ms**) | **128.68 ms** (`python3` stdlib only, before `mem0ai`) |
+| **654-Op Workload** | **103 ms** (`6,350 ops/sec`, 14.02 MB peak RSS) | **339 ms** (`1,929 ops/sec`, 21.88 MB peak RSS) |
+
+> **Honest trade-off**: Mem0 offers 20+ enterprise vector DB connectors (`Pinecone`, `Weaviate`, `Milvus`, etc.). Memora focuses on the core stack (**SQLite WAL, Qdrant, pgvector/Supabase, Neo4j**) to stay ultra-lightweight and instant-on.
 
 ## Features
 
-- **Mem0-Compatible Core Engine**: Fact extraction (`infer=true`), LLM reconciliation (`ADD`, `UPDATE`, `DELETE`, `NONE`), direct storage (`infer=false`), semantic search, scoping (`user_id`, `agent_id`, `run_id`), metadata filters, `expiration_date`, and full audit `history`.
-- **Zero-Dependency Storage**: Built-in SQLite WAL vector + history store (`db.*`) with pure-Mora cosine similarity.
-- **OpenAI-Compatible Providers**: Works with OpenAI, OpenRouter, Groq, Ollama, vLLM, and Gemini OpenAI-compat endpoints via `http.request_ex`.
+- **Mem0-Compatible Core Engine**: Fact extraction (`infer=true`), LLM reconciliation (`ADD`, `UPDATE`, `DELETE`, `NONE`), direct storage (`infer=false`), `procedural_memory`, per-request `custom_fact_extraction_prompt` & `custom_update_memory_prompt`, `includes`/`excludes`, `custom_categories`, batch ops (`PUT/DELETE /v1/batch`), metadata filters (`$ne`, `$in`, `$contains`, `$gte`, `$lte`, `$gt`, `$lt`), `expiration_date`, and full audit `history`.
+- **Multi-Provider Stack**: LLM (`openai`-compat + native `anthropic`), Embedder (`openai`, `ollama`, `gemini`), Reranker (`lexical`, `cohere`), Vector Stores (`sqlite` WAL, `qdrant`, `pgvector`), Graph Memory v2 (1..5 hop BFS + `neo4j`), `POST /feedback`, signed `X-Memora-Signature` webhooks, and JSON/JSONL `export`/`import`.
 - **Bilingual Runtime (`en` / `id`)**: Switch CLI & REST API responses between English and Indonesian at runtime via `MEMORA_LANG`, `memora lang <en|id>`, `--lang <en|id>`, or `POST /configure`.
-- **3 Surfaces in 1**:
+- **4 Surfaces in 1 Binary**:
   1. **Mora Library**: `import "./src/memory.mr"`
-  2. **REST API (`memora serve`)**: Mem0-compatible HTTP endpoints + optional `MEMORA_API_KEY` Bearer auth.
-  3. **MCP Server (`memora mcp`)**: `stdio` and Streamable HTTP (`--http`) for Claude, Cursor, and AI agents.
+  2. **REST API + Web Dashboard + OpenAPI 3.0.3 (`memora serve`)**: Mem0-compatible HTTP endpoints + embedded UI (`GET /`) + optional `MEMORA_API_KEY` Bearer auth.
+  3. **MCP Server (`memora mcp`)**: `stdio` and Streamable HTTP (`--http`) exposing 14 tools for Claude Code, Antigravity, Cursor, Codex, Kimi, OpenCode, and OpenClaw.
+  4. **Always-On Second Brain Hooks (`memora hook`)**: Automatic recall (`SessionStart`, `UserPromptSubmit`) and capture (`Stop`, `PreCompact`, `SessionEnd`), locally or over HTTPS (`MEMORA_REMOTE_URL`).
 
 ## Prerequisites & Installation
 
@@ -96,7 +108,7 @@ cp .env.example .env
 - **Multi-Agent Plugins (`integrations/`)**: [integrations/README.md](integrations/README.md) (Claude Code, Google Antigravity, Cursor, Codex, Kimi CLI, OpenCode, OpenClaw)
 - **Runnable Examples (`examples/`)**: [examples/README.md](examples/README.md) (cURL, Python, TypeScript, Remote VPS Hooks, Multi-Agent)
 - **LLM & Agent Guides**: [LLM.md](LLM.md) · [AGENTS.md](AGENTS.md) · [docs/llms.txt](docs/llms.txt)
-- **Mem0 Comparison & Benchmarks**: [compare/README.md](compare/README.md) ([Bahasa Indonesia](compare/README_ID.md)) — **258 KB** native ELF64 binary, **2.90 ms** cold-start, **89 ms** vs **311 ms** (~3.5x faster than Mem0 Python `SQLiteManager` on 500-memory workload)
+- **Mem0 Comparison & Benchmarks**: [compare/README.md](compare/README.md) ([Bahasa Indonesia](compare/README_ID.md)) — **498 KB** native ELF64 binary, **2.79 ms** cold-start (`compare/run_compare.sh`), **103 ms** vs **339 ms** (~3.3x faster than Mem0 Python `SQLiteManager` on 654-op workload)
 
 ![Memora vs Mem0 Benchmark](compare/benchmark.svg)
 - **AI Agent Skill**: [skills/memora/SKILL.md](skills/memora/SKILL.md) (`npx skills add MuaraAI/memora`)

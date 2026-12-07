@@ -1,6 +1,6 @@
 [English](providers.md) | [Bahasa Indonesia](providers_ID.md)
 
-# Providers & Backends (`v0.8.0`)
+# Providers & Backends (`v1.0.0`)
 
 ## LLM Providers (`MEMORA_LLM_PROVIDER`)
 - `openai` (default) — OpenAI, OpenRouter, Groq, Ollama `/v1`, vLLM, Gemini OpenAI-compat (`MEMORA_LLM_BASE_URL`, `MEMORA_LLM_API_KEY`, `MEMORA_LLM_MODEL`).

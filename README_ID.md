@@ -4,22 +4,34 @@
   <img src="website/assets/logo.svg" alt="Logo Memora" width="64" height="64" />
 </p>
 
-# Memora
+# Memora (`v1.0.0`)
 
-**Memora** adalah **lapisan memori AI yang kompatibel dengan Mem0 dan ditulis 100% dalam bahasa [Mora](https://github.com/MuaraAI/Mora) (`.mr`)** oleh **MuaraAI**.
+**Memora** adalah **AI Second Brain selalu aktif (Always-On)** yang kompatibel dengan pola API Mem0, ditulis **100% dalam bahasa [Mora](https://github.com/MuaraAI/Mora) (`.mr`)** oleh **MuaraAI**.
 
-Memora dapat dikompilasi menjadi **satu binary native tanpa dependensi** (`mora build --native`) sekaligus dapat diimpor sebagai library Mora (`mora.toml`).
+Memora dikompilasi menjadi **1 binary native tanpa dependensi (< 500 KB, ~4.45 MB RAM idle, < 10 ms cold-start, tanpa wajib Docker/Python/Node)** — sudah termasuk **REST API, Web Dashboard, OpenAPI 3.0.3, 14 Tool MCP, Lifecycle Hooks, dan Bilingual EN/ID**.
+
+## Kenapa Memora? (Terukur vs Mem0)
+
+| Metrik | Memora (`v1.0.0` Native) | Mem0 (`mem0/` + `server/`) |
+|---|---|---|
+| **Distribusi** | **1 binary ELF64 (~498 KB)** | Python `>=3.10` + FastAPI + Postgres pg17 + Next.js (3 container Docker) |
+| **Dependensi OS (`ldd`)** | Hanya `libsqlite3`, `libm`, `libc` | 8 core pip deps + optional vector/LLM SDK |
+| **RAM Server Idle (`VmRSS`)** | **4.45 MB** (`4,552 kB`, 1 thread) | Multi-proses Python + Postgres + Node |
+| **Cold-Start CLI (median)** | **9.80 ms** (min **5.89 ms**) | **128.68 ms** (`python3` stdlib saja, belum `mem0ai`) |
+| **Beban Uji 654 Operasi** | **103 ms** (`6.350 ops/detik`, 14,02 MB peak RSS) | **339 ms** (`1.929 ops/detik`, 21,88 MB peak RSS) |
+
+> **Trade-off jujur**: Mem0 punya 20+ konektor vector DB enterprise (`Pinecone`, `Weaviate`, `Milvus`, dll.). Memora fokus pada stack inti paling populer (**SQLite WAL, Qdrant, pgvector/Supabase, Neo4j**) agar tetap super ringan dan instan.
 
 ## Fitur Utama
 
-- **Core Engine Kompatibel Mem0**: Ekstraksi fakta (`infer=true`), rekonsiliasi LLM (`ADD`, `UPDATE`, `DELETE`, `NONE`), penyimpanan langsung (`infer=false`), pencarian semantik, isolasi scope (`user_id`, `agent_id`, `run_id`), filter metadata, `expiration_date`, dan jejak audit `history`.
-- **Storage Tanpa Dependensi**: SQLite WAL vector + history store bawaan (`db.*`) dengan cosine similarity murni di `.mr`.
-- **Provider OpenAI-Compatible**: Mendukung OpenAI, OpenRouter, Groq, Ollama, vLLM, dan endpoint Gemini OpenAI-compat melalui `http.request_ex`.
+- **Core Engine Kompatibel Mem0**: Ekstraksi fakta (`infer=true`), rekonsiliasi LLM (`ADD`, `UPDATE`, `DELETE`, `NONE`), penyimpanan langsung (`infer=false`), `procedural_memory`, `custom_fact_extraction_prompt` & `custom_update_memory_prompt` per-request, `includes`/`excludes`, `custom_categories`, batch ops (`PUT/DELETE /v1/batch`), filter metadata (`$ne`, `$in`, `$contains`, `$gte`, `$lte`, `$gt`, `$lt`), `expiration_date`, dan jejak audit `history`.
+- **Stack Multi-Provider**: LLM (`openai`-compat + native `anthropic`), Embedder (`openai`, `ollama`, `gemini`), Reranker (`lexical`, `cohere`), Vector Store (`sqlite` WAL, `qdrant`, `pgvector`), Graph Memory v2 (BFS 1..5 hop + `neo4j`), `POST /feedback`, webhook bertanda tangan `X-Memora-Signature`, serta `export`/`import` JSON/JSONL.
 - **Bilingual Runtime (`en` / `id`)**: Ganti bahasa respons CLI & REST API antara Bahasa Inggris dan Bahasa Indonesia secara runtime lewat `MEMORA_LANG`, `memora lang <en|id>`, `--lang <en|id>`, atau `POST /configure`.
-- **3 Antarmuka dalam 1 Repo**:
+- **4 Antarmuka dalam 1 Binary**:
   1. **Library Mora**: `import "./src/memory.mr"`
-  2. **REST API (`memora serve`)**: Endpoint HTTP kompatibel Mem0 + autentikasi opsional Bearer `MEMORA_API_KEY`.
-  3. **Server MCP (`memora mcp`)**: `stdio` dan Streamable HTTP (`--http`) untuk Claude, Cursor, dan AI agent.
+  2. **REST API + Web Dashboard + OpenAPI 3.0.3 (`memora serve`)**: Endpoint HTTP kompatibel Mem0 + UI bawaan (`GET /`) + autentikasi opsional Bearer `MEMORA_API_KEY`.
+  3. **Server MCP (`memora mcp`)**: `stdio` dan Streamable HTTP (`--http`) dengan 14 tool untuk Claude Code, Antigravity, Cursor, Codex, Kimi, OpenCode, dan OpenClaw.
+  4. **Hook "Second Brain" Selalu Aktif (`memora hook`)**: Recall otomatis (`SessionStart`, `UserPromptSubmit`) & simpan otomatis (`Stop`, `PreCompact`, `SessionEnd`), lokal maupun via HTTPS (`MEMORA_REMOTE_URL`).
 
 ## Prasyarat & Instalasi
 
@@ -96,7 +108,7 @@ cp .env.example .env
 - **Plugin Multi-Agent (`integrations/`)**: [integrations/README.md](integrations/README.md) (Claude Code, Google Antigravity, Cursor, Codex, Kimi CLI, OpenCode, OpenClaw)
 - **Contoh Kode (`examples/`)**: [examples/README.md](examples/README.md) (cURL, Python, TypeScript, Remote VPS Hooks, Multi-Agent)
 - **Panduan LLM & Agen**: [LLM.md](LLM.md) · [AGENTS.md](AGENTS.md) · [docs/llms.txt](docs/llms.txt)
-- **Perbandingan & Benchmark Mem0**: [compare/README_ID.md](compare/README_ID.md) ([English](compare/README.md)) — binary ELF64 native **258 KB**, cold-start **2,90 ms**, **89 ms** vs **311 ms** (~3,5x lebih cepat dari Mem0 Python `SQLiteManager` pada beban 500 memori)
+- **Perbandingan & Benchmark Mem0**: [compare/README_ID.md](compare/README_ID.md) ([English](compare/README.md)) — binary ELF64 native **498 KB**, cold-start **2,79 ms** (`compare/run_compare.sh`), **103 ms** vs **339 ms** (~3,3x lebih cepat dari Mem0 Python `SQLiteManager` pada beban 654 operasi)
 
 ![Benchmark Memora vs Mem0](compare/benchmark.svg)
 - **Skill AI Agent**: [skills/memora/SKILL.md](skills/memora/SKILL.md) (`npx skills add MuaraAI/memora`)

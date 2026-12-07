@@ -4,6 +4,13 @@
 
 All notable changes to **Memora** are documented in this file.
 
+## [1.0.0] - 2026-12-07
+
+### General Availability (GA)
+- **Always-On AI Second Brain (`v1.0.0`)**: Single `< 500 KB` (`~498 KB`) native ELF64 binary, `4.45 MB` idle server RSS, `< 10 ms` CLI cold-start, zero Python/Node/Docker required at runtime.
+- **Full Mem0 API Parity**: Core reconciliation (`ADD`/`UPDATE`/`DELETE`/`NONE`), `procedural_memory`, custom extraction/update prompts, `includes`/`excludes`, `custom_categories`, batch ops (`PUT/DELETE /v1/batch`), metadata operators, date/category pagination, Graph Memory v2 (1..5 hop BFS + Neo4j), feedback, signed webhooks, JSON/JSONL export/import, users/entities/summary API, and OpenAPI 3.0.3 (`/openapi.json`).
+- **4 Surfaces + Multi-Agent Ecosystem**: Mora Library, REST API + Web Dashboard (`GET /`), 14-tool MCP Server (`stdio` & HTTP), Always-On Lifecycle Hooks (`memora hook`), 7 agent plugins (`integrations/`), runnable examples (`examples/`), and updated `website/` + `README.md` / `README_ID.md`.
+
 ## [0.8.0] - 2026-12-07
 
 ### Added

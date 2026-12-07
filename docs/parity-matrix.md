@@ -1,8 +1,8 @@
 [English](parity-matrix.md) | [Bahasa Indonesia](parity-matrix_ID.md)
 
-# Mem0 vs Memora Parity Matrix (`v0.8.0`)
+# Mem0 vs Memora Parity Matrix (`v1.0.0`)
 
-| Feature | Mem0 | Memora (`0.8.0`) |
+| Feature | Mem0 | Memora (`1.0.0`) |
 |---|---|---|
 | Fact Extraction & Reconciliation (`ADD/UPDATE/DELETE/NONE`) | Yes | Yes (`src/memory.mr`) |
 | Scopes (`user_id`, `agent_id`, `run_id`) | Yes | Yes |

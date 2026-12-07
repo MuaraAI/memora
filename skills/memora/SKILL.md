@@ -4,9 +4,9 @@ description: Use when integrating, deploying, or developing Memora — MuaraAI's
 license: Apache-2.0
 ---
 
-# Memora AI Memory Layer
+# Memora AI Memory Layer (`v1.0.0`)
 
-**Memora** is an open-source (**Apache-2.0**) Mem0-compatible memory layer written 100% in **Mora (`.mr`)** by **MuaraAI**. It compiles to a single zero-dependency native binary (`mora build --native -o memora`) and exposes a REST server, an MCP server (`stdio` / `--http`), a CLI, and an importable Mora library.
+**Memora** is an open-source (**Apache-2.0**) **Always-On AI Second Brain** compatible with Mem0 API patterns, written 100% in **Mora (`.mr`)** by **MuaraAI**. It compiles to a single `< 500 KB` (`498 KB`) native binary (`4.45 MB` idle RAM, `< 10 ms` cold-start) and exposes a REST API + Web Dashboard + OpenAPI 3.0.3, a 14-tool MCP server (`stdio` / `--http`), Always-On lifecycle hooks (`memora hook`), a CLI, and an importable Mora library.
 
 ## Install Skill & Plugins
 
@@ -18,13 +18,12 @@ npx skills add MuaraAI/memora
 curl -fsSL https://memora.muaraai.com/install.sh | sh
 ```
 
-Plugin manifests are included for **Claude Code** (`.claude-plugin/marketplace.json`), **Cursor** (`.cursor-plugin/marketplace.json`), **Codex** (`.codex-plugin/marketplace.json`), and **Antigravity** (`plugins/memora/antigravity-mcp.json`).
+Plugin manifests are included in `integrations/` and root marketplaces for **Claude Code**, **Google Antigravity**, **Cursor**, **Codex CLI**, **Kimi CLI**, **OpenCode**, and **OpenClaw**.
 
 ## Auto-Recall & Auto-Remember Protocol (For AI Agents)
 
-When Memora MCP tools are connected:
-1. **Auto-Recall (Start of Task)**: Call `search_memories` (and `search_graph` when entity relationships matter) with the active `user_id` before answering user-specific questions, preferences, or project conventions.
-2. **Auto-Remember (During Conversation)**: Whenever the user shares durable preferences, architecture decisions, or personal/project facts, call `add_memory` (`infer: true`) so Memora embeds, deduplicates (`ADD`/`UPDATE`/`DELETE`/`NONE`), and stores them automatically.
+1. **Always-On Hooks (`memora hook`)**: `SessionStart`, `UserPromptSubmit`, `Stop`, `PreCompact`, and `SessionEnd` automatically recall and extract memories (locally or via `MEMORA_REMOTE_URL` + `MEMORA_API_KEY`).
+2. **MCP Tools (14 available)**: Use `search_memories` (and `search_graph` with `max_hops`) to recall, `add_memory` (supports `memory_type="procedural_memory"`, `custom_fact_extraction_prompt`, `custom_update_memory_prompt`, `includes`, `excludes`) to store, `batch_update_memories` / `batch_delete_memories`, `delete_graph_entity` / `delete_graph_relation`, `add_feedback`, `export_memories`, and `list_entities`.
 3. **Remote VPS Mode**: When connecting to a self-hosted VPS (`memora serve` / `memora mcp --http`), always pass `Authorization: Bearer <MEMORA_API_KEY>`.
 
 ## Quick Commands
@@ -48,10 +47,12 @@ mora build --native -o memora
 
 Copy `.env.example` to `.env` (never hardcode API keys):
 - `MEMORA_LANG` (`en` or `id`)
-- `MEMORA_LLM_BASE_URL`, `MEMORA_LLM_API_KEY`, `MEMORA_LLM_MODEL`
-- `MEMORA_EMBED_BASE_URL`, `MEMORA_EMBED_API_KEY`, `MEMORA_EMBED_MODEL`
-- `MEMORA_DB_PATH` (default `./memora.db`)
-- `MEMORA_API_KEY` (optional Bearer token for REST endpoints)
+- `MEMORA_LLM_PROVIDER` (`openai` | `anthropic`), `MEMORA_LLM_BASE_URL`, `MEMORA_LLM_API_KEY`, `MEMORA_LLM_MODEL`
+- `MEMORA_EMBED_PROVIDER` (`openai` | `ollama` | `gemini`), `MEMORA_EMBED_BASE_URL`, `MEMORA_EMBED_API_KEY`, `MEMORA_EMBED_MODEL`
+- `MEMORA_VECTOR_PROVIDER` (`sqlite` | `qdrant` | `pgvector`), `MEMORA_DB_PATH` (default `./memora.db`)
+- `MEMORA_RERANKER_PROVIDER` (`lexical` | `cohere`), `MEMORA_ENABLE_GRAPH`, `MEMORA_ENABLE_RERANK`
+- `MEMORA_WEBHOOK_URL`, `MEMORA_WEBHOOK_SECRET`, `MEMORA_CUSTOM_CATEGORIES`
+- `MEMORA_API_KEY`, `MEMORA_REMOTE_URL` (for remote VPS hooks + Bearer auth)
 
 ## Mora Library Pattern
 

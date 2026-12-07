@@ -1,6 +1,6 @@
 {
   "name": "memora",
-  "version": "0.8.0",
+  "version": "1.0.0",
   "description": "Always-on Second Brain memory layer for Cursor (100% Mora, Mem0-compatible).",
   "author": {
     "name": "MuaraAI",

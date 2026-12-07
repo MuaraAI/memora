@@ -1,6 +1,6 @@
 [English](cli.md) | [Bahasa Indonesia](cli_ID.md)
 
-# Memora CLI Reference (`v0.8.0`)
+# Memora CLI Reference (`v1.0.0`)
 
 ```bash
 memora serve [--addr 127.0.0.1:8000]

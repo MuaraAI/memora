@@ -196,7 +196,7 @@ fn handle_http_parts[L: LlmClient, E: Embedder](method: str, path: str, query: s
         return http.response(200, "text/html; charset=utf-8", dashboard_html())
     }
     if method == "GET" && path == "/health" {
-        return http.json(200, HealthResp { status: "ok", service: "memora", version: "0.8.0" })
+        return http.json(200, HealthResp { status: "ok", service: "memora", version: "1.0.0" })
     }
     if method == "GET" && path == "/openapi.json" {
         return http.response(200, "application/json; charset=utf-8", openapi_spec_json())

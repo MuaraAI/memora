@@ -40,7 +40,7 @@ fn dashboard_html() -> str {
     "  <div class=\"wrap\">\n" +
     "    <header>\n" +
     "      <div>\n" +
-    "        <h1>Memora Dashboard <span class=\"mono\" style=\"font-size:0.8rem;color:var(--accent)\">v0.8.0</span></h1>\n" +
+    "        <h1>Memora Dashboard <span class=\"mono\" style=\"font-size:0.8rem;color:var(--accent)\">v1.0.0</span></h1>\n" +
     "      </div>\n" +
     "      <div class=\"controls\">\n" +
     "        <button type=\"button\" id=\"lang-btn\" class=\"btn\">EN / ID</button>\n" +
