@@ -1,53 +1,40 @@
 [English](api.md) | [Bahasa Indonesia](api_ID.md)
 
-# Memora REST API Reference
+# Memora REST API Reference (`v0.8.0`)
 
-Start the server:
+Base URL: `http://127.0.0.1:8000` (set `MEMORA_API_KEY` to require `Authorization: Bearer <key>` on all endpoints except `/`, `/dashboard`, `/health`, and `/openapi.json`).
 
-```bash
-./memora serve --addr 127.0.0.1:8000
-```
+## Health, Dashboard & OpenAPI
+- `GET /` | `GET /dashboard` — Embedded Web Dashboard (HTML).
+- `GET /health` — `{"status":"ok","service":"memora","version":"0.8.0"}`
+- `GET /openapi.json` — OpenAPI 3.0.3 specification.
 
-## Authentication
+## Memories
+- `POST /memories` — Extract and store memories (`messages`, `user_id|agent_id|run_id`, `infer`, `metadata`, `expiration_date`, `memory_type="procedural_memory"`, `custom_fact_extraction_prompt`, `custom_update_memory_prompt`, `includes`, `excludes`, `custom_categories`).
+- `GET /memories?user_id=<id>&category=<cat>&created_after=<iso>&created_before=<iso>&page=1&page_size=100` — List memories with optional filtering and pagination.
+- `DELETE /memories?user_id=<id>&category=<cat>` — Delete all memories in scope (or only matching `category`).
+- `GET /memories/{id}` — Get single memory.
+- `PUT /memories/{id}` — Update memory (`{"data": "new text"}`).
+- `DELETE /memories/{id}` — Delete single memory.
+- `GET /memories/{id}/history` — Audit trail (`ADD`, `UPDATE`, `DELETE`).
+- `POST /search` — Semantic search (`query`, scope, `filters` with `$ne:`, `$in:`, `$contains:`, `$gte:`, `$lte:`, `$gt:`, `$lt:`, `limit`, `threshold`).
+- `PUT /v1/batch` | `PUT /batch` — Batch update (`{"memories": [{"memory_id": "...", "text": "..."}]}`).
+- `DELETE /v1/batch` | `DELETE /batch` — Batch delete (`{"memories": [{"memory_id": "..."}]}`).
 
-If `MEMORA_API_KEY` is set, all endpoints except `GET /health` require:
+## Graph Memory
+- `GET /graph?user_id=<id>&limit=50` — List graph relations.
+- `POST /graph/search` — Multi-hop BFS traversal (`query`, scope, `max_hops` 1..5, `limit`).
+- `DELETE /graph/entities/{name}?user_id=<id>` — Delete entity and incident relations.
+- `DELETE /graph/relations/{id}` — Delete single relation.
 
-```text
-Authorization: Bearer <MEMORA_API_KEY>
-```
-
-## Endpoints
-
-| Method | Path | Description |
-| --- | --- | --- |
-| `GET` | `/health` | Health check (`{"status":"ok","service":"memora","version":"0.1.0"}`) |
-| `POST` | `/memories` | Extract & store memories (`messages`, `user_id`/`agent_id`/`run_id`, `metadata`, `infer`, `expiration_date`) |
-| `GET` | `/memories` | List memories by scope (`?user_id=...&agent_id=...&run_id=...&limit=100`) |
-| `GET` | `/memories/{id}` | Get a single memory by ID |
-| `PUT` | `/memories/{id}` | Update memory text (`{"data": "..."}` or `{"text": "..."}`) |
-| `DELETE` | `/memories/{id}` | Delete a single memory by ID |
-| `DELETE` | `/memories` | Delete all memories in a scope (`?user_id=...`) |
-| `GET` | `/memories/{id}/history` | Get audit history (`ADD`, `UPDATE`, `DELETE`) for a memory |
-| `POST` | `/search` | Semantic search (`query`, `user_id`/`agent_id`/`run_id`, `filters`, `limit`, `threshold`) |
-| `POST` | `/reset` | Reset all memories and history |
-| `GET` | `/configure` | Inspect active config (API keys redacted as `***`) |
-| `POST` | `/configure` | Update runtime `lang` (`en` \| `id`) and LLM/Embedder settings in SQLite |
-
-## Examples
-
-```bash
-# Add memory
-curl -s -X POST http://127.0.0.1:8000/memories \
-  -H "Content-Type: application/json" \
-  -d '{"messages":[{"role":"user","content":"I love nasi goreng"}],"user_id":"alice"}'
-
-# Search memory
-curl -s -X POST http://127.0.0.1:8000/search \
-  -H "Content-Type: application/json" \
-  -d '{"query":"food preference","user_id":"alice","limit":5}'
-
-# Switch runtime language to Indonesian
-curl -s -X POST http://127.0.0.1:8000/configure \
-  -H "Content-Type: application/json" \
-  -d '{"lang":"id"}'
-```
+## Feedback, Export / Import, Users & Admin
+- `POST /feedback` (`/v1/feedback`) — Submit `POSITIVE | NEGATIVE | VERY_NEGATIVE` feedback with optional `feedback_reason`.
+- `GET /feedback?memory_id=<id>` — List feedback for a memory.
+- `POST /exports` (`/v1/exports`) — Create JSON or JSONL export (`user_id|agent_id|run_id`, `format`).
+- `GET /exports/{id}` (`/v1/exports/{id}`) — Retrieve export record and payload.
+- `POST /imports` (`/v1/imports`) — Import `{"memories": [...]}`.
+- `GET /users` (`/v1/entities`) — List distinct users, agents, and runs with counts.
+- `DELETE /users/{id}` | `DELETE /entities/{type}/{id}` — Delete all memories and graph data for entity.
+- `GET /summary` — Project-wide totals (`total_memories`, `total_users`, `total_agents`, `total_runs`, `total_relations`).
+- `GET /configure` | `POST /configure` — Read redacted config or persist runtime settings (`lang`, `llm_provider`, `llm_*`, `embed_*`, `enable_graph`, `enable_rerank`, `custom_categories`).
+- `POST /reset` — Wipe all stored memories, history, graph, feedback, and exports.

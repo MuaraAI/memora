@@ -1,0 +1,21 @@
+# Memora Documentation Index (llms.txt)
+> Mem0-compatible AI memory layer in 100% Mora (v0.8.0)
+> Homepage: https://memora.muaraai.com
+> Repo: https://github.com/MuaraAI/memora
+
+## Core Docs
+- README: README.md (English), README_ID.md (Bahasa Indonesia)
+- LLM Single-File Reference: LLM.md
+- Agent Engineering Guide: AGENTS.md
+- REST API Reference: docs/api.md, docs/api_ID.md
+- CLI Reference: docs/cli.md, docs/cli_ID.md
+- MCP Server & 14 Tools: docs/mcp.md, docs/mcp_ID.md
+- Always-On Second Brain Hooks: docs/hooks.md, docs/hooks_ID.md
+- Providers (LLM, Embedder, Reranker, Vector, Graph, Webhooks): docs/providers.md, docs/providers_ID.md
+- Deployment & VPS Self-Hosting: docs/deploy.md, docs/deploy_ID.md
+- Mem0 Parity Matrix: docs/parity-matrix.md, docs/parity-matrix_ID.md
+- OpenAPI 3.0.3 Spec (runtime): GET /openapi.json
+
+## Integrations & Examples
+- Multi-Agent Plugins: integrations/README.md
+- Runnable Examples (cURL, Python, TypeScript, Remote VPS Hooks): examples/README.md

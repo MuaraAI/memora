@@ -1,44 +1,25 @@
 [English](mcp.md) | [Bahasa Indonesia](mcp_ID.md)
 
-# Panduan Server MCP Memora
+# Server & Tool MCP Memora (`v0.8.0`)
 
-Memora menyediakan server Model Context Protocol (MCP) melalui **stdio** dan **Streamable HTTP**.
-
-## Menjalankan Server
-
+Jalankan via stdio (default untuk Claude Code, Cursor, Antigravity, Codex, Kimi, OpenCode) atau HTTP:
 ```bash
-# stdio (direkomendasikan untuk Claude Desktop, Cursor, Windsurf)
-./memora mcp
-
-# Streamable HTTP
-./memora mcp --http 127.0.0.1:8001
+memora mcp
+memora mcp --http 127.0.0.1:8001
 ```
 
-## Konfigurasi Klien (Claude Desktop / Cursor)
-
-```json
-{
-  "mcpServers": {
-    "memora": {
-      "command": "/path/absolut/ke/memora",
-      "args": ["mcp"],
-      "env": {
-        "MEMORA_LLM_API_KEY": "sk-...",
-        "MEMORA_DB_PATH": "/path/absolut/ke/memora.db",
-        "MEMORA_LANG": "id"
-      }
-    }
-  }
-}
-```
-
-## Daftar Tool MCP
-
-| Tool | Argumen | Fungsi |
-| --- | --- | --- |
-| `add_memory` | `text`, `user_id?`, `agent_id?`, `run_id?`, `infer?` | Ekstrak & rekonsiliasi fakta ke dalam memori |
-| `search_memories` | `query`, `user_id?`, `agent_id?`, `run_id?`, `limit?`, `threshold?` | Pencarian semantik pada memori tersimpan |
-| `get_all_memories` | `user_id?`, `agent_id?`, `run_id?`, `limit?` | Daftar seluruh memori dalam satu scope |
-| `update_memory` | `memory_id`, `data` | Perbarui teks memori & hitung ulang embedding |
-| `delete_memory` | `memory_id` | Hapus memori berdasarkan ID |
-| `memory_history` | `memory_id` | Ambil riwayat audit `ADD` / `UPDATE` / `DELETE` |
+## 14 Tool MCP yang Tersedia
+1. `add_memory` — Ekstrak & simpan memori (`text`, scope, `infer`, `memory_type`, `custom_fact_extraction_prompt`, `custom_update_memory_prompt`, `includes`, `excludes`).
+2. `search_memories` — Pencarian semantik (`query`, scope, `limit`, `threshold`).
+3. `get_all_memories` — Daftar memori dalam scope.
+4. `update_memory` — Perbarui teks memori berdasarkan `memory_id`.
+5. `delete_memory` — Hapus memori berdasarkan `memory_id`.
+6. `memory_history` — Ambil riwayat audit `memory_id`.
+7. `search_graph` — Cari relasi knowledge graph (`query`, scope, `max_hops`, `limit`).
+8. `batch_update_memories` — Batch update beberapa memori sekaligus.
+9. `batch_delete_memories` — Batch delete beberapa memori sekaligus.
+10. `delete_graph_entity` — Hapus entitas graph beserta seluruh relasinya.
+11. `delete_graph_relation` — Hapus satu relasi graph berdasarkan ID.
+12. `add_feedback` — Catat feedback `POSITIVE | NEGATIVE | VERY_NEGATIVE`.
+13. `export_memories` — Ekspor memori scope ke format `json` atau `jsonl`.
+14. `list_entities` — Daftar semua user, agent, dan run beserta jumlah memorinya.

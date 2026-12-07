@@ -4,6 +4,13 @@
 
 All notable changes to **Memora** are documented in this file.
 
+## [0.8.0] - 2026-12-07
+
+### Added
+- **Multi-Agent Integrations Pack (`integrations/`, `marketplace.json`, `.agents/plugins/`, `.kimi-plugin/`)**: Dedicated plugin & MCP configurations for Claude Code, Google Antigravity, Cursor, Codex CLI, Kimi CLI, OpenCode, and OpenClaw.
+- **Runnable Examples (`examples/`)**: Added `rest-curl/demo.sh`, zero-dependency `python-client/memora_client.py` and `typescript-client/memora_client.ts`, `vps-remote-hooks/`, and `multi-agent-shared-memory/demo.sh`.
+- **Complete Bilingual Docs & LLM Guides**: Added `AGENTS.md`, `CLAUDE.md`, `LLM.md`, `docs/llms.txt`, `docs/providers.md` (`_ID`), `docs/hooks.md` (`_ID`), `docs/parity-matrix.md` (`_ID`), and updated `docs/api.md`, `docs/cli.md`, `docs/mcp.md`, `README.md`, and `README_ID.md`.
+
 ## [0.7.0] - 2026-12-07
 
 ### Added

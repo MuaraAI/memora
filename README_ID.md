@@ -85,10 +85,17 @@ cp .env.example .env
 ## Dokumentasi & Ekosistem
 
 - **Pusat Dokumentasi**: [docs/README_ID.md](docs/README_ID.md) ([English](docs/README.md))
-  - [Referensi REST API](docs/api_ID.md)
-  - [Panduan MCP Server](docs/mcp_ID.md)
+  - [Referensi REST API](docs/api_ID.md) (`GET /openapi.json`)
+  - [Server & 14 Tool MCP](docs/mcp_ID.md)
+  - [Hook "Second Brain" Selalu Aktif](docs/hooks_ID.md)
+  - [Provider & Backend](docs/providers_ID.md) (OpenAI, Anthropic, Ollama, Gemini, Cohere, Qdrant, pgvector, Neo4j, Webhook)
   - [Panduan CLI & Library](docs/cli_ID.md)
+  - [Matriks Parity Mem0 vs Memora](docs/parity-matrix_ID.md)
+  - [Panduan Deploy VPS & Docker](docs/deploy_ID.md)
   - [Roadmap](docs/roadmap_ID.md)
+- **Plugin Multi-Agent (`integrations/`)**: [integrations/README.md](integrations/README.md) (Claude Code, Google Antigravity, Cursor, Codex, Kimi CLI, OpenCode, OpenClaw)
+- **Contoh Kode (`examples/`)**: [examples/README.md](examples/README.md) (cURL, Python, TypeScript, Remote VPS Hooks, Multi-Agent)
+- **Panduan LLM & Agen**: [LLM.md](LLM.md) · [AGENTS.md](AGENTS.md) · [docs/llms.txt](docs/llms.txt)
 - **Perbandingan & Benchmark Mem0**: [compare/README_ID.md](compare/README_ID.md) ([English](compare/README.md)) — binary ELF64 native **258 KB**, cold-start **2,90 ms**, **89 ms** vs **311 ms** (~3,5x lebih cepat dari Mem0 Python `SQLiteManager` pada beban 500 memori)
 
 ![Benchmark Memora vs Mem0](compare/benchmark.svg)

@@ -85,10 +85,17 @@ cp .env.example .env
 ## Documentation & Ecosystem
 
 - **Documentation Hub**: [docs/README.md](docs/README.md) ([Bahasa Indonesia](docs/README_ID.md))
-  - [REST API Reference](docs/api.md)
-  - [MCP Server Guide](docs/mcp.md)
+  - [REST API Reference](docs/api.md) (`GET /openapi.json`)
+  - [MCP Server & 14 Tools](docs/mcp.md)
+  - [Always-On Second Brain Hooks](docs/hooks.md)
+  - [Providers & Backends](docs/providers.md) (OpenAI, Anthropic, Ollama, Gemini, Cohere, Qdrant, pgvector, Neo4j, Webhooks)
   - [CLI & Library Guide](docs/cli.md)
+  - [Mem0 vs Memora Parity Matrix](docs/parity-matrix.md)
+  - [VPS & Docker Deployment](docs/deploy.md)
   - [Roadmap](docs/roadmap.md)
+- **Multi-Agent Plugins (`integrations/`)**: [integrations/README.md](integrations/README.md) (Claude Code, Google Antigravity, Cursor, Codex, Kimi CLI, OpenCode, OpenClaw)
+- **Runnable Examples (`examples/`)**: [examples/README.md](examples/README.md) (cURL, Python, TypeScript, Remote VPS Hooks, Multi-Agent)
+- **LLM & Agent Guides**: [LLM.md](LLM.md) · [AGENTS.md](AGENTS.md) · [docs/llms.txt](docs/llms.txt)
 - **Mem0 Comparison & Benchmarks**: [compare/README.md](compare/README.md) ([Bahasa Indonesia](compare/README_ID.md)) — **258 KB** native ELF64 binary, **2.90 ms** cold-start, **89 ms** vs **311 ms** (~3.5x faster than Mem0 Python `SQLiteManager` on 500-memory workload)
 
 ![Memora vs Mem0 Benchmark](compare/benchmark.svg)

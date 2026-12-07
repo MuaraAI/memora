@@ -1,0 +1,11 @@
+{
+  "name": "memora",
+  "version": "0.8.0",
+  "description": "Mem0-compatible persistent AI memory plugin for OpenClaw (100% Mora).",
+  "homepage": "https://memora.muaraai.com",
+  "license": "Apache-2.0",
+  "mcp": {
+    "command": "memora",
+    "args": ["mcp"]
+  }
+}

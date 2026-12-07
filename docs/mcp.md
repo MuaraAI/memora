@@ -1,44 +1,25 @@
 [English](mcp.md) | [Bahasa Indonesia](mcp_ID.md)
 
-# Memora MCP Server Guide
+# Memora MCP Server & Tools (`v0.8.0`)
 
-Memora exposes a Model Context Protocol (MCP) server over **stdio** and **Streamable HTTP**.
-
-## Running the Server
-
+Run via stdio (default for Claude Code, Cursor, Antigravity, Codex, Kimi, OpenCode) or HTTP:
 ```bash
-# stdio (recommended for Claude Desktop, Cursor, Windsurf)
-./memora mcp
-
-# Streamable HTTP
-./memora mcp --http 127.0.0.1:8001
+memora mcp
+memora mcp --http 127.0.0.1:8001
 ```
 
-## Client Configuration (Claude Desktop / Cursor)
-
-```json
-{
-  "mcpServers": {
-    "memora": {
-      "command": "/absolute/path/to/memora",
-      "args": ["mcp"],
-      "env": {
-        "MEMORA_LLM_API_KEY": "sk-...",
-        "MEMORA_DB_PATH": "/absolute/path/to/memora.db",
-        "MEMORA_LANG": "en"
-      }
-    }
-  }
-}
-```
-
-## Exposed Tools
-
-| Tool | Arguments | Purpose |
-| --- | --- | --- |
-| `add_memory` | `text`, `user_id?`, `agent_id?`, `run_id?`, `infer?` | Extract & reconcile facts into memory |
-| `search_memories` | `query`, `user_id?`, `agent_id?`, `run_id?`, `limit?`, `threshold?` | Semantic search over stored memories |
-| `get_all_memories` | `user_id?`, `agent_id?`, `run_id?`, `limit?` | List memories in a scope |
-| `update_memory` | `memory_id`, `data` | Overwrite a memory's text & re-embed |
-| `delete_memory` | `memory_id` | Delete a memory by ID |
-| `memory_history` | `memory_id` | Retrieve `ADD` / `UPDATE` / `DELETE` audit trail |
+## 14 Exposed MCP Tools
+1. `add_memory` — Extract & store memories (`text`, scope, `infer`, `memory_type`, `custom_fact_extraction_prompt`, `custom_update_memory_prompt`, `includes`, `excludes`).
+2. `search_memories` — Semantic search (`query`, scope, `limit`, `threshold`).
+3. `get_all_memories` — List memories for a scope.
+4. `update_memory` — Update memory text by `memory_id`.
+5. `delete_memory` — Delete memory by `memory_id`.
+6. `memory_history` — Get audit history for `memory_id`.
+7. `search_graph` — Search entity-relationship graph (`query`, scope, `max_hops`, `limit`).
+8. `batch_update_memories` — Batch update multiple memories.
+9. `batch_delete_memories` — Batch delete multiple memories.
+10. `delete_graph_entity` — Delete graph entity and incident relations.
+11. `delete_graph_relation` — Delete single graph relation by ID.
+12. `add_feedback` — Record `POSITIVE | NEGATIVE | VERY_NEGATIVE` feedback.
+13. `export_memories` — Export scope memories as `json` or `jsonl`.
+14. `list_entities` — List all distinct users, agents, and runs with counts.

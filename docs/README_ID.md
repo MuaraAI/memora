@@ -1,12 +1,15 @@
 [English](README.md) | [Bahasa Indonesia](README_ID.md)
 
-# Pusat Dokumentasi Memora
+# Dokumentasi Memora
 
-| Dokumen | Deskripsi |
-| --- | --- |
-| [api_ID.md](api_ID.md) | Endpoint REST API kompatibel Mem0, autentikasi, dan `/configure` runtime |
-| [mcp_ID.md](mcp_ID.md) | Server MCP (`stdio` dan `--http`), konfigurasi klien, dan 6 tool memori |
-| [cli_ID.md](cli_ID.md) | Perintah CLI, `memora lang`, variabel environment, dan penggunaan library Mora |
-| [deploy_ID.md](deploy_ID.md) | Self-hosting di VPS (systemd, Docker, Caddy HTTPS) & koneksi remote agent |
-| [roadmap_ID.md](roadmap_ID.md) | Peta jalan pengembangan dari v0.1 MVP hingga rilis v1.0 |
-| [../compare/README_ID.md](../compare/README_ID.md) | Suite perbandingan & benchmark Memora vs Mem0 |
+- [Referensi REST API](api_ID.md) (`GET /openapi.json`)
+- [Referensi CLI](cli_ID.md)
+- [Server & 14 Tool MCP](mcp_ID.md)
+- [Hook "Second Brain" Selalu Aktif](hooks_ID.md)
+- [Provider & Backend (LLM, Embedder, Reranker, Vector, Graph, Webhook)](providers_ID.md)
+- [Panduan Deploy VPS & Docker](deploy_ID.md)
+- [Matriks Parity Mem0 vs Memora](parity-matrix_ID.md)
+- [Roadmap Rilis](roadmap_ID.md)
+- [Indeks LLM (`llms.txt`)](llms.txt)
+- [Plugin Multi-Agent (`integrations/`)](../integrations/README.md)
+- [Contoh Kode (`examples/`)](../examples/README.md)

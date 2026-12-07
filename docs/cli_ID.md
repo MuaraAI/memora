@@ -1,49 +1,29 @@
 [English](cli.md) | [Bahasa Indonesia](cli_ID.md)
 
-# Panduan CLI & Library Memora
-
-## Perintah CLI
+# Referensi CLI Memora (`v0.8.0`)
 
 ```bash
-memora serve [--addr 127.0.0.1:8000]     # Jalankan server REST API kompatibel Mem0
-memora mcp [--http 127.0.0.1:8001]       # Jalankan server MCP (stdio atau --http)
-memora add <teks> --user <id> [--no-infer]
+memora serve [--addr 127.0.0.1:8000]
+memora mcp [--http 127.0.0.1:8001]
+memora hook <session-start|user-prompt|stop|flush> [--input <json>]
+
+memora add <teks> --user <id> [--agent <id>] [--run <id>] [--no-infer] \
+  [--memory-type procedural_memory] [--fact-prompt <str>] [--update-prompt <str>] \
+  [--includes <str>] [--excludes <str>]
 memora search <kueri> --user <id> [--limit 10]
 memora list --user <id> [--limit 100]
 memora get <memory_id>
 memora update <memory_id> <teks_baru>
 memora delete <memory_id>
 memora history <memory_id>
+memora graph --user <id> [--query <kueri>] [--limit 50]
+
+memora export [--user <id>] [--agent <id>] [--run <id>] [--format json|jsonl] [--out <file>]
+memora import <file.json>
+memora users
+memora summary
 memora reset
-memora lang [en|id]                      # Lihat atau simpan bahasa aktif
+memora lang [en|id]
 memora version
 memora help [--lang en|id]
-```
-
-## Pengaturan Bahasa (`en` / `id`)
-
-- Override per perintah: `./memora help --lang id`
-- Simpan permanen di SQLite settings: `./memora lang id` (atau `MEMORA_LANG=id`)
-
-## Variabel Environment
-
-Lihat [.env.example](../.env.example) untuk seluruh variabel yang didukung (`MEMORA_LANG`, `MEMORA_LLM_*`, `MEMORA_EMBED_*`, `MEMORA_DB_PATH`, `MEMORA_ADDR`, `MEMORA_API_KEY`).
-
-## Menggunakan Memora sebagai Library Mora
-
-```text
-import "./src/memory.mr"
-import "./src/llm/openai_compat.mr"
-import "./src/embedder/openai_compat.mr"
-
-fn main() {
-    let cfg = MemoraConfig::from_env()
-    let mem = create_memora[OpenAiCompatLlm, OpenAiCompatEmbedder](
-        cfg,
-        OpenAiCompatLlm { config: cfg.llm },
-        OpenAiCompatEmbedder { config: cfg.embedder }
-    )
-    let scope = MemoryScope { user_id: Some("alice"), agent_id: None, run_id: None }
-    print(len(mem.get_all(scope, 10)))
-}
 ```

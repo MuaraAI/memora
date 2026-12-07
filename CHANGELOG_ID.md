@@ -4,6 +4,13 @@
 
 Seluruh perubahan penting pada **Memora** dicatat dalam berkas ini.
 
+## [0.8.0] - 2026-12-07
+
+### Ditambahkan
+- **Paket Integrasi Multi-Agent (`integrations/`, `marketplace.json`, `.agents/plugins/`, `.kimi-plugin/`)**: Konfigurasi plugin & MCP khusus untuk Claude Code, Google Antigravity, Cursor, Codex CLI, Kimi CLI, OpenCode, dan OpenClaw.
+- **Contoh Kode Siap Jalan (`examples/`)**: Menambahkan `rest-curl/demo.sh`, `python-client/memora_client.py` dan `typescript-client/memora_client.ts` tanpa dependensi, `vps-remote-hooks/`, serta `multi-agent-shared-memory/demo.sh`.
+- **Dokumentasi Bilingual Lengkap & Panduan LLM**: Menambahkan `AGENTS.md`, `CLAUDE.md`, `LLM.md`, `docs/llms.txt`, `docs/providers.md` (`_ID`), `docs/hooks.md` (`_ID`), `docs/parity-matrix.md` (`_ID`), serta memperbarui `docs/api_ID.md`, `docs/cli_ID.md`, `docs/mcp_ID.md`, `README.md`, dan `README_ID.md`.
+
 ## [0.7.0] - 2026-12-07
 
 ### Ditambahkan

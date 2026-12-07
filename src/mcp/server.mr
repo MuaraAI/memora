@@ -244,11 +244,11 @@ fn register_mcp_tools() {
 
 fn run_mcp_stdio() {
     register_mcp_tools()
-    mcp.serve_stdio("memora", "0.7.0")
+    mcp.serve_stdio("memora", "0.8.0")
 }
 
 fn run_mcp_http(addr: str) {
     register_mcp_tools()
     io.eprint("Memora MCP HTTP server listening on http://" + addr)
-    mcp.serve_http(addr, "memora", "0.7.0")
+    mcp.serve_http(addr, "memora", "0.8.0")
 }

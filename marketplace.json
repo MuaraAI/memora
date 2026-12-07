@@ -1,0 +1,19 @@
+{
+  "name": "memora-plugins",
+  "interface": {
+    "displayName": "Memora Plugins"
+  },
+  "plugins": [
+    {
+      "name": "memora",
+      "source": "./integrations/claude-code-plugin",
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "OPTIONAL"
+      },
+      "category": "Productivity",
+      "description": "Always-on Second Brain memory, MCP server, and semantic recall for coding agents (100% Mora, Mem0-compatible).",
+      "version": "0.8.0"
+    }
+  ]
+}

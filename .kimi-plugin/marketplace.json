@@ -1,0 +1,15 @@
+{
+  "name": "memora-plugins",
+  "version": "1",
+  "plugins": [
+    {
+      "id": "memora",
+      "displayName": "Memora",
+      "version": "0.8.0",
+      "description": "Always-on Second Brain memory, MCP server, and semantic recall for coding agents (100% Mora, Mem0-compatible).",
+      "homepage": "https://memora.muaraai.com",
+      "keywords": ["memory", "personalization", "mcp", "semantic-search", "mem0", "mora"],
+      "source": "https://github.com/MuaraAI/memora/tree/main/integrations/kimi-plugin"
+    }
+  ]
+}

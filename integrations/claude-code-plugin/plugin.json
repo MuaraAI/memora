@@ -1,0 +1,19 @@
+{
+  "name": "memora",
+  "version": "0.8.0",
+  "description": "Always-on Second Brain memory layer for Claude Code (100% Mora, Mem0-compatible).",
+  "author": {
+    "name": "MuaraAI",
+    "url": "https://memora.muaraai.com"
+  },
+  "homepage": "https://memora.muaraai.com",
+  "repository": "https://github.com/MuaraAI/memora",
+  "license": "Apache-2.0",
+  "keywords": ["memory", "second-brain", "mem0", "mcp", "hooks", "mora"],
+  "mcpServers": {
+    "memora": {
+      "command": "memora",
+      "args": ["mcp"]
+    }
+  }
+}

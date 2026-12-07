@@ -1,0 +1,17 @@
+{
+  "name": "memora",
+  "version": "0.8.0",
+  "description": "Always-on Second Brain memory layer for Cursor (100% Mora, Mem0-compatible).",
+  "author": {
+    "name": "MuaraAI",
+    "url": "https://memora.muaraai.com"
+  },
+  "homepage": "https://memora.muaraai.com",
+  "license": "Apache-2.0",
+  "mcpServers": {
+    "memora": {
+      "command": "memora",
+      "args": ["mcp"]
+    }
+  }
+}

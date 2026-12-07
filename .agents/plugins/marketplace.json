@@ -1,0 +1,20 @@
+{
+  "name": "memora-plugins",
+  "interface": {
+    "displayName": "Memora Plugins"
+  },
+  "plugins": [
+    {
+      "name": "memora",
+      "source": {
+        "source": "local",
+        "path": "./integrations/codex-plugin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "OPTIONAL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "mcp": {
+    "memora": {
+      "type": "local",
+      "command": ["memora", "mcp"],
+      "enabled": true
+    }
+  }
+}

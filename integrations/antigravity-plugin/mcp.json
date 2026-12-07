@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "memora": {
+      "command": "memora",
+      "args": ["mcp"],
+      "env": {
+        "MEMORA_DB_PATH": "./memora.db",
+        "MEMORA_LANG": "en"
+      }
+    }
+  }
+}
