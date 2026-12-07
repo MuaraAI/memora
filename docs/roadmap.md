@@ -45,9 +45,13 @@
 ## v1.0.0 — General Availability (Shipped)
 - Cross-platform native binaries (Linux x86_64, macOS arm64, Windows PE64), `< 500 KB` (`498 KB`) binary, `4.45 MB` idle RAM, `2.79 ms` cold-start, full Mem0 API parity, and complete bilingual docs.
 
-## v1.1.0 — Real-API Performance & Storage Efficiency (Planned)
-- Configurable `MEMORA_HTTP_TIMEOUT_MS` (default `120000` ms) for reasoning and proxied LLMs *(implemented on `main`)*
-- Compact binary / Float16 BLOB vector storage in SQLite (reducing 3072-dim disk footprint by ~4x)
-- HTTP keep-alive / connection pooling & batched embedding requests
-- Graceful `504 Gateway Timeout` JSON responses in REST server on upstream HTTP timeouts
+## v1.1.0 — Real-API Performance, Reasoning & Storage Efficiency (Shipped)
+- Configurable `MEMORA_HTTP_TIMEOUT_MS` (default `120000` ms) for reasoning and proxied LLMs
+- Compact `q8:` int8 vector storage in SQLite (`>3x` smaller disk footprint, backward-compatible with JSON arrays)
+- Batch embeddings (`embed_batch`) & empty-scope reconciliation fast-path
+- Reasoning LLM support (`<think>`/`<thought>` stripping, `MEMORA_LLM_REASONING`, `MEMORA_LLM_MAX_TOKENS`) & optional dual-model `MEMORA_DECISION_LLM_*`
 - Secret-free real-API benchmark suite (`compare/bench_real_api.py`, `compare/benchmark_real_api.svg`)
+
+## v1.2.0 — Transport Pooling & Graceful Timeouts (Planned)
+- HTTP keep-alive / connection pooling across consecutive `/embeddings` and `/chat/completions` calls (requires upstream Mora runtime `http` pool support)
+- Non-aborting `504 Gateway Timeout` JSON responses in REST server on upstream HTTP timeouts

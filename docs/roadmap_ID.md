@@ -45,9 +45,13 @@
 ## v1.0.0 — Rilis Stabil GA (Dirilis)
 - Binary native lintas platform (Linux x86_64, macOS arm64, Windows PE64), binary `< 500 KB` (`498 KB`), RAM idle `4,45 MB`, cold-start `2,79 ms`, parity penuh API Mem0, dan dokumentasi bilingual lengkap.
 
-## v1.1.0 — Performa Real-API & Efisiensi Storage (Direncanakan)
-- Konfigurasi `MEMORA_HTTP_TIMEOUT_MS` (default `120000` ms) untuk LLM reasoning/proxy *(sudah masuk di `main`)*
-- Penyimpanan vektor binary / Float16 BLOB ringkas di SQLite (menekan ukuran disk 3072-dim ~4x)
-- HTTP keep-alive / connection pooling & batch embedding requests
-- Penanganan `504 Gateway Timeout` JSON yang anggun di server REST saat upstream timeout
+## v1.1.0 — Performa Real-API, Reasoning & Efisiensi Storage (Dirilis)
+- Konfigurasi `MEMORA_HTTP_TIMEOUT_MS` (default `120000` ms) untuk LLM reasoning/proxy
+- Penyimpanan vektor ringkas `q8:` int8 di SQLite (`>3x` lebih hemat disk, kompatibel mundur dengan array JSON)
+- Batch embeddings (`embed_batch`) & fast-path rekonsiliasi scope kosong
+- Dukungan LLM reasoning (`<think>`/`<thought>` strip, `MEMORA_LLM_REASONING`, `MEMORA_LLM_MAX_TOKENS`) & dual-model opsional `MEMORA_DECISION_LLM_*`
 - Suite benchmark real-API tanpa secret (`compare/bench_real_api.py`, `compare/benchmark_real_api.svg`)
+
+## v1.2.0 — Transport Pooling & Graceful Timeout (Direncanakan)
+- HTTP keep-alive / connection pooling antar request `/embeddings` & `/chat/completions` (menunggu dukungan pool `http` di runtime Mora)
+- Penanganan `504 Gateway Timeout` JSON tanpa menghentikan proses server REST saat upstream HTTP timeout

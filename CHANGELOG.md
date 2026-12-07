@@ -4,6 +4,15 @@
 
 All notable changes to **Memora** are documented in this file.
 
+## [1.1.0] - 2026-12-07
+
+### Performance, Reasoning & Storage Efficiency
+- **Compact `q8:` Vector Storage (`src/store/sqlite_vector.mr`)**: Quantizes float vectors to compact hex `q8:` format (`>3x` smaller disk footprint with `>0.999` cosine similarity), while remaining 100% backward-compatible with legacy JSON float arrays.
+- **Batch Embeddings (`embed_batch`)**: Sends extracted facts in a single `/v1/embeddings` request with automatic per-item fallback.
+- **Empty-Scope Reconciliation Fast-Path**: Skips the redundant reconciliation LLM round-trip when a scope has zero candidate memories and no `custom_update_memory_prompt` (while preserving graph extraction).
+- **Reasoning & Optional Dual-Model Decision LLM**: Strips `<think>`/`<thought>` blocks and prose around JSON, adds `MEMORA_LLM_REASONING`, `MEMORA_LLM_JSON_MODE`, `MEMORA_LLM_MAX_TOKENS`, `MEMORA_HTTP_TIMEOUT_MS` (default `120000` ms), and optional `MEMORA_DECISION_LLM_*` routing for memory reconciliation.
+- **Real-API Benchmark Suite (`compare/bench_real_api.py`, `compare/benchmark_real_api.svg`)**: Secret-free head-to-head benchmark vs Mem0 `v2.2.1` + Qdrant local, synced to `README*.md` and `website/`.
+
 ## [1.0.0] - 2026-12-07
 
 ### General Availability (GA)

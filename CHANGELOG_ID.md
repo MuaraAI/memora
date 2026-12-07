@@ -4,6 +4,15 @@
 
 Seluruh perubahan penting pada **Memora** dicatat dalam berkas ini.
 
+## [1.1.0] - 2026-12-07
+
+### Performa, Reasoning & Efisiensi Storage
+- **Penyimpanan Vektor Ringkas `q8:` (`src/store/sqlite_vector.mr`)**: Mengkuantisasi vektor float ke format hex `q8:` (`>3x` lebih hemat disk dengan cosine similarity `>0.999`), tetap 100% kompatibel mundur dengan array JSON lama.
+- **Batch Embeddings (`embed_batch`)**: Mengirim fakta hasil ekstraksi dalam 1 request `/v1/embeddings` dengan fallback otomatis per item.
+- **Fast-Path Rekonsiliasi Scope Kosong**: Melewati 1 round-trip LLM rekonsiliasi yang tidak perlu saat scope masih kosong dan tanpa `custom_update_memory_prompt` (ekstraksi graph tetap berjalan).
+- **Dukungan Reasoning & Dual-Model Decision LLM Opsional**: Membuang blok `<think>`/`<thought>` dan teks di luar JSON, menambahkan `MEMORA_LLM_REASONING`, `MEMORA_LLM_JSON_MODE`, `MEMORA_LLM_MAX_TOKENS`, `MEMORA_HTTP_TIMEOUT_MS` (default `120000` ms), serta routing opsional `MEMORA_DECISION_LLM_*` untuk tahap rekonsiliasi memori.
+- **Suite Benchmark Real-API (`compare/bench_real_api.py`, `compare/benchmark_real_api.svg`)**: Benchmark head-to-head tanpa secret melawan Mem0 `v2.2.1` + Qdrant lokal, disinkronkan ke `README*.md` dan `website/`.
+
 ## [1.0.0] - 2026-12-07
 
 ### Rilis Stabil (GA)

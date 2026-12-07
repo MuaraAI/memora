@@ -4,7 +4,7 @@ description: Use when integrating, deploying, or developing Memora — MuaraAI's
 license: Apache-2.0
 ---
 
-# Memora AI Memory Layer (`v1.0.0`)
+# Memora AI Memory Layer (`v1.1.0`)
 
 **Memora** is an open-source (**Apache-2.0**) **Always-On AI Second Brain** compatible with Mem0 API patterns, written 100% in **Mora (`.mr`)** by **MuaraAI**. It compiles to a single `< 500 KB` (`498 KB`) native binary (`4.45 MB` idle RAM, `< 10 ms` cold-start) and exposes a REST API + Web Dashboard + OpenAPI 3.0.3, a 14-tool MCP server (`stdio` / `--http`), Always-On lifecycle hooks (`memora hook`), a CLI, and an importable Mora library.
 

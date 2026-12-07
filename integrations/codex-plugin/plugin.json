@@ -1,6 +1,6 @@
 {
   "name": "memora",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Always-on Second Brain memory layer for OpenAI Codex CLI (100% Mora, Mem0-compatible).",
   "homepage": "https://memora.muaraai.com",
   "license": "Apache-2.0",

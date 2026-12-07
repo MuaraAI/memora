@@ -79,10 +79,179 @@ fn decode_metadata(raw: str) -> map[str, str] {
     return json.parse(s, map[str, str])
 }
 
+fn u8_to_f32(n: i64) -> f32 {
+    var rem = n
+    var acc: f32 = 0.0
+    if rem >= 128 {
+        acc = acc + 128.0
+        rem = rem - 128
+    }
+    if rem >= 64 {
+        acc = acc + 64.0
+        rem = rem - 64
+    }
+    if rem >= 32 {
+        acc = acc + 32.0
+        rem = rem - 32
+    }
+    if rem >= 16 {
+        acc = acc + 16.0
+        rem = rem - 16
+    }
+    if rem >= 8 {
+        acc = acc + 8.0
+        rem = rem - 8
+    }
+    if rem >= 4 {
+        acc = acc + 4.0
+        rem = rem - 4
+    }
+    if rem >= 2 {
+        acc = acc + 2.0
+        rem = rem - 2
+    }
+    if rem >= 1 {
+        acc = acc + 1.0
+    }
+    return acc
+}
+
+fn quantize_to_u8(v: f32, max_abs: f32) -> i64 {
+    var norm = (v / max_abs) * 127.0 + 127.5
+    if norm < 0.0 {
+        norm = 0.0
+    }
+    if norm > 254.0 {
+        norm = 254.0
+    }
+    var acc: i64 = 0
+    if norm >= 128.0 {
+        acc = acc + 128
+        norm = norm - 128.0
+    }
+    if norm >= 64.0 {
+        acc = acc + 64
+        norm = norm - 64.0
+    }
+    if norm >= 32.0 {
+        acc = acc + 32
+        norm = norm - 32.0
+    }
+    if norm >= 16.0 {
+        acc = acc + 16
+        norm = norm - 16.0
+    }
+    if norm >= 8.0 {
+        acc = acc + 8
+        norm = norm - 8.0
+    }
+    if norm >= 4.0 {
+        acc = acc + 4
+        norm = norm - 4.0
+    }
+    if norm >= 2.0 {
+        acc = acc + 2
+        norm = norm - 2.0
+    }
+    if norm >= 1.0 {
+        acc = acc + 1
+    }
+    return acc
+}
+
+fn u8_to_hex(n: i64) -> str {
+    let digits = "0123456789abcdef"
+    var clamped = n
+    if clamped < 0 {
+        clamped = 0
+    }
+    if clamped > 255 {
+        clamped = 255
+    }
+    let hi = clamped / 16
+    let lo = clamped % 16
+    return str.slice(digits, hi, hi + 1) + str.slice(digits, lo, lo + 1)
+}
+
+fn hex_byte_val(b: i64) -> i64 {
+    if b >= 48 && b <= 57 {
+        return b - 48
+    }
+    if b >= 97 && b <= 102 {
+        return b - 87
+    }
+    if b >= 65 && b <= 70 {
+        return b - 55
+    }
+    return 0
+}
+
+fn encode_embedding(vec: list[f32]) -> str {
+    if len(vec) == 0 {
+        return "[]"
+    }
+    var max_abs: f32 = 0.0
+    for v in vec {
+        var av = v
+        if av < 0.0 {
+            av = -av
+        }
+        if av > max_abs {
+            max_abs = av
+        }
+    }
+    if max_abs <= 0.0 {
+        return "[]"
+    }
+    var hex_parts: list[str] = []
+    for v in vec {
+        hex_parts.push(u8_to_hex(quantize_to_u8(v, max_abs)))
+    }
+    return "q8:" + json.stringify([max_abs]) + "|" + str.join(hex_parts, "")
+}
+
 fn decode_embedding(raw: str) -> list[f32] {
     var empty: list[f32] = []
     let s = str.trim(raw)
-    if len(s) == 0 || !str.starts_with(s, "[") {
+    if len(s) == 0 {
+        return empty
+    }
+    if str.starts_with(s, "q8:") {
+        var sep: i64 = -1
+        var idx: i64 = 3
+        let slen = len(s)
+        while idx < slen {
+            if str.byte_at(s, idx) == 124 {
+                sep = idx
+                break
+            }
+            idx = idx + 1
+        }
+        if sep <= 3 {
+            return empty
+        }
+        let scale_json = str.slice(s, 3, sep)
+        if !str.starts_with(scale_json, "[") {
+            return empty
+        }
+        let scale_arr = json.parse(scale_json, list[f32])
+        if len(scale_arr) == 0 {
+            return empty
+        }
+        let scale = scale_arr[0]
+        var out: list[f32] = []
+        var pos = sep + 1
+        while pos + 1 < slen {
+            let hi = hex_byte_val(str.byte_at(s, pos))
+            let lo = hex_byte_val(str.byte_at(s, pos + 1))
+            let q = hi * 16 + lo
+            let val = ((u8_to_f32(q) - 127.0) / 127.0) * scale
+            out.push(val)
+            pos = pos + 2
+        }
+        return out
+    }
+    if !str.starts_with(s, "[") {
         return empty
     }
     return json.parse(s, list[f32])
@@ -240,7 +409,7 @@ impl SqliteVectorStore {
     }
 
     fn insert(self, item: MemoryItem, embedding: list[f32]) {
-        let emb_json = json.stringify(embedding)
+        let emb_json = encode_embedding(embedding)
         let meta_json = json.stringify(item.metadata)
         var params: list[str] = [
             item.id,
@@ -268,7 +437,7 @@ impl SqliteVectorStore {
     }
 
     fn update(self, memory_id: str, new_memory: str, new_hash: str, new_embedding: list[f32], updated_at: str) {
-        let emb_json = json.stringify(new_embedding)
+        let emb_json = encode_embedding(new_embedding)
         var params: list[str] = [new_memory, new_hash, emb_json, updated_at, memory_id]
         db.exec_params(self.db_path, "UPDATE memories SET memory = ?1, hash = ?2, embedding_json = ?3, updated_at = ?4 WHERE id = ?5", params)
     }

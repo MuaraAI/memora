@@ -59,7 +59,7 @@ test "v03 qdrant store config detection and payload builder" {
 test "v03 dashboard html and rest routes" {
     let html = dashboard_html()
     assert(str.contains(html, "Memora Dashboard"))
-    assert(str.contains(html, "v1.0.0"))
+    assert(str.contains(html, "v1.1.0"))
     assert(!str.contains(html, "—"))
 
     let db_path = "/tmp/memora_v03_test_" + crypto.random_hex(4) + ".db"
@@ -77,7 +77,7 @@ test "v03 dashboard html and rest routes" {
 
     let r_health = handle_http_parts[V03MockLlm, V03MockEmbedder]("GET", "/health", "", "", "", mem, "secret")
     assert_eq(r_health.status, 200)
-    assert(str.contains(r_health.body, "1.0.0"))
+    assert(str.contains(r_health.body, "1.1.0"))
 
     if fs.exists(db_path) {
         fs.remove(db_path)

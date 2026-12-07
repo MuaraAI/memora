@@ -4,7 +4,7 @@
   <img src="website/assets/logo.svg" alt="Logo Memora" width="64" height="64" />
 </p>
 
-# Memora (`v1.0.0`)
+# Memora (`v1.1.0`)
 
 **Memora** adalah **AI Second Brain selalu aktif (Always-On)** yang kompatibel dengan pola API Mem0, ditulis **100% dalam bahasa [Mora](https://github.com/MuaraAI/Mora) (`.mr`)** oleh **MuaraAI**.
 

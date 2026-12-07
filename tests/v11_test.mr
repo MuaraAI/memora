@@ -2,6 +2,7 @@ import "../src/types.mr"
 import "../src/config.mr"
 import "../src/traits.mr"
 import "../src/prompts.mr"
+import "../src/store/sqlite_vector.mr"
 import "../src/llm/openai_compat.mr"
 import "../src/memory.mr"
 fn append_log(path: str, line: str) {
@@ -179,4 +180,65 @@ test "v11 has_separate_decision_llm detects split decision model" {
     cfg.decision_llm.model = "openrouter/typesafe/jev-1.13"
     cfg.decision_llm.reasoning_mode = true
     assert(has_separate_decision_llm(cfg))
+}
+
+test "v11 compact q8 vector encoding preserves cosine and shrinks storage" {
+    var vec: list[f32] = []
+    var i: i64 = 0
+    while i < 64 {
+        if i % 3 == 0 {
+            vec.push(0.456789)
+        } else if i % 3 == 1 {
+            vec.push(-0.234567)
+        } else {
+            vec.push(0.123456)
+        }
+        i = i + 1
+    }
+
+    let raw_json = json.stringify(vec)
+    let encoded = encode_embedding(vec)
+    assert(str.starts_with(encoded, "q8:"))
+    assert(len(encoded) < len(raw_json) / 3)
+
+    let decoded = decode_embedding(encoded)
+    assert_eq(len(decoded), 64)
+    let sim = cosine_similarity(vec, decoded)
+    assert(sim > 0.999)
+
+    // Backward compatibility with legacy JSON float arrays
+    let legacy = decode_embedding("[0.5, -0.25, 1.0]")
+    assert_eq(len(legacy), 3)
+    assert(legacy[0] > 0.49 && legacy[0] < 0.51)
+    assert(legacy[1] < -0.24 && legacy[1] > -0.26)
+}
+
+test "v11 sqlite vector store search works with q8 encoding" {
+    let db_path = "/tmp/memora_v11_q8_" + crypto.random_hex(4) + ".db"
+    let store = SqliteVectorStore { db_path: db_path }
+    store.init()
+    let scope = MemoryScope { user_id: Some("q8_user"), agent_id: None, run_id: None }
+    var meta: map[str, str] = {}
+    let item1 = MemoryItem {
+        id: "id-1", memory: "Likes Rust", hash: "h1",
+        user_id: Some("q8_user"), agent_id: None, run_id: None, metadata: meta,
+        created_at: "2026-12-07T00:00:00Z", updated_at: "2026-12-07T00:00:00Z", expiration_date: None, score: None
+    }
+    let item2 = MemoryItem {
+        id: "id-2", memory: "Likes Tea", hash: "h2",
+        user_id: Some("q8_user"), agent_id: None, run_id: None, metadata: meta,
+        created_at: "2026-12-07T00:00:00Z", updated_at: "2026-12-07T00:00:00Z", expiration_date: None, score: None
+    }
+    store.insert(item1, [0.95, 0.1, 0.05])
+    store.insert(item2, [0.05, 0.95, 0.1])
+
+    var empty_filter: map[str, str] = {}
+    let hits = store.search([0.95, 0.1, 0.05], scope, empty_filter, 2, 0.5, "2026-12-07T00:00:00Z")
+    assert_eq(len(hits), 1)
+    assert_eq(hits[0].id, "id-1")
+    assert(hits[0].score.unwrap_or(0.0) > 0.99)
+
+    if fs.exists(db_path) {
+        fs.remove(db_path)
+    }
 }
