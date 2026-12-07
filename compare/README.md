@@ -25,6 +25,26 @@ Workload (654 operations): 500 memory inserts + 500 `history` audit rows, top-10
 | **Total Workload** | **103 ms** | 226 ms | 339 ms (~3.3x slower) |
 | **Throughput** | **6,350 ops/sec** | 2,894 ops/sec | 1,929 ops/sec |
 
+## Real-API Head-to-Head Results (`v1.0.0`)
+
+![Memora vs Mem0 Real-API Benchmark (v1.0.0)](benchmark_real_api.svg)
+
+Measured live on `v1.0.0` against an OpenAI-compatible endpoint using LLM **`gcli/grok-4.5-medium`** and Embedder **`openrouter/openai/text-embedding-3-large`** (`3072` dims): bilingual EN+ID conversation (`infer=true`), 3 `README.md` chunks (`infer=false`), 6 semantic search queries (EN, ID, file recall, negative), and full CRUD (`get_all`, `get`, `update`, `history`, `delete`).
+
+| Metric | Memora (`v1.0.0` Native REST) | Mem0 (`v2.2.1` Python SDK + Qdrant) |
+| --- | ---: | ---: |
+| **Startup / Init Time** | **27.5 ms** | 669.6 ms (~24.3x slower) |
+| **Idle RAM (`VmRSS`)** | **4.49 MB** | 108.21 MB (~24.1x larger) |
+| **Peak RAM (`VmHWM`)** | **20.82 MB** | 113.64 MB (~5.5x larger) |
+| **Storage Disk Footprint** | 1,033.8 KB | **268.7 KB** |
+| **Extracted Facts (1 rich EN+ID conv)** | **6 facts** | 5 facts |
+| **File Ingest 3 Chunks (`infer=false`)** | 2,930.7 ms | **2,286.1 ms** |
+| **Semantic Search Avg (6 queries)** | 1,081.5 ms | **848.7 ms** |
+| **CRUD `get_all` / `get` / `history` / `delete`** | 6.7 / 3.5 / 2.7 / 3.4 ms *(HTTP)* | **0.7 / 0.1 / 0.1 / 0.6 ms** *(in-process)* |
+| **CRUD `update` (re-embed 3072-dim)** | 1,013.2 ms | **787.7 ms** |
+
+> **Honest notes**: Memora ran over HTTP REST (`memora serve`), while Mem0 ran in-process Python SDK (`Memory.from_config` with local Qdrant + `MEM0_TELEMETRY=false`). Memora hit Top-1 accurately on the Indonesian deployment query (`Switched production server deployment from PostgreSQL to single binary on Linux Ubuntu with SQLite WAL`), whereas Mem0's Top-1 returned the general profile fact. Compact SQLite vector BLOB storage and HTTP keep-alive connection pooling are planned for [`v1.1.0`](../docs/roadmap.md).
+
 ## Running the Suite
 
 ```bash
@@ -33,4 +53,9 @@ bash compare/run_compare.sh
 
 # 2. Run live E2E test against native REST server & MCP stdio server (mock OpenAI, zero token cost)
 python3 compare/e2e_live_test.py
+
+# 3. Run real-API head-to-head benchmark (env-driven, zero hardcoded keys/URLs)
+BENCH_API_KEY="your-key" BENCH_BASE_URL="https://your-openai-compat-endpoint/v1" \
+  BENCH_LLM_MODEL="gcli/grok-4.5-medium" BENCH_EMBED_MODEL="openrouter/openai/text-embedding-3-large" \
+  BENCH_EMBED_DIMS="3072" MEM0_TELEMETRY="false" python3 compare/bench_real_api.py
 ```

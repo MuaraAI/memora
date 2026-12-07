@@ -25,6 +25,26 @@ Beban kerja (654 operasi): 500 insert memori + 500 baris audit `history`, pencar
 | **Total Beban Kerja** | **103 ms** | 226 ms | 339 ms (~3,3x lebih lambat) |
 | **Throughput** | **6.350 ops/detik** | 2.894 ops/detik | 1.929 ops/detik |
 
+## Hasil Uji Real-API Head-to-Head (`v1.0.0`)
+
+![Benchmark Real-API Memora vs Mem0 (v1.0.0)](benchmark_real_api.svg)
+
+Diukur langsung pada **`v1.0.0`** menggunakan endpoint OpenAI-compatible dengan LLM **`gcli/grok-4.5-medium`** dan Embedder **`openrouter/openai/text-embedding-3-large`** (`3072` dim): percakapan bilingual EN+ID (`infer=true`), 3 chunk `README.md` (`infer=false`), 6 query semantic search (EN, ID, recall file, negatif), dan CRUD lengkap (`get_all`, `get`, `update`, `history`, `delete`).
+
+| Metrik | Memora (`v1.0.0` Native REST) | Mem0 (`v2.2.1` Python SDK + Qdrant) |
+| --- | ---: | ---: |
+| **Startup / Init Time** | **27,5 ms** | 669,6 ms (~24,3x lebih lambat) |
+| **RAM Idle (`VmRSS`)** | **4,49 MB** | 108,21 MB (~24,1x lebih besar) |
+| **RAM Puncak (`VmHWM`)** | **20,82 MB** | 113,64 MB (~5,5x lebih besar) |
+| **Ukuran Disk Storage** | 1.033,8 KB | **268,7 KB** |
+| **Fakta Terekstrak (1 conv EN+ID)** | **6 fakta** | 5 fakta |
+| **Ingest File 3 Chunk (`infer=false`)** | 2.930,7 ms | **2.286,1 ms** |
+| **Rata-rata Search (6 query)** | 1.081,5 ms | **848,7 ms** |
+| **CRUD `get_all` / `get` / `history` / `delete`** | 6,7 / 3,5 / 2,7 / 3,4 ms *(HTTP)* | **0,7 / 0,1 / 0,1 / 0,6 ms** *(in-process)* |
+| **CRUD `update` (re-embed 3072-dim)** | 1.013,2 ms | **787,7 ms** |
+
+> **Catatan jujur**: Memora berjalan lewat server HTTP REST (`memora serve`), sedangkan Mem0 berjalan in-process Python SDK (`Memory.from_config` dengan Qdrant lokal + `MEM0_TELEMETRY=false`). Memora tepat sasaran di Top-1 untuk query Bahasa Indonesia (`Switched production server deployment from PostgreSQL to single binary on Linux Ubuntu with SQLite WAL`), sementara Top-1 Mem0 masih mengambil profil umum. Kompresi BLOB vektor SQLite dan HTTP keep-alive connection pooling dijadwalkan di [`v1.1.0`](../docs/roadmap_ID.md).
+
 ## Menjalankan Suite
 
 ```bash
@@ -33,4 +53,9 @@ bash compare/run_compare.sh
 
 # 2. Jalankan pengujian E2E langsung ke server REST native & server MCP stdio (mock OpenAI, 0 biaya token)
 python3 compare/e2e_live_test.py
+
+# 3. Jalankan benchmark real-API head-to-head (100% lewat env var, tanpa hardcode key/URL)
+BENCH_API_KEY="your-key" BENCH_BASE_URL="https://your-openai-compat-endpoint/v1" \
+  BENCH_LLM_MODEL="gcli/grok-4.5-medium" BENCH_EMBED_MODEL="openrouter/openai/text-embedding-3-large" \
+  BENCH_EMBED_DIMS="3072" MEM0_TELEMETRY="false" python3 compare/bench_real_api.py
 ```

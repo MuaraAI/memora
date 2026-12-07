@@ -44,3 +44,10 @@
 
 ## v1.0.0 — General Availability (Shipped)
 - Cross-platform native binaries (Linux x86_64, macOS arm64, Windows PE64), `< 500 KB` (`498 KB`) binary, `4.45 MB` idle RAM, `2.79 ms` cold-start, full Mem0 API parity, and complete bilingual docs.
+
+## v1.1.0 — Real-API Performance & Storage Efficiency (Planned)
+- Configurable `MEMORA_HTTP_TIMEOUT_MS` (default `120000` ms) for reasoning and proxied LLMs *(implemented on `main`)*
+- Compact binary / Float16 BLOB vector storage in SQLite (reducing 3072-dim disk footprint by ~4x)
+- HTTP keep-alive / connection pooling & batched embedding requests
+- Graceful `504 Gateway Timeout` JSON responses in REST server on upstream HTTP timeouts
+- Secret-free real-API benchmark suite (`compare/bench_real_api.py`, `compare/benchmark_real_api.svg`)

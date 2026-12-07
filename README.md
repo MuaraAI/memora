@@ -22,6 +22,12 @@ It compiles into **1 single zero-dependency native binary (< 500 KB, ~4.45 MB id
 
 > **Honest trade-off**: Mem0 offers 20+ enterprise vector DB connectors (`Pinecone`, `Weaviate`, `Milvus`, etc.). Memora focuses on the core stack (**SQLite WAL, Qdrant, pgvector/Supabase, Neo4j**) to stay ultra-lightweight and instant-on.
 
+### Real-API Head-to-Head Benchmark (`v1.0.0`)
+
+![Memora vs Mem0 Real-API Benchmark (v1.0.0)](compare/benchmark_real_api.svg)
+
+Tested live on `v1.0.0` with **`gcli/grok-4.5-medium`** + **`openrouter/openai/text-embedding-3-large`** (`3072` dims): Memora started in **27.5 ms** (vs **669.6 ms** for Mem0 Python SDK + Qdrant), held **4.49 MB** idle RAM (vs **108.21 MB**) and **20.82 MB** peak RAM (vs **113.64 MB**), extracted **6 facts** (vs **5**), and hit Top-1 on Indonesian bilingual retrieval. See [compare/README.md](compare/README.md) for the full breakdown (including disk & HTTP keep-alive targets for `v1.1.0`).
+
 ## Features
 
 - **Mem0-Compatible Core Engine**: Fact extraction (`infer=true`), LLM reconciliation (`ADD`, `UPDATE`, `DELETE`, `NONE`), direct storage (`infer=false`), `procedural_memory`, per-request `custom_fact_extraction_prompt` & `custom_update_memory_prompt`, `includes`/`excludes`, `custom_categories`, batch ops (`PUT/DELETE /v1/batch`), metadata filters (`$ne`, `$in`, `$contains`, `$gte`, `$lte`, `$gt`, `$lt`), `expiration_date`, and full audit `history`.

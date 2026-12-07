@@ -68,7 +68,7 @@ impl Embedder for RuntimeEmbedder {
             var hdrs: map[str, str] = {}
             hdrs["Content-Type"] = "application/json"
             var opts: map[str, str] = {}
-            opts["timeout_ms"] = "30000"
+            opts["timeout_ms"] = env.get_or("MEMORA_HTTP_TIMEOUT_MS", "120000")
             let resp = http.request_ex("POST", url, hdrs, body, opts)
             if resp.status < 200 || resp.status >= 300 {
                 return Err("Ollama embed error: " + resp.body)
@@ -92,7 +92,7 @@ impl Embedder for RuntimeEmbedder {
             var hdrs: map[str, str] = {}
             hdrs["Content-Type"] = "application/json"
             var opts: map[str, str] = {}
-            opts["timeout_ms"] = "30000"
+            opts["timeout_ms"] = env.get_or("MEMORA_HTTP_TIMEOUT_MS", "120000")
             let resp = http.request_ex("POST", url, hdrs, body, opts)
             if resp.status < 200 || resp.status >= 300 {
                 return Err("Gemini embed error: " + resp.body)

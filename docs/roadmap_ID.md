@@ -44,3 +44,10 @@
 
 ## v1.0.0 — Rilis Stabil GA (Dirilis)
 - Binary native lintas platform (Linux x86_64, macOS arm64, Windows PE64), binary `< 500 KB` (`498 KB`), RAM idle `4,45 MB`, cold-start `2,79 ms`, parity penuh API Mem0, dan dokumentasi bilingual lengkap.
+
+## v1.1.0 — Performa Real-API & Efisiensi Storage (Direncanakan)
+- Konfigurasi `MEMORA_HTTP_TIMEOUT_MS` (default `120000` ms) untuk LLM reasoning/proxy *(sudah masuk di `main`)*
+- Penyimpanan vektor binary / Float16 BLOB ringkas di SQLite (menekan ukuran disk 3072-dim ~4x)
+- HTTP keep-alive / connection pooling & batch embedding requests
+- Penanganan `504 Gateway Timeout` JSON yang anggun di server REST saat upstream timeout
+- Suite benchmark real-API tanpa secret (`compare/bench_real_api.py`, `compare/benchmark_real_api.svg`)

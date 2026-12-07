@@ -22,6 +22,12 @@ Memora dikompilasi menjadi **1 binary native tanpa dependensi (< 500 KB, ~4.45 M
 
 > **Trade-off jujur**: Mem0 punya 20+ konektor vector DB enterprise (`Pinecone`, `Weaviate`, `Milvus`, dll.). Memora fokus pada stack inti paling populer (**SQLite WAL, Qdrant, pgvector/Supabase, Neo4j**) agar tetap super ringan dan instan.
 
+### Benchmark Real-API Head-to-Head (`v1.0.0`)
+
+![Benchmark Real-API Memora vs Mem0 (v1.0.0)](compare/benchmark_real_api.svg)
+
+Diuji live pada `v1.0.0` dengan **`gcli/grok-4.5-medium`** + **`openrouter/openai/text-embedding-3-large`** (`3072` dim): Memora start dalam **27,5 ms** (vs **669,6 ms** Mem0 Python SDK + Qdrant), memakai **4,49 MB** RAM idle (vs **108,21 MB**) dan **20,82 MB** RAM puncak (vs **113,64 MB**), mengekstrak **6 fakta** (vs **5**), serta tepat Top-1 pada query bilingual Indonesia. Detail lengkap ada di [compare/README_ID.md](compare/README_ID.md) (termasuk target optimasi disk & HTTP keep-alive di `v1.1.0`).
+
 ## Fitur Utama
 
 - **Core Engine Kompatibel Mem0**: Ekstraksi fakta (`infer=true`), rekonsiliasi LLM (`ADD`, `UPDATE`, `DELETE`, `NONE`), penyimpanan langsung (`infer=false`), `procedural_memory`, `custom_fact_extraction_prompt` & `custom_update_memory_prompt` per-request, `includes`/`excludes`, `custom_categories`, batch ops (`PUT/DELETE /v1/batch`), filter metadata (`$ne`, `$in`, `$contains`, `$gte`, `$lte`, `$gt`, `$lt`), `expiration_date`, dan jejak audit `history`.
