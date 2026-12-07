@@ -23,6 +23,12 @@ It compiles into **1 single zero-dependency native binary (< 500 KB, ~4.45 MB id
 
 > **Honest trade-off**: Mem0 offers 20+ enterprise vector DB connectors (`Pinecone`, `Weaviate`, `Milvus`, etc.). Memora focuses on the core stack (**SQLite WAL, Qdrant, pgvector/Supabase, Neo4j**) to stay ultra-lightweight and instant-on.
 
+### Zero-Internet Edge Benchmark (`v1.2.0`, `MEMORA_EMBED_PROVIDER=local`)
+
+![Memora v1.2.0 Zero-Internet Edge Benchmark](compare/benchmark_offline_v12.svg)
+
+Tested on `v1.2.0` with 0 internet, 0 Docker, 0 Python, and 0 Ollama (`384-dim` `q8:`): **4.43 MB** idle RAM, **10.04 MB** peak RAM, **4.0 KB** DB for 50 docs, **1.71 ms/doc** ingest (`85.54 ms`), and **2.86 ms** search avg (**5/5 Top-1 accurate**).
+
 ### Local-Model Head-to-Head Benchmark (`v1.1.0`, Zero Internet Latency)
 
 ![Memora vs Mem0 Local Ollama Benchmark (v1.1.0)](compare/benchmark_local.svg)

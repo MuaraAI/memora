@@ -33,6 +33,8 @@ Beban kerja (654 operasi): 500 insert memori + 500 baris audit `history`, pencar
 
 ## Benchmark Edge Tanpa Internet (`v1.2.0`, `MEMORA_EMBED_PROVIDER=local`)
 
+![Benchmark Edge Tanpa Internet Memora v1.2.0](benchmark_offline_v12.svg)
+
 Diukur pada `v1.2.0` lewat `python3 compare/bench_offline_local.py` (`384-dim` `q8:`, 0 HTTP/Ollama/Docker/Python):
 - **Startup**: `33,25 ms` | **RAM Idle**: `4,43 MB` | **RAM Puncak**: `10,04 MB` | **DB (50 dok)**: `4,0 KB`
 - **Ingest 50 dok (HTTP + local embed + `q8:` SQLite)**: **`85,54 ms` (`1,71 ms/dok`)**
