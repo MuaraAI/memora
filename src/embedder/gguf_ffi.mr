@@ -1,5 +1,7 @@
 import "../types.mr"
 import "../traits.mr"
+extern fn memora_gguf_embed_json(lib_path: str, model_path: str, text: str, max_dims: i64) -> str
+
 schema GgufFfiEmbedder {
     model_path: str
     lib_path: str
@@ -24,10 +26,18 @@ impl Embedder for GgufFfiEmbedder {
             return Err("GGUF model file not found: " + mpath)
         }
         let lib = resolve_llama_lib(self.lib_path)
-        let handle = ffi.dlopen(lib)
-        let sym = ffi.dlsym(handle, "llama_backend_init")
-        ffi.dlclose(handle)
-        return Err("GGUF FFI library loaded (" + lib + "), but full llama_decode embedding pipeline is not yet wired; use MEMORA_EMBED_PROVIDER=local or ollama")
+        let raw = memora_gguf_embed_json(lib, mpath, text, self.dims)
+        if str.starts_with(raw, "ERR:") {
+            return Err(str.slice(raw, 4, len(raw)))
+        }
+        if !str.starts_with(raw, "[") {
+            return Err("Invalid GGUF embedding output")
+        }
+        let vec = json.parse(raw, list[f32])
+        if len(vec) == 0 {
+            return Err("GGUF embedder returned empty vector")
+        }
+        return Ok(vec)
     }
 
     fn embed_batch(self, texts: list[str]) -> Result[list[list[f32]], str] {
