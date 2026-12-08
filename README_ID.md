@@ -4,7 +4,7 @@
   <img src="website/assets/logo.svg" alt="Logo Memora" width="64" height="64" />
 </p>
 
-# Memora (`v1.2.0`)
+# Memora (`v1.2.1`)
 
 **Memora** adalah **AI Second Brain selalu aktif (Always-On)** yang kompatibel dengan pola API Mem0, ditulis **100% dalam bahasa [Mora](https://github.com/MuaraAI/Mora) (`.mr`)** oleh **MuaraAI**.
 
@@ -97,7 +97,10 @@ mora build --native -o memora
 ### 3. Konfigurasi Environment (Otomatis Dibaca dari `.env`)
 
 ```bash
-./memora init                    # Buat .env (atau --mode ollama | local | gguf)
+./memora init [--global] [--force] # Buat .env lengkap (atau --mode ollama | local | gguf)
+./memora --service                   # Pasang & aktifkan background service auto-start
+./memora logs                        # Lihat ~/.memora/logs/memora.log (--mcp untuk log MCP)
+./memora graph export --format mermaid --user alice  # Ekspor graph memory user
 # Isi API key di .env, atau pakai --mode local untuk 100% offline
 # Update kapan saja dalam 1 perintah: ./memora upgrade
 ```
