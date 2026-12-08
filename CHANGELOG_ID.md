@@ -4,6 +4,14 @@
 
 Seluruh perubahan penting pada **Memora** dicatat dalam berkas ini.
 
+## [1.2.1] - 2026-12-08
+
+### Auto-Init `~/.memora/`, `.env` Lengkap, Service Always-On, Logging & Graph CLI
+- **Direktori Home `~/.memora/` Otomatis**: Saat pertama kali dijalankan (atau saat install via `curl` / binary release), Memora otomatis membuat `~/.memora/` berisi `.env` lengkap (default OpenAI-compatible + semua opsi provider, graph, vector store, decision LLM, webhook, dan hooks), DB global `~/.memora/memora.db`, serta `~/.memora/logs/`.
+- **Graph Memory Aktif Default + Export CLI/MCP**: `MEMORA_ENABLE_GRAPH=true` secara default (dengan guard parsing JSON jika field `"relations"` tidak ada). Menambahkan `memora graph [list|search|export] --format json|mermaid|dot` serta MCP tool `get_graph_relations`.
+- **Service Always-On (`memora --service` & `memora service`)**: Pengelolaan `systemd --user` (Linux) dan `LaunchAgent` (macOS) satu perintah lewat `memora --service` atau `memora service <install|start|stop|restart|status|logs|uninstall>`, serta flag `--service` di `install.sh`.
+- **Logging Terstruktur (`MEMORA_LOG_DIR` & `MEMORA_LOG_LEVEL`)**: Log REST (`memora.log`) dan MCP (`mcp.log`) ditulis rapi ke `~/.memora/logs/` (tidak mengganggu `stdio` MCP), bisa dibaca lewat `memora logs [--lines 50] [--mcp]`.
+
 ## [1.2.0] - 2026-12-07
 
 ### AI Offline Tanpa Internet, Auto-Load `.env` & Rilis Satu-Klik

@@ -4,6 +4,7 @@ import "../memory.mr"
 import "../llm/router.mr"
 import "../embedder/router.mr"
 import "../server/rest.mr"
+import "../logger.mr"
 schema McpAddArgs {
     text: str
     user_id: Option[str]
@@ -225,6 +226,18 @@ fn tool_batch_delete_memories(args: McpBatchDeleteArgs) -> str {
     return json.stringify(res)
 }
 
+fn tool_get_graph_relations(args: McpListArgs) -> str {
+    let mem = new_mcp_memora()
+    let scope = MemoryScope {
+        user_id: args.user_id,
+        agent_id: args.agent_id,
+        run_id: args.run_id
+    }
+    let lim = args.limit.unwrap_or(50)
+    let rels = mem.get_relations(scope, lim)
+    return json.stringify(ListGraphResp { relations: rels })
+}
+
 fn register_mcp_tools() {
     mcp.tool("add_memory", "Extract and store memories from text for a user_id, agent_id, or run_id (supports memory_type=procedural_memory and custom prompts).", tool_add_memory)
     mcp.tool("search_memories", "Search stored memories semantically by query and scope.", tool_search_memories)
@@ -233,6 +246,7 @@ fn register_mcp_tools() {
     mcp.tool("delete_memory", "Delete a memory by memory_id.", tool_delete_memory)
     mcp.tool("memory_history", "Get the audit history of a memory by memory_id.", tool_memory_history)
     mcp.tool("search_graph", "Search entity-relationship graph memories by query and scope.", tool_search_graph)
+    mcp.tool("get_graph_relations", "List entity-relationship graph edges for a user_id, agent_id, or run_id.", tool_get_graph_relations)
     mcp.tool("batch_update_memories", "Batch update multiple memories by memory_id and text.", tool_batch_update_memories)
     mcp.tool("batch_delete_memories", "Batch delete multiple memories by memory_id.", tool_batch_delete_memories)
     mcp.tool("delete_graph_entity", "Delete a graph entity and its incident relations within scope.", tool_delete_graph_entity)
@@ -243,12 +257,16 @@ fn register_mcp_tools() {
 }
 
 fn run_mcp_stdio() {
+    let cfg = MemoraConfig::from_env()
+    log_event(cfg.log_dir, cfg.log_level, "mcp.log", "mcp", "info", "MCP stdio server starting (v1.2.1, graph=" + json.stringify(cfg.enable_graph) + ")")
     register_mcp_tools()
-    mcp.serve_stdio("memora", "1.2.0")
+    mcp.serve_stdio("memora", "1.2.1")
 }
 
 fn run_mcp_http(addr: str) {
+    let cfg = MemoraConfig::from_env()
+    log_event(cfg.log_dir, cfg.log_level, "mcp.log", "mcp", "info", "MCP HTTP server listening on http://" + addr)
     register_mcp_tools()
     io.eprint("Memora MCP HTTP server listening on http://" + addr)
-    mcp.serve_http(addr, "memora", "1.2.0")
+    mcp.serve_http(addr, "memora", "1.2.1")
 }

@@ -4,6 +4,13 @@ set -eu
 REPO="MuaraAI/memora"
 INSTALL_DIR="${MEMORA_INSTALL_DIR:-$HOME/.local/bin}"
 VERSION="${MEMORA_VERSION:-latest}"
+ENABLE_SERVICE="${MEMORA_INSTALL_SERVICE:-0}"
+
+for arg in "$@"; do
+  case "$arg" in
+    --service) ENABLE_SERVICE="1" ;;
+  esac
+done
 
 OS="$(uname -s)"
 ARCH="$(uname -m)"
@@ -63,6 +70,12 @@ chmod +x "$INSTALL_DIR/memora"
 
 echo "Installed Memora to $INSTALL_DIR/memora"
 "$INSTALL_DIR/memora" version || true
+echo "Config & data dir: ${MEMORA_HOME:-$HOME/.memora} (.env, memora.db, logs/)"
+
+if [ "$ENABLE_SERVICE" = "1" ]; then
+  echo "Enabling Memora background service..."
+  "$INSTALL_DIR/memora" --service
+fi
 
 case ":$PATH:" in
   *":$INSTALL_DIR:"*) ;;

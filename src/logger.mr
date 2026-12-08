@@ -1,0 +1,77 @@
+fn log_i64_str(n: i64) -> str {
+    if n == 0 {
+        return "0"
+    }
+    var x = n
+    var neg = false
+    if x < 0 {
+        neg = true
+        x = 0 - x
+    }
+    var out = ""
+    let digits = "0123456789"
+    while x > 0 {
+        let d = x % 10
+        out = str.slice(digits, d, d + 1) + out
+        x = x / 10
+    }
+    if neg {
+        return "-" + out
+    }
+    return out
+}
+
+fn log_level_rank(lvl: str) -> i64 {
+    let s = str.lower(str.trim(lvl))
+    if s == "debug" {
+        return 0
+    }
+    if s == "info" {
+        return 1
+    }
+    if s == "warn" || s == "warning" {
+        return 2
+    }
+    if s == "error" {
+        return 3
+    }
+    return 1
+}
+
+fn should_log(configured_level: str, msg_level: str) -> bool {
+    return log_level_rank(msg_level) >= log_level_rank(configured_level)
+}
+
+fn format_log_line(component: str, level: str, msg: str) -> str {
+    let ts = log_i64_str(time.now_ms())
+    return "[" + ts + "] [" + str.upper(str.trim(level)) + "] [" + component + "] " + msg + "\n"
+}
+
+fn ensure_dir_exists(dir_path: str) {
+    if len(str.trim(dir_path)) == 0 {
+        return
+    }
+    if !fs.exists(dir_path) {
+        let _ = proc.run("mkdir", ["-p", dir_path])
+    }
+}
+
+fn log_event(log_dir: str, configured_level: str, filename: str, component: str, level: str, msg: str) {
+    if len(str.trim(log_dir)) == 0 {
+        return
+    }
+    if !should_log(configured_level, level) {
+        return
+    }
+    ensure_dir_exists(log_dir)
+    let path = log_dir + "/" + filename
+    let line = format_log_line(component, level, msg)
+    var prev = ""
+    if fs.exists(path) {
+        prev = fs.read(path)
+        if len(prev) > 524288 {
+            prev = str.slice(prev, len(prev) - 262144, len(prev))
+        }
+    }
+    fs.write(path, prev + line)
+}

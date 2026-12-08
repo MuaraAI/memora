@@ -56,6 +56,7 @@ test "v11 batch embedding and empty-scope reconciliation fast-path" {
     let log_path = "/tmp/memora_v11_log_" + crypto.random_hex(4) + ".txt"
     var cfg = MemoraConfig::from_env()
     cfg.store.db_path = db_path
+    cfg.enable_graph = false
     let mem = create_memora[V11MockLlm, V11MockEmbedder](cfg, V11MockLlm { log_path: log_path }, V11MockEmbedder { log_path: log_path })
 
     let scope = MemoryScope { user_id: Some("budi"), agent_id: None, run_id: None }
@@ -90,6 +91,7 @@ test "v11 reconciliation runs when scope has existing memories or custom update 
     let log_path = "/tmp/memora_v11_reclog_" + crypto.random_hex(4) + ".txt"
     var cfg = MemoraConfig::from_env()
     cfg.store.db_path = db_path
+    cfg.enable_graph = false
     let mem = create_memora[V11MockLlm, V11MockEmbedder](cfg, V11MockLlm { log_path: log_path }, V11MockEmbedder { log_path: log_path })
 
     let scope = MemoryScope { user_id: Some("sari"), agent_id: None, run_id: None }

@@ -632,7 +632,7 @@ impl[L: LlmClient, E: Embedder] Memora[L, E] {
             let g_res = self.llm.complete_json(graph_extraction_prompt(), convo)
             if g_res.is_ok() {
                 let g_raw = strip_json_fences(g_res.unwrap_or("{}"))
-                if str.starts_with(g_raw, "{") {
+                if str.starts_with(g_raw, "{") && str.contains(g_raw, "\"relations\"") {
                     let g_parsed = json.parse(g_raw, LlmGraphResponse)
                     for rel in g_parsed.relations {
                         self.graph_store.upsert_entity(rel.source, rel.source_type.unwrap_or("entity"), scope, ts)

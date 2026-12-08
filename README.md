@@ -49,7 +49,7 @@ Tested live on `v1.0.0` with **`gcli/grok-4.5-medium`** + **`openrouter/openai/t
 - **4 Surfaces in 1 Binary**:
   1. **Mora Library**: `import "./src/memory.mr"`
   2. **REST API + Web Dashboard + OpenAPI 3.0.3 (`memora serve`)**: Mem0-compatible HTTP endpoints + embedded UI (`GET /`) + optional `MEMORA_API_KEY` Bearer auth.
-  3. **MCP Server (`memora mcp`)**: `stdio` and Streamable HTTP (`--http`) exposing 14 tools for Claude Code, Antigravity, Cursor, Codex, Kimi, OpenCode, and OpenClaw.
+  3. **MCP Server (`memora mcp`)**: `stdio` and Streamable HTTP (`--http`) exposing 15 tools (including `search_graph` & `get_graph_relations`) for Claude Code, Antigravity, Cursor, Codex, Kimi, OpenCode, and OpenClaw.
   4. **Always-On Second Brain Hooks (`memora hook`)**: Automatic recall (`SessionStart`, `UserPromptSubmit`) and capture (`Stop`, `PreCompact`, `SessionEnd`), locally or over HTTPS (`MEMORA_REMOTE_URL`).
 
 ## Prerequisites & Installation
@@ -57,8 +57,12 @@ Tested live on `v1.0.0` with **`gcli/grok-4.5-medium`** + **`openrouter/openai/t
 ### Option A: One-Line Prebuilt Binary (Linux / macOS / Windows)
 
 ```bash
-# Linux (x86_64) & macOS (arm64)
+# Linux (x86_64) & macOS (arm64) — auto-initializes ~/.memora/ (.env, memora.db, logs/)
 curl -fsSL https://memora.muaraai.com/install.sh | sh
+
+# Or install + enable always-on background service (systemd/launchd)
+curl -fsSL https://memora.muaraai.com/install.sh | sh -s -- --service
+# (Or run anytime after install: memora --service | memora service status | memora logs)
 
 # Windows (x86_64 PowerShell)
 irm https://memora.muaraai.com/install.ps1 | iex

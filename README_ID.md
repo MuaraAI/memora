@@ -49,7 +49,7 @@ Diuji live pada `v1.0.0` dengan **`gcli/grok-4.5-medium`** + **`openrouter/opena
 - **4 Antarmuka dalam 1 Binary**:
   1. **Library Mora**: `import "./src/memory.mr"`
   2. **REST API + Web Dashboard + OpenAPI 3.0.3 (`memora serve`)**: Endpoint HTTP kompatibel Mem0 + UI bawaan (`GET /`) + autentikasi opsional Bearer `MEMORA_API_KEY`.
-  3. **Server MCP (`memora mcp`)**: `stdio` dan Streamable HTTP (`--http`) dengan 14 tool untuk Claude Code, Antigravity, Cursor, Codex, Kimi, OpenCode, dan OpenClaw.
+  3. **Server MCP (`memora mcp`)**: `stdio` dan Streamable HTTP (`--http`) dengan 15 tool (termasuk `search_graph` & `get_graph_relations`) untuk Claude Code, Antigravity, Cursor, Codex, Kimi, OpenCode, dan OpenClaw.
   4. **Hook "Second Brain" Selalu Aktif (`memora hook`)**: Recall otomatis (`SessionStart`, `UserPromptSubmit`) & simpan otomatis (`Stop`, `PreCompact`, `SessionEnd`), lokal maupun via HTTPS (`MEMORA_REMOTE_URL`).
 
 ## Prasyarat & Instalasi
@@ -57,8 +57,12 @@ Diuji live pada `v1.0.0` dengan **`gcli/grok-4.5-medium`** + **`openrouter/opena
 ### Opsi A: Instalasi Satu Baris Binary Siap Pakai (Linux / macOS / Windows)
 
 ```bash
-# Linux (x86_64) & macOS (arm64)
+# Linux (x86_64) & macOS (arm64) — otomatis membuat ~/.memora/ (.env, memora.db, logs/)
 curl -fsSL https://memora.muaraai.com/install.sh | sh
+
+# Atau install + aktifkan background service always-on (systemd/launchd)
+curl -fsSL https://memora.muaraai.com/install.sh | sh -s -- --service
+# (Atau aktifkan kapan saja: memora --service | memora service status | memora logs)
 
 # Windows (x86_64 PowerShell)
 irm https://memora.muaraai.com/install.ps1 | iex

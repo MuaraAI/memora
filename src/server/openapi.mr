@@ -1,5 +1,5 @@
 fn openapi_spec_json() -> str {
-    return "{\"openapi\":\"3.0.3\",\"info\":{\"title\":\"Memora AI Memory API\",\"version\":\"1.2.0\",\"description\":\"Mem0-compatible AI memory layer in 100% Mora\"},\"paths\":{" +
+    return "{\"openapi\":\"3.0.3\",\"info\":{\"title\":\"Memora AI Memory API\",\"version\":\"1.2.1\",\"description\":\"Mem0-compatible AI memory layer in 100% Mora\"},\"paths\":{" +
     "\"/health\":{\"get\":{\"summary\":\"Health check\"}}," +
     "\"/memories\":{\"post\":{\"summary\":\"Add memories (supports procedural_memory, custom prompts, includes/excludes, custom_categories)\"},\"get\":{\"summary\":\"List memories with optional category, date range, and pagination\"},\"delete\":{\"summary\":\"Delete memories by scope or category\"}}," +
     "\"/memories/{id}\":{\"get\":{\"summary\":\"Get memory by ID\"},\"put\":{\"summary\":\"Update memory by ID\"},\"delete\":{\"summary\":\"Delete memory by ID\"}}," +

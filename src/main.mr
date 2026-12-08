@@ -7,55 +7,221 @@ import "./embedder/router.mr"
 import "./server/rest.mr"
 import "./mcp/server.mr"
 import "./hooks/runner.mr"
+import "./logger.mr"
 schema GhLatestRelease {
     tag_name: str
     html_url: str
 }
 
 fn default_dotenv_template(mode: str) -> str {
-    let m = str.lower(str.trim(mode))
-    if m == "local" {
-        return "# Memora Zero-Internet Offline Config (auto-loaded from ./.env or ~/.memora/.env)\n" +
-        "MEMORA_LANG=en\n" +
-        "MEMORA_EMBED_PROVIDER=local\n" +
-        "MEMORA_EMBED_DIMS=384\n" +
-        "MEMORA_ENABLE_RERANK=true\n" +
-        "MEMORA_DB_PATH=./memora.db\n"
+    let m_home = memora_home_dir()
+    return default_full_dotenv_template(mode, m_home + "/memora.db", m_home + "/logs")
+}
+
+fn format_graph_mermaid(rels: list[GraphRelation]) -> str {
+    var out = "flowchart LR\n"
+    var i = 0
+    while i < len(rels) {
+        let r = rels[i]
+        let s = str.replace(str.replace(r.source, "\"", "'"), " ", "_")
+        let d = str.replace(str.replace(r.destination, "\"", "'"), " ", "_")
+        let rel = str.replace(r.relationship, "\"", "'")
+        out = out + "  " + s + "[\"" + r.source + "\"] -->|\"" + rel + "\"| " + d + "[\"" + r.destination + "\"]\n"
+        i = i + 1
     }
-    if m == "ollama" {
-        return "# Memora Local Ollama Config (auto-loaded from ./.env or ~/.memora/.env)\n" +
-        "MEMORA_LANG=en\n" +
-        "MEMORA_LLM_PROVIDER=openai\n" +
-        "MEMORA_LLM_BASE_URL=http://127.0.0.1:11434/v1\n" +
-        "MEMORA_LLM_API_KEY=ollama\n" +
-        "MEMORA_LLM_MODEL=qwen2.5:3b\n" +
-        "MEMORA_EMBED_PROVIDER=ollama\n" +
-        "MEMORA_EMBED_BASE_URL=http://127.0.0.1:11434\n" +
-        "MEMORA_EMBED_MODEL=all-minilm\n" +
-        "MEMORA_DB_PATH=./memora.db\n"
+    return out
+}
+
+fn format_graph_dot(rels: list[GraphRelation]) -> str {
+    var out = "digraph memora_graph {\n  rankdir=LR;\n"
+    var i = 0
+    while i < len(rels) {
+        let r = rels[i]
+        let s = str.replace(r.source, "\"", "\\\"")
+        let d = str.replace(r.destination, "\"", "\\\"")
+        let rel = str.replace(r.relationship, "\"", "\\\"")
+        out = out + "  \"" + s + "\" -> \"" + d + "\" [label=\"" + rel + "\"];\n"
+        i = i + 1
     }
-    if m == "gguf" {
-        return "# Memora Native GGUF C FFI Config (auto-loaded from ./.env or ~/.memora/.env)\n" +
-        "MEMORA_LANG=en\n" +
-        "MEMORA_EMBED_PROVIDER=gguf\n" +
-        "MEMORA_GGUF_PATH=/path/to/all-minilm.gguf\n" +
-        "MEMORA_LLM_PROVIDER=gguf\n" +
-        "MEMORA_LLM_GGUF_PATH=/path/to/qwen2.5-1.5b-instruct.gguf\n" +
-        "MEMORA_LLAMA_LIB=/usr/local/lib/ollama/libllama.so\n" +
-        "MEMORA_EMBED_DIMS=384\n" +
-        "MEMORA_DB_PATH=./memora.db\n"
+    return out + "}\n"
+}
+
+fn tail_lines(raw: str, max_lines: i64) -> str {
+    let lines = str.split(raw, "\n")
+    let total = len(lines)
+    if total <= max_lines {
+        return raw
     }
-    return "# Memora Cloud / OpenAI-Compatible Config (auto-loaded from ./.env or ~/.memora/.env)\n" +
-    "MEMORA_LANG=en\n" +
-    "MEMORA_LLM_PROVIDER=openai\n" +
-    "MEMORA_LLM_BASE_URL=https://api.openai.com/v1\n" +
-    "MEMORA_LLM_API_KEY=sk-your-api-key\n" +
-    "MEMORA_LLM_MODEL=gpt-4o-mini\n" +
-    "MEMORA_EMBED_PROVIDER=openai\n" +
-    "MEMORA_EMBED_BASE_URL=https://api.openai.com/v1\n" +
-    "MEMORA_EMBED_API_KEY=sk-your-api-key\n" +
-    "MEMORA_EMBED_MODEL=text-embedding-3-small\n" +
-    "MEMORA_DB_PATH=./memora.db\n"
+    var start = total - max_lines
+    if start < 0 {
+        start = 0
+    }
+    var out = ""
+    var i = start
+    while i < total {
+        if len(lines[i]) > 0 {
+            out = out + lines[i] + "\n"
+        }
+        i = i + 1
+    }
+    return out
+}
+
+fn resolve_memora_bin_path() -> str {
+    let w = proc.run("which", ["memora"])
+    if w.status == 0 {
+        let p = str.trim(w.stdout)
+        if len(p) > 0 {
+            return p
+        }
+    }
+    let home = resolve_user_home()
+    if len(home) > 0 {
+        let local_bin = home + "/.local/bin/memora"
+        if fs.exists(local_bin) {
+            return local_bin
+        }
+    }
+    return "memora"
+}
+
+fn run_service_cmd(action: str) {
+    let act = str.lower(str.trim(action))
+    let uname_res = proc.run("uname", ["-s"])
+    let os_name = str.trim(uname_res.stdout)
+    let home = resolve_user_home()
+    let cfg = MemoraConfig::from_env()
+    let log_dir = cfg.log_dir
+    mkdir_p(log_dir)
+
+    if os_name == "Darwin" {
+        let agents_dir = home + "/Library/LaunchAgents"
+        let plist_path = agents_dir + "/com.muaraai.memora.plist"
+        if act == "install" {
+            mkdir_p(agents_dir)
+            let bin_path = resolve_memora_bin_path()
+            let plist = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" +
+            "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n" +
+            "<plist version=\"1.0\">\n<dict>\n" +
+            "  <key>Label</key><string>com.muaraai.memora</string>\n" +
+            "  <key>ProgramArguments</key><array><string>" + bin_path + "</string><string>serve</string></array>\n" +
+            "  <key>RunAtLoad</key><true/>\n" +
+            "  <key>KeepAlive</key><true/>\n" +
+            "  <key>StandardOutPath</key><string>" + log_dir + "/memora.log</string>\n" +
+            "  <key>StandardErrorPath</key><string>" + log_dir + "/memora.log</string>\n" +
+            "</dict>\n</plist>\n"
+            fs.write(plist_path, plist)
+            let res = proc.run("launchctl", ["load", "-w", plist_path])
+            if res.status != 0 {
+                io.eprint(res.stderr)
+                os.exit(1)
+            }
+            print("Installed & started LaunchAgent: " + plist_path)
+            return
+        }
+        if act == "uninstall" {
+            let _ = proc.run("launchctl", ["unload", "-w", plist_path])
+            if fs.exists(plist_path) {
+                fs.remove(plist_path)
+            }
+            print("Uninstalled LaunchAgent: " + plist_path)
+            return
+        }
+        if act == "start" {
+            let res = proc.run("launchctl", ["load", "-w", plist_path])
+            if res.status != 0 {
+                io.eprint(res.stderr)
+                os.exit(1)
+            }
+            print("Started com.muaraai.memora")
+            return
+        }
+        if act == "stop" {
+            let res = proc.run("launchctl", ["unload", plist_path])
+            if res.status != 0 {
+                io.eprint(res.stderr)
+                os.exit(1)
+            }
+            print("Stopped com.muaraai.memora")
+            return
+        }
+        if act == "status" {
+            let res = proc.run("launchctl", ["list", "com.muaraai.memora"])
+            print(res.stdout)
+            if res.status != 0 {
+                io.eprint(res.stderr)
+                os.exit(1)
+            }
+            return
+        }
+        io.eprint("Unsupported service action on macOS: " + act)
+        os.exit(1)
+        return
+    }
+
+    let unit_dir = home + "/.config/systemd/user"
+    let unit_path = unit_dir + "/memora.service"
+    if act == "install" {
+        mkdir_p(unit_dir)
+        let bin_path = resolve_memora_bin_path()
+        let unit = "[Unit]\n" +
+        "Description=Memora AI Memory Server (v1.2.1)\n" +
+        "After=network.target\n\n" +
+        "[Service]\n" +
+        "Type=simple\n" +
+        "ExecStart=" + bin_path + " serve\n" +
+        "Restart=always\n" +
+        "RestartSec=3\n" +
+        "StandardOutput=append:" + log_dir + "/memora.log\n" +
+        "StandardError=append:" + log_dir + "/memora.log\n\n" +
+        "[Install]\n" +
+        "WantedBy=default.target\n"
+        fs.write(unit_path, unit)
+        let _ = proc.run("systemctl", ["--user", "daemon-reload"])
+        let res = proc.run("systemctl", ["--user", "enable", "--now", "memora.service"])
+        print(res.stdout)
+        if res.status != 0 {
+            io.eprint(res.stderr)
+            io.eprint("Tip: ensure systemd user session is active (loginctl enable-linger $USER).")
+            os.exit(1)
+        }
+        print("Installed & enabled systemd user service: " + unit_path)
+        print("Logs: " + log_dir + "/memora.log")
+        return
+    }
+    if act == "uninstall" {
+        let _ = proc.run("systemctl", ["--user", "disable", "--now", "memora.service"])
+        if fs.exists(unit_path) {
+            fs.remove(unit_path)
+        }
+        let _ = proc.run("systemctl", ["--user", "daemon-reload"])
+        print("Uninstalled systemd user service: " + unit_path)
+        return
+    }
+    if act == "start" || act == "stop" || act == "restart" || act == "status" {
+        let res = proc.run("systemctl", ["--user", act, "memora.service"])
+        if len(res.stdout) > 0 {
+            print(res.stdout)
+        }
+        if len(res.stderr) > 0 {
+            io.eprint(res.stderr)
+        }
+        if res.status != 0 {
+            os.exit(res.status)
+        }
+        return
+    }
+    if act == "logs" {
+        let log_file = log_dir + "/memora.log"
+        if fs.exists(log_file) {
+            print(tail_lines(fs.read(log_file), 50))
+        } else {
+            print("No logs found at " + log_file)
+        }
+        return
+    }
+    io.eprint("Error: memora service <install|start|stop|restart|status|logs|uninstall>")
+    os.exit(1)
 }
 
 fn flag_val(args: list[str], flag: str, fallback: str) -> str {
@@ -107,6 +273,7 @@ fn cli_memora(lang: str) -> Memora[RuntimeLlm, RuntimeEmbedder] {
 }
 
 fn main() {
+    ensure_memora_home()
     let args = os.args()
     let lang = resolve_cli_lang(args)
 
@@ -117,7 +284,7 @@ fn main() {
 
     let cmd = args[0]
     if cmd == "version" || cmd == "--version" || cmd == "-v" {
-        print("memora 1.2.0")
+        print("memora 1.2.1")
         return
     }
     if cmd == "help" || cmd == "--help" || cmd == "-h" {
@@ -125,15 +292,50 @@ fn main() {
         return
     }
 
-    if cmd == "init" {
-        let mode = flag_val(args, "--mode", "cloud")
-        let force = has_flag(args, "--force")
-        if fs.exists(".env") && !force {
-            print("Found existing .env (pass --force to overwrite). Memora auto-loads ./.env and ~/.memora/.env automatically.")
+    if cmd == "--service" {
+        run_service_cmd("install")
+        return
+    }
+
+    if cmd == "service" {
+        if len(args) < 2 {
+            io.eprint("Error: memora service <install|start|stop|restart|status|logs|uninstall>")
+            os.exit(1)
+        }
+        run_service_cmd(args[1])
+        return
+    }
+
+    if cmd == "logs" {
+        let cfg = MemoraConfig::from_env()
+        let lines_lim = parse_i64_str(flag_val(args, "--lines", "50"), 50)
+        var fname = "memora.log"
+        if has_flag(args, "--mcp") {
+            fname = "mcp.log"
+        }
+        let log_file = cfg.log_dir + "/" + fname
+        if !fs.exists(log_file) {
+            print("No logs yet at " + log_file)
             return
         }
-        fs.write(".env", default_dotenv_template(mode))
-        print("Created .env (mode=" + mode + "). Edit it if needed, then run: memora serve")
+        print(tail_lines(fs.read(log_file), lines_lim))
+        return
+    }
+
+    if cmd == "init" {
+        let mode = flag_val(args, "--mode", "openai")
+        let force = has_flag(args, "--force")
+        let is_global = has_flag(args, "--global")
+        var target = ".env"
+        if is_global {
+            target = memora_home_dir() + "/.env"
+        }
+        if fs.exists(target) && !force {
+            print("Found existing " + target + " (pass --force to overwrite). Memora auto-loads ~/.memora/.env and ./.env.")
+            return
+        }
+        fs.write(target, default_dotenv_template(mode))
+        print("Created " + target + " (mode=" + mode + "). Edit it if needed, then run: memora serve (or memora --service)")
         return
     }
 
@@ -149,8 +351,8 @@ fn main() {
         }
         let rel = json.parse(resp.body, GhLatestRelease)
         let latest = str.trim(rel.tag_name)
-        if latest == "v1.2.0" || len(latest) == 0 {
-            print("Memora is already up to date (v1.2.0).")
+        if latest == "v1.2.1" || len(latest) == 0 {
+            print("Memora is already up to date (v1.2.1).")
             return
         }
         print("New Memora release available: " + latest + " (" + rel.html_url + ")")
@@ -350,14 +552,28 @@ fn main() {
 
     if cmd == "graph" {
         let lim = parse_i64_str(flag_val(args, "--limit", "50"), 50)
-        let q = flag_val(args, "--query", "")
+        var q = flag_val(args, "--query", "")
+        var sub = ""
+        if len(args) >= 2 && !str.starts_with(args[1], "--") {
+            sub = str.lower(str.trim(args[1]))
+            if sub == "search" && len(args) >= 3 && !str.starts_with(args[2], "--") && len(str.trim(q)) == 0 {
+                q = args[2]
+            }
+        }
+        let fmt = str.lower(str.trim(flag_val(args, "--format", "json")))
         var rels: list[GraphRelation] = []
         if len(str.trim(q)) > 0 {
             rels = mem.search_graph(q, scope, lim)
         } else {
             rels = mem.get_relations(scope, lim)
         }
-        print(json.stringify(ListGraphResp { relations: rels }))
+        if fmt == "mermaid" {
+            print(format_graph_mermaid(rels))
+        } else if fmt == "dot" {
+            print(format_graph_dot(rels))
+        } else {
+            print(json.stringify(ListGraphResp { relations: rels }))
+        }
         return
     }
 

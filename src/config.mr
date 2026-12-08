@@ -54,6 +54,8 @@ schema MemoraConfig {
     webhook_url: str
     webhook_secret: str
     custom_categories: str
+    log_dir: str
+    log_level: str
 }
 
 fn parse_env_bool(raw: str) -> bool {
@@ -169,11 +171,194 @@ fn parse_dotenv_into(raw: str, out: map[str, str]) -> map[str, str] {
     return m
 }
 
+fn resolve_user_home() -> str {
+    return first_non_empty(env.get_or("HOME", ""), env.get_or("USERPROFILE", ""), "", "")
+}
+
+fn memora_home_dir() -> str {
+    let custom = str.trim(env.get_or("MEMORA_HOME", ""))
+    if len(custom) > 0 {
+        return custom
+    }
+    let home = resolve_user_home()
+    if len(home) > 0 {
+        return home + "/.memora"
+    }
+    return ".memora"
+}
+
+fn expand_home_path(raw: str) -> str {
+    let p = str.trim(raw)
+    if len(p) == 0 {
+        return p
+    }
+    let home = resolve_user_home()
+    if len(home) == 0 {
+        return p
+    }
+    if p == "~" {
+        return home
+    }
+    if str.starts_with(p, "~/") || str.starts_with(p, "~\\") {
+        return home + "/" + str.slice(p, 2, len(p))
+    }
+    return p
+}
+
+fn default_full_dotenv_template(mode: str, db_path_default: str, log_dir_default: str) -> str {
+    let m = str.lower(str.trim(mode))
+    var llm_provider = "openai"
+    var llm_url = "https://api.openai.com/v1"
+    var llm_key = "sk-your-llm-api-key"
+    var llm_model = "gpt-4o-mini"
+    var llm_gguf_line = "# MEMORA_LLM_GGUF_PATH="
+    var embed_provider = "openai"
+    var embed_url = "https://api.openai.com/v1"
+    var embed_key = "sk-your-embed-api-key"
+    var embed_model = "text-embedding-3-small"
+    var embed_dims_line = "# MEMORA_EMBED_DIMS=384"
+    var embed_gguf_line = "# MEMORA_GGUF_PATH="
+    var llama_lib_line = "# MEMORA_LLAMA_LIB=libllama.so"
+    var rerank_default = "false"
+
+    if m == "local" {
+        embed_provider = "local"
+        embed_url = ""
+        embed_key = ""
+        embed_model = "local-hash-384"
+        embed_dims_line = "MEMORA_EMBED_DIMS=384"
+        rerank_default = "true"
+    } else if m == "ollama" {
+        llm_url = "http://127.0.0.1:11434/v1"
+        llm_key = "ollama"
+        llm_model = "qwen2.5:3b"
+        embed_provider = "ollama"
+        embed_url = "http://127.0.0.1:11434"
+        embed_key = "ollama"
+        embed_model = "all-minilm"
+    } else if m == "gguf" {
+        llm_provider = "gguf"
+        llm_url = ""
+        llm_key = ""
+        llm_model = "gguf-local"
+        llm_gguf_line = "MEMORA_LLM_GGUF_PATH=/path/to/qwen2.5-1.5b-instruct.gguf"
+        embed_provider = "gguf"
+        embed_url = ""
+        embed_key = ""
+        embed_model = "gguf-local"
+        embed_dims_line = "MEMORA_EMBED_DIMS=384"
+        embed_gguf_line = "MEMORA_GGUF_PATH=/path/to/all-minilm.gguf"
+        llama_lib_line = "MEMORA_LLAMA_LIB=/usr/local/lib/ollama/libllama.so"
+    }
+
+    return "# Memora Environment Configuration (auto-loaded from ~/.memora/.env or ./.env)\n" +
+    "# Edit this file to configure providers, graph memory, vector stores, and daemon logging.\n\n" +
+    "# UI / CLI / API response language: en | id\n" +
+    "MEMORA_LANG=en\n\n" +
+    "# LLM Provider: openai (OpenAI, OpenRouter, Groq, Ollama, vLLM, Gemini) | anthropic (Claude) | gguf (local llama.cpp FFI)\n" +
+    "MEMORA_LLM_PROVIDER=" + llm_provider + "\n" +
+    llm_gguf_line + "\n" +
+    "MEMORA_LLM_BASE_URL=" + llm_url + "\n" +
+    "MEMORA_LLM_API_KEY=" + llm_key + "\n" +
+    "MEMORA_LLM_MODEL=" + llm_model + "\n" +
+    "# Optional reasoning / timeout / token tuning:\n" +
+    "# MEMORA_HTTP_TIMEOUT_MS=120000\n" +
+    "# MEMORA_LLM_MAX_TOKENS=2000\n" +
+    "# MEMORA_LLM_REASONING=false\n" +
+    "# MEMORA_LLM_JSON_MODE=true\n" +
+    "# Optional separate Decision / Reasoning LLM for memory reconciliation (ADD/UPDATE/DELETE):\n" +
+    "# MEMORA_DECISION_LLM_MODEL=\n" +
+    "# MEMORA_DECISION_LLM_PROVIDER=\n" +
+    "# MEMORA_DECISION_LLM_BASE_URL=\n" +
+    "# MEMORA_DECISION_LLM_API_KEY=\n" +
+    "# MEMORA_DECISION_LLM_REASONING=false\n" +
+    "# MEMORA_DECISION_LLM_JSON_MODE=true\n" +
+    "# MEMORA_DECISION_LLM_MAX_TOKENS=4096\n" +
+    "# Optional fallback when MEMORA_LLM_PROVIDER=anthropic:\n" +
+    "# ANTHROPIC_API_KEY=sk-ant-your-key\n\n" +
+    "# Embedding Provider: openai | ollama | gemini | local | gguf\n" +
+    "MEMORA_EMBED_PROVIDER=" + embed_provider + "\n" +
+    "MEMORA_EMBED_BASE_URL=" + embed_url + "\n" +
+    "MEMORA_EMBED_API_KEY=" + embed_key + "\n" +
+    "MEMORA_EMBED_MODEL=" + embed_model + "\n" +
+    embed_dims_line + "\n" +
+    embed_gguf_line + "\n" +
+    llama_lib_line + "\n\n" +
+    "# Local SQLite WAL Storage\n" +
+    "MEMORA_DB_PATH=" + db_path_default + "\n\n" +
+    "# Logging Directory & Level (debug | info | warn | error)\n" +
+    "MEMORA_LOG_DIR=" + log_dir_default + "\n" +
+    "MEMORA_LOG_LEVEL=info\n\n" +
+    "# Graph Memory & Hybrid Lexical Reranking\n" +
+    "MEMORA_ENABLE_GRAPH=true\n" +
+    "MEMORA_ENABLE_RERANK=" + rerank_default + "\n\n" +
+    "# Optional Reranker, Neo4j Graph Store & Webhooks\n" +
+    "MEMORA_RERANKER_PROVIDER=lexical\n" +
+    "MEMORA_COHERE_URL=https://api.cohere.com/v2\n" +
+    "MEMORA_COHERE_API_KEY=\n" +
+    "MEMORA_COHERE_MODEL=rerank-v3.5\n" +
+    "MEMORA_NEO4J_URL=\n" +
+    "MEMORA_NEO4J_TOKEN=\n" +
+    "MEMORA_NEO4J_DATABASE=neo4j\n" +
+    "MEMORA_WEBHOOK_URL=\n" +
+    "MEMORA_WEBHOOK_SECRET=\n\n" +
+    "# Optional Custom Auto-Categorization (comma-separated categories)\n" +
+    "MEMORA_CUSTOM_CATEGORIES=\n\n" +
+    "# Vector Store Provider: sqlite | qdrant | pgvector (auto-detected from URLs when unset)\n" +
+    "MEMORA_VECTOR_PROVIDER=\n\n" +
+    "# Optional External Qdrant Vector Store (HTTP)\n" +
+    "MEMORA_QDRANT_URL=\n" +
+    "MEMORA_QDRANT_API_KEY=\n" +
+    "MEMORA_QDRANT_COLLECTION=memora\n\n" +
+    "# Optional External pgvector / Supabase PostgREST Vector Store (HTTP)\n" +
+    "MEMORA_PGVECTOR_URL=\n" +
+    "MEMORA_PGVECTOR_API_KEY=\n" +
+    "MEMORA_PGVECTOR_TABLE=memora_memories\n" +
+    "MEMORA_PGVECTOR_RPC=match_memora_memories\n\n" +
+    "# Optional Always-On Plugin Lifecycle Hooks\n" +
+    "MEMORA_USER_ID=default\n" +
+    "MEMORA_HOOK_INFER=true\n" +
+    "# Set MEMORA_REMOTE_URL to forward hooks to a remote VPS (uses MEMORA_API_KEY)\n" +
+    "MEMORA_REMOTE_URL=\n\n" +
+    "# REST Server & Optional Bearer Auth\n" +
+    "MEMORA_ADDR=127.0.0.1:8000\n" +
+    "MEMORA_API_KEY=\n"
+}
+
+fn mkdir_p(dir_path: str) {
+    if len(str.trim(dir_path)) == 0 || fs.exists(dir_path) {
+        return
+    }
+    let is_win = len(env.get_or("OS", "")) > 0 && str.contains(str.lower(env.get_or("OS", "")), "windows")
+    if is_win {
+        let _ = proc.run("cmd", ["/c", "mkdir", dir_path])
+    } else {
+        let _ = proc.run("mkdir", ["-p", dir_path])
+    }
+}
+
+fn ensure_memora_home_at(home_dir: str, mode: str) {
+    if len(str.trim(home_dir)) == 0 {
+        return
+    }
+    mkdir_p(home_dir)
+    let logs_dir = home_dir + "/logs"
+    mkdir_p(logs_dir)
+    let env_file = home_dir + "/.env"
+    if !fs.exists(env_file) {
+        fs.write(env_file, default_full_dotenv_template(mode, home_dir + "/memora.db", logs_dir))
+    }
+}
+
+fn ensure_memora_home() {
+    ensure_memora_home_at(memora_home_dir(), "openai")
+}
+
 fn load_dotenv_map() -> map[str, str] {
     var m: map[str, str] = {}
-    let home = first_non_empty(env.get_or("HOME", ""), env.get_or("USERPROFILE", ""), "", "")
-    if len(home) > 0 {
-        let user_env = home + "/.memora/.env"
+    let m_home = memora_home_dir()
+    if len(m_home) > 0 {
+        let user_env = m_home + "/.env"
         if fs.exists(user_env) {
             m = parse_dotenv_into(fs.read(user_env), m)
         }
@@ -292,7 +477,16 @@ impl MemoraConfig {
 
         let embed_model = first_non_empty(cfg_env(dotenv, "MEMORA_EMBED_MODEL", ""), cfg_env(dotenv, "MORA_EMBED_MODEL", ""), "", default_embed_model)
 
-        let db_path = cfg_env(dotenv, "MEMORA_DB_PATH", "./memora.db")
+        let m_home = memora_home_dir()
+        var default_db = "./memora.db"
+        var default_log_dir = "./logs"
+        if len(m_home) > 0 {
+            default_db = m_home + "/memora.db"
+            default_log_dir = m_home + "/logs"
+        }
+        let db_path = expand_home_path(cfg_env(dotenv, "MEMORA_DB_PATH", default_db))
+        let log_dir = expand_home_path(cfg_env(dotenv, "MEMORA_LOG_DIR", default_log_dir))
+        let log_level = str.lower(str.trim(cfg_env(dotenv, "MEMORA_LOG_LEVEL", "info")))
         let qdrant_url = cfg_env(dotenv, "MEMORA_QDRANT_URL", "")
         let qdrant_api_key = cfg_env(dotenv, "MEMORA_QDRANT_API_KEY", "")
         let qdrant_collection = cfg_env(dotenv, "MEMORA_QDRANT_COLLECTION", "memora")
@@ -314,7 +508,7 @@ impl MemoraConfig {
             }
         }
         let server_api_key = cfg_env(dotenv, "MEMORA_API_KEY", "")
-        let enable_graph = parse_env_bool(cfg_env(dotenv, "MEMORA_ENABLE_GRAPH", "false"))
+        let enable_graph = parse_env_bool(cfg_env(dotenv, "MEMORA_ENABLE_GRAPH", "true"))
         let enable_rerank = parse_env_bool(cfg_env(dotenv, "MEMORA_ENABLE_RERANK", "false"))
         let reranker_provider = str.lower(str.trim(cfg_env(dotenv, "MEMORA_RERANKER_PROVIDER", "lexical")))
         let cohere_url = cfg_env(dotenv, "MEMORA_COHERE_URL", "https://api.cohere.com/v2")
@@ -387,7 +581,9 @@ impl MemoraConfig {
             cohere_model: cohere_model,
             webhook_url: webhook_url,
             webhook_secret: webhook_secret,
-            custom_categories: custom_categories
+            custom_categories: custom_categories,
+            log_dir: log_dir,
+            log_level: log_level
         }
     }
 }

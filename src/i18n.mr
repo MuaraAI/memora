@@ -101,10 +101,13 @@ fn t(lang: str, key: str) -> str {
 fn usage_text(lang: str) -> str {
     let l = normalize_lang(lang)
     if l == "id" {
-        return "Memora v1.2.0 - Lapisan memori AI kompatibel Mem0 dalam 100% Mora\n\n" +
+        return "Memora v1.2.1 - Lapisan memori AI kompatibel Mem0 dalam 100% Mora\n\n" +
         "Penggunaan:\n" +
         "  memora serve [--addr 127.0.0.1:8000]     Jalankan server REST API kompatibel Mem0\n" +
-        "  memora init [--mode cloud|ollama|local|gguf] [--force]  Buat .env siap pakai\n" +
+        "  memora init [--global] [--mode openai|ollama|local|gguf] [--force]  Buat .env lengkap\n" +
+        "  memora --service                         Pintasan pasang & aktifkan background service (systemd/launchd)\n" +
+        "  memora service <install|start|stop|restart|status|logs|uninstall>  Kelola auto-start service\n" +
+        "  memora logs [--lines 50] [--mcp]         Lihat log di ~/.memora/logs/\n" +
         "  memora upgrade                           Periksa & perbarui binary ke rilis terbaru\n" +
         "  memora mcp [--http 127.0.0.1:8001]       Jalankan server MCP (stdio default, atau --http)\n" +
         "  memora hook <event> [--input <json>]     Jalankan lifecycle hook (session-start|user-prompt|stop|flush)\n" +
@@ -115,16 +118,19 @@ fn usage_text(lang: str) -> str {
         "  memora update <memory_id> <teks_baru>\n" +
         "  memora delete <memory_id>\n" +
         "  memora history <memory_id>\n" +
-        "  memora graph --user <id> [--query <kueri>] [--limit 50]\n" +
+        "  memora graph [list|search|export] --user <id> [--query <q>] [--format json|mermaid|dot] [--limit 50]\n" +
         "  memora reset\n" +
         "  memora lang [en|id]                      Lihat atau ubah bahasa (persisten)\n" +
         "  memora version\n" +
         "  memora help [--lang en|id]"
     }
-    return "Memora v1.2.0 - Mem0-compatible AI memory layer in 100% Mora\n\n" +
+    return "Memora v1.2.1 - Mem0-compatible AI memory layer in 100% Mora\n\n" +
     "Usage:\n" +
     "  memora serve [--addr 127.0.0.1:8000]     Start Mem0-compatible REST API server\n" +
-    "  memora init [--mode cloud|ollama|local|gguf] [--force]  Generate .env config\n" +
+    "  memora init [--global] [--mode openai|ollama|local|gguf] [--force]  Generate full .env config\n" +
+    "  memora --service                         Shortcut to install & enable background service (systemd/launchd)\n" +
+    "  memora service <install|start|stop|restart|status|logs|uninstall>  Manage auto-start service\n" +
+    "  memora logs [--lines 50] [--mcp]         View logs in ~/.memora/logs/\n" +
     "  memora upgrade                           Check & self-update to latest release\n" +
     "  memora mcp [--http 127.0.0.1:8001]       Start MCP server (stdio by default, or --http)\n" +
     "  memora hook <event> [--input <json>]     Run lifecycle hook (session-start|user-prompt|stop|flush)\n" +
@@ -135,7 +141,7 @@ fn usage_text(lang: str) -> str {
     "  memora update <memory_id> <new_text>\n" +
     "  memora delete <memory_id>\n" +
     "  memora history <memory_id>\n" +
-    "  memora graph --user <id> [--query <q>] [--limit 50]\n" +
+    "  memora graph [list|search|export] --user <id> [--query <q>] [--format json|mermaid|dot] [--limit 50]\n" +
     "  memora reset\n" +
     "  memora lang [en|id]                      Get or set active language (persisted)\n" +
     "  memora version\n" +

@@ -46,6 +46,8 @@ try {
     }
 
     & $Dest version
+    $MemoraHome = if ($env:MEMORA_HOME) { $env:MEMORA_HOME } else { Join-Path $env:USERPROFILE ".memora" }
+    Write-Host "Config & data dir: $MemoraHome (.env, memora.db, logs\)"
 } finally {
     Remove-Item -Force -ErrorAction SilentlyContinue $TmpFile, $SumsFile
 }

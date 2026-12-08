@@ -7,6 +7,7 @@ import "../llm/router.mr"
 import "../embedder/router.mr"
 import "./dashboard.mr"
 import "./openapi.mr"
+import "../logger.mr"
 schema CreateMemoryReq {
     messages: list[Message]
     user_id: Option[str]
@@ -196,7 +197,7 @@ fn handle_http_parts[L: LlmClient, E: Embedder](method: str, path: str, query: s
         return http.response(200, "text/html; charset=utf-8", dashboard_html())
     }
     if method == "GET" && path == "/health" {
-        return http.json(200, HealthResp { status: "ok", service: "memora", version: "1.2.0" })
+        return http.json(200, HealthResp { status: "ok", service: "memora", version: "1.2.1" })
     }
     if method == "GET" && path == "/openapi.json" {
         return http.response(200, "application/json; charset=utf-8", openapi_spec_json())
@@ -620,10 +621,14 @@ fn runtime_http_handler(req: Request) -> Response {
         RuntimeLlm { config: cfg.llm },
         RuntimeEmbedder { config: cfg.embedder }
     )
-    return handle_http_parts[RuntimeLlm, RuntimeEmbedder](req.method, req.path, req.query, req.body, req.header("authorization"), mem, cfg.api_key)
+    let resp = handle_http_parts[RuntimeLlm, RuntimeEmbedder](req.method, req.path, req.query, req.body, req.header("authorization"), mem, cfg.api_key)
+    log_event(cfg.log_dir, cfg.log_level, "memora.log", "rest", "info", req.method + " " + req.path)
+    return resp
 }
 
 fn serve_rest(addr: str) {
+    let cfg = load_effective_config()
+    log_event(cfg.log_dir, cfg.log_level, "memora.log", "rest", "info", "Memora REST server listening on http://" + addr)
     io.eprint("Memora REST server listening on http://" + addr)
     http.serve(addr, runtime_http_handler)
 }

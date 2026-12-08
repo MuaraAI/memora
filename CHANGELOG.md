@@ -4,6 +4,14 @@
 
 All notable changes to **Memora** are documented in this file.
 
+## [1.2.1] - 2026-12-08
+
+### Auto-Initialized `~/.memora/`, Full `.env`, Always-On Service, Logging & Graph CLI
+- **Automatic `~/.memora/` Home Directory**: On first run (or `curl` / binary release install), Memora automatically creates `~/.memora/` with a full OpenAI-compatible `.env` (including every provider, graph, vector store, decision LLM, webhook, and hook option), global `~/.memora/memora.db` SQLite WAL storage, and `~/.memora/logs/`.
+- **Graph Memory Enabled by Default + CLI/MCP Export**: `MEMORA_ENABLE_GRAPH=true` by default (with safe JSON parsing guard when `"relations"` is omitted). Added `memora graph [list|search|export] --format json|mermaid|dot` and MCP tool `get_graph_relations`.
+- **Always-On Background Service (`memora --service` & `memora service`)**: One-command `systemd --user` (Linux) and `LaunchAgent` (macOS) management via `memora --service` or `memora service <install|start|stop|restart|status|logs|uninstall>`, plus `--service` flag in `install.sh`.
+- **Structured File Logging (`MEMORA_LOG_DIR` & `MEMORA_LOG_LEVEL`)**: REST (`memora.log`) and MCP (`mcp.log`) logs written cleanly to `~/.memora/logs/` (never polluting MCP `stdio`), viewable via `memora logs [--lines 50] [--mcp]`.
+
 ## [1.2.0] - 2026-12-07
 
 ### Zero-Internet Offline AI, `.env` Auto-Load & One-Click Releases

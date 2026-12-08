@@ -40,7 +40,7 @@ fn dashboard_html() -> str {
     "  <div class=\"wrap\">\n" +
     "    <header>\n" +
     "      <div>\n" +
-    "        <h1>Memora Dashboard <span class=\"mono\" style=\"font-size:0.8rem;color:var(--accent)\">v1.2.0</span></h1>\n" +
+    "        <h1>Memora Dashboard <span class=\"mono\" style=\"font-size:0.8rem;color:var(--accent)\">v1.2.1</span></h1>\n" +
     "      </div>\n" +
     "      <div class=\"controls\">\n" +
     "        <button type=\"button\" id=\"upd-btn\" class=\"btn\">Check Updates</button>\n" +
@@ -187,7 +187,7 @@ fn dashboard_html() -> str {
     "        btn.textContent = '...';\n" +
     "        fetch('https://api.github.com/repos/MuaraAI/memora/releases/latest').then(function(r){ return r.json(); }).then(function(d){\n" +
     "          if (!d || !d.tag_name) { btn.textContent = 'Check Updates'; return; }\n" +
-    "          if (d.tag_name === 'v1.2.0') { btn.textContent = 'Up to date (' + d.tag_name + ')'; }\n" +
+    "          if (d.tag_name === 'v1.2.1') { btn.textContent = 'Up to date (' + d.tag_name + ')'; }\n" +
     "          else { btn.textContent = 'Update: ' + d.tag_name + ' (memora upgrade)'; }\n" +
     "        }).catch(function(){ btn.textContent = 'Check Updates'; });\n" +
     "      };\n" +

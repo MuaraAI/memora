@@ -1,0 +1,54 @@
+import "../src/config.mr"
+import "../src/logger.mr"
+test "v121 ensure_memora_home_at creates full .env and logs dir" {
+    let tmp_home = "/tmp/memora_v121_home_" + crypto.random_hex(4)
+    ensure_memora_home_at(tmp_home, "openai")
+
+    assert(fs.exists(tmp_home))
+    assert(fs.exists(tmp_home + "/logs"))
+    assert(fs.exists(tmp_home + "/.env"))
+
+    let env_body = fs.read(tmp_home + "/.env")
+    assert(str.contains(env_body, "MEMORA_LLM_PROVIDER=openai"))
+    assert(str.contains(env_body, "MEMORA_ENABLE_GRAPH=true"))
+    assert(str.contains(env_body, "MEMORA_LOG_DIR=" + tmp_home + "/logs"))
+    assert(str.contains(env_body, "MEMORA_DB_PATH=" + tmp_home + "/memora.db"))
+    assert(str.contains(env_body, "MEMORA_QDRANT_URL="))
+    assert(str.contains(env_body, "MEMORA_NEO4J_URL="))
+    assert(str.contains(env_body, "MEMORA_DECISION_LLM_MODEL="))
+
+    // Non-destructive on second call
+    fs.write(tmp_home + "/.env", env_body + "\n# custom_marker\n")
+    ensure_memora_home_at(tmp_home, "local")
+    assert(str.contains(fs.read(tmp_home + "/.env"), "# custom_marker"))
+
+    let _ = proc.run("rm", ["-rf", tmp_home])
+}
+
+test "v121 expand_home_path and logger level filtering" {
+    let home = resolve_user_home()
+    if len(home) > 0 {
+        assert_eq(expand_home_path("~/.memora/memora.db"), home + "/.memora/memora.db")
+        assert_eq(expand_home_path("~"), home)
+    }
+    assert_eq(expand_home_path("/tmp/custom.db"), "/tmp/custom.db")
+
+    let tmp_logs = "/tmp/memora_v121_logs_" + crypto.random_hex(4)
+    log_event(tmp_logs, "info", "memora.log", "cli", "debug", "should_be_skipped")
+    log_event(tmp_logs, "info", "memora.log", "cli", "info", "server_started")
+
+    let log_file = tmp_logs + "/memora.log"
+    assert(fs.exists(log_file))
+    let content = fs.read(log_file)
+    assert(!str.contains(content, "should_be_skipped"))
+    assert(str.contains(content, "[INFO] [cli] server_started"))
+
+    let _ = proc.run("rm", ["-rf", tmp_logs])
+}
+
+test "v121 config defaults enable_graph to true and populates log_dir" {
+    let cfg = MemoraConfig::from_env()
+    assert(cfg.enable_graph)
+    assert(len(cfg.log_dir) > 0)
+    assert(len(cfg.log_level) > 0)
+}
