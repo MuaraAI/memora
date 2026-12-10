@@ -23,9 +23,6 @@ jobs:
           - os: ubuntu-latest
             target: linux-x86_64
             bin_name: memora-linux-x86_64
-          - os: macos-latest
-            target: macos-arm64
-            bin_name: memora-macos-arm64
           - os: windows-latest
             target: windows-x86_64
             bin_name: memora-windows-x86_64.exe
@@ -132,6 +129,58 @@ jobs:
             memora-*.tar.gz
             memora-*.zip
 
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Mora CLI (POSIX)
+        shell: bash
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/MuaraAI/Mora/main/install.sh | sh
+          echo "$HOME/.mora/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Check, test, and build (macOS)
+        shell: bash
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          mora --version
+          mora check
+          mora test
+          mora build --native --portable -o memora-macos-arm64
+          shasum -a 256 memora-macos-arm64 > memora-macos-arm64.sha256
+
+          PKG_DIR="pkg-macos-arm64"
+          mkdir -p "$PKG_DIR"
+          cp memora-macos-arm64 "$PKG_DIR/memora"
+          chmod +x "$PKG_DIR/memora"
+          cp .env.example README.md "$PKG_DIR/"
+          cat <<'EOF' > "$PKG_DIR/install.sh"
+          #!/usr/bin/env bash
+          set -euo pipefail
+          DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+          DEST="${HOME}/.local/bin"
+          mkdir -p "$DEST"
+          cp "$DIR/memora" "$DEST/memora"
+          chmod +x "$DEST/memora"
+          echo "Installed memora to $DEST/memora"
+          echo "Next: run 'memora init' (or copy .env.example to .env) and 'memora serve'"
+          EOF
+          chmod +x "$PKG_DIR/install.sh"
+          tar -czf "memora-${TAG}-macos-arm64.tar.gz" -C "$PKG_DIR" .
+          shasum -a 256 "memora-${TAG}-macos-arm64.tar.gz" >> memora-macos-arm64.sha256
+
+      - name: Upload macOS artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-macos-arm64
+          path: |
+            memora-macos-arm64
+            memora-macos-arm64.sha256
+            memora-*-macos-arm64.tar.gz
+
   publish:
     needs: build
     runs-on: ubuntu-latest
@@ -204,9 +253,29 @@ jobs:
           body_path: RELEASE_NOTES.md
           files: |
             dist/memora-linux-x86_64
-            dist/memora-macos-arm64
             dist/memora-windows-x86_64.exe
             dist/memora-*-linux-x86_64.tar.gz
-            dist/memora-*-macos-arm64.tar.gz
             dist/memora-*-windows-x86_64.zip
             dist/SHA256SUMS.txt
+
+  upload-macos:
+    needs: [build-macos, publish]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download macOS artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: release-macos-arm64
+          path: dist-macos
+
+      - name: Append macOS assets to release & SHA256SUMS
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          ls -lh dist-macos/
+          gh release upload "$TAG" dist-macos/memora-*-macos-arm64.tar.gz dist-macos/memora-macos-arm64 dist-macos/memora-macos-arm64.sha256 --clobber
+          mkdir -p sums
+          gh release download "$TAG" --pattern SHA256SUMS.txt --dir sums
+          cat dist-macos/memora-macos-arm64.sha256 >> sums/SHA256SUMS.txt
+          gh release upload "$TAG" sums/SHA256SUMS.txt --clobber
