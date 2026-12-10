@@ -49,7 +49,7 @@ Tested live on `v1.0.0` with **`gcli/grok-4.5-medium`** + **`openrouter/openai/t
 - **4 Surfaces in 1 Binary**:
   1. **Mora Library**: `import "./src/memory.mr"`
   2. **REST API + Web Dashboard + OpenAPI 3.0.3 (`memora serve`)**: Mem0-compatible HTTP endpoints + embedded UI (`GET /`) + optional `MEMORA_API_KEY` Bearer auth.
-  3. **MCP Server (`memora mcp`)**: `stdio` and Streamable HTTP (`--http`) exposing 15 tools (including `search_graph` & `get_graph_relations`) for Claude Code, Antigravity, Cursor, Codex, Kimi, OpenCode, and OpenClaw.
+  3. **MCP Server (`memora mcp`)**: `stdio` and Streamable HTTP (`--http`) exposing 15 tools (including `search_graph` & `get_graph_relations`) for Claude Code, Antigravity, Cursor, Codex, Kimi, OpenCode, OpenClaw, Pi, Oh My Pi (OMP), DeepSeek Harness, and Hermes Agent.
   4. **Always-On Second Brain Hooks (`memora hook`)**: Automatic recall (`SessionStart`, `UserPromptSubmit`) and capture (`Stop`, `PreCompact`, `SessionEnd`), locally or over HTTPS (`MEMORA_REMOTE_URL`).
 
 ## Prerequisites & Installation
@@ -132,7 +132,7 @@ mora build --native -o memora
   - [Mem0 vs Memora Parity Matrix](docs/parity-matrix.md)
   - [VPS & Docker Deployment](docs/deploy.md)
   - [Roadmap](docs/roadmap.md)
-- **Multi-Agent Plugins (`integrations/`)**: [integrations/README.md](integrations/README.md) (Claude Code, Google Antigravity, Cursor, Codex, Kimi CLI, OpenCode, OpenClaw)
+- **Multi-Agent Plugins (`integrations/`)**: [integrations/README.md](integrations/README.md) (Claude Code, Google Antigravity, Cursor, Codex, Kimi CLI, OpenCode, OpenClaw, Pi, Oh My Pi (OMP), DeepSeek Harness, Hermes Agent)
 - **Runnable Examples (`examples/`)**: [examples/README.md](examples/README.md) (cURL, Python, TypeScript, Remote VPS Hooks, Multi-Agent)
 - **LLM & Agent Guides**: [LLM.md](LLM.md) · [AGENTS.md](AGENTS.md) · [docs/llms.txt](docs/llms.txt)
 - **Mem0 Comparison & Benchmarks**: [compare/README.md](compare/README.md) ([Bahasa Indonesia](compare/README_ID.md)) — **498 KB** native ELF64 binary, **2.79 ms** cold-start (`compare/run_compare.sh`), **103 ms** vs **339 ms** (~3.3x faster than Mem0 Python `SQLiteManager` on 654-op workload)

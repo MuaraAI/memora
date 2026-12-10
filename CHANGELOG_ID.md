@@ -4,6 +4,14 @@
 
 Seluruh perubahan penting pada **Memora** dicatat dalam berkas ini.
 
+## [1.2.2] - 2026-12-10
+
+### Integrasi Pi, Oh My Pi (OMP), DeepSeek Harness, OpenCode & Hermes Agent
+- **Extension Pi + OMP (`integrations/pi-plugin/`)**: Satu package melayani dua harness (`pi.extensions` + `omp.extensions`). Mendaftarkan server `memora mcp` untuk permukaan MCP 15 tool penuh dan menghubungkan hook lifecycle always-on lewat `memora hook`: recall session-start ditahan lalu diinjeksikan di `before_agent_start`, recall per-prompt `user-prompt` sebagai pesan tersembunyi, dan capture `agent_end` via `memora hook stop`. Fail-open dengan timeout keras (recall 8 dtk / capture 15 dtk); subagent OMP dilewati.
+- **Bundle DeepSeek Harness (`integrations/deepseek-harness/`)**: Bundle Cordis (`dsh.bundle.patch` + `cordis.patch.yml`) yang memasang `memora mcp` lewat service resmi `@deepseek-ai/dsh-mcp-client`, bisa dipasang per profile dengan `dsh plugin --profile <name> add`.
+- **Plugin Lifecycle OpenCode (`integrations/opencode-plugin/memora.js`)**: Plugin V1 yang menghubungkan recall `chat.message` (injeksi synthetic part) dan capture `session.idle` lewat `memora hook`, melengkapi config MCP yang sudah ada.
+- **Memory Provider Hermes Agent (`integrations/hermes-agent/`)**: Plugin `MemoryProvider` native (Python standard library saja) di atas REST API Memora: `prefetch` dari cache dengan recall background `queue_prefetch`, capture `sync_turn` non-blocking, dan tool `memora_search`/`memora_add`/`memora_list`. Aktifkan dengan `memory.provider: memora`.
+
 ## [1.2.1] - 2026-12-08
 
 ### Auto-Init `~/.memora/`, `.env` Lengkap, Service Always-On, Logging & Graph CLI

@@ -1,0 +1,10 @@
+name: memora
+version: 1.2.2
+description: "Memora persistent memory provider for Hermes Agent (Mem0-compatible REST, 100% Mora)."
+hooks:
+  - system_prompt_block
+  - prefetch
+  - queue_prefetch
+  - sync_turn
+  - on_session_end
+  - shutdown

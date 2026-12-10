@@ -165,7 +165,7 @@ fn run_service_cmd(action: str) {
         mkdir_p(unit_dir)
         let bin_path = resolve_memora_bin_path()
         let unit = "[Unit]\n" +
-        "Description=Memora AI Memory Server (v1.2.1)\n" +
+        "Description=Memora AI Memory Server (v1.2.2)\n" +
         "After=network.target\n\n" +
         "[Service]\n" +
         "Type=simple\n" +
@@ -284,7 +284,7 @@ fn main() {
 
     let cmd = args[0]
     if cmd == "version" || cmd == "--version" || cmd == "-v" {
-        print("memora 1.2.1")
+        print("memora 1.2.2")
         return
     }
     if cmd == "help" || cmd == "--help" || cmd == "-h" {
@@ -351,8 +351,8 @@ fn main() {
         }
         let rel = json.parse(resp.body, GhLatestRelease)
         let latest = str.trim(rel.tag_name)
-        if latest == "v1.2.1" || len(latest) == 0 {
-            print("Memora is already up to date (v1.2.1).")
+        if latest == "v1.2.2" || len(latest) == 0 {
+            print("Memora is already up to date (v1.2.2).")
             return
         }
         print("New Memora release available: " + latest + " (" + rel.html_url + ")")

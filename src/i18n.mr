@@ -101,7 +101,7 @@ fn t(lang: str, key: str) -> str {
 fn usage_text(lang: str) -> str {
     let l = normalize_lang(lang)
     if l == "id" {
-        return "Memora v1.2.1 - Lapisan memori AI kompatibel Mem0 dalam 100% Mora\n\n" +
+        return "Memora v1.2.2 - Lapisan memori AI kompatibel Mem0 dalam 100% Mora\n\n" +
         "Penggunaan:\n" +
         "  memora serve [--addr 127.0.0.1:8000]     Jalankan server REST API kompatibel Mem0\n" +
         "  memora init [--global] [--mode openai|ollama|local|gguf] [--force]  Buat .env lengkap\n" +
@@ -124,7 +124,7 @@ fn usage_text(lang: str) -> str {
         "  memora version\n" +
         "  memora help [--lang en|id]"
     }
-    return "Memora v1.2.1 - Mem0-compatible AI memory layer in 100% Mora\n\n" +
+    return "Memora v1.2.2 - Mem0-compatible AI memory layer in 100% Mora\n\n" +
     "Usage:\n" +
     "  memora serve [--addr 127.0.0.1:8000]     Start Mem0-compatible REST API server\n" +
     "  memora init [--global] [--mode openai|ollama|local|gguf] [--force]  Generate full .env config\n" +

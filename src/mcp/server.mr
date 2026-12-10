@@ -258,9 +258,9 @@ fn register_mcp_tools() {
 
 fn run_mcp_stdio() {
     let cfg = MemoraConfig::from_env()
-    log_event(cfg.log_dir, cfg.log_level, "mcp.log", "mcp", "info", "MCP stdio server starting (v1.2.1, graph=" + json.stringify(cfg.enable_graph) + ")")
+    log_event(cfg.log_dir, cfg.log_level, "mcp.log", "mcp", "info", "MCP stdio server starting (v1.2.2, graph=" + json.stringify(cfg.enable_graph) + ")")
     register_mcp_tools()
-    mcp.serve_stdio("memora", "1.2.1")
+    mcp.serve_stdio("memora", "1.2.2")
 }
 
 fn run_mcp_http(addr: str) {
@@ -268,5 +268,5 @@ fn run_mcp_http(addr: str) {
     log_event(cfg.log_dir, cfg.log_level, "mcp.log", "mcp", "info", "MCP HTTP server listening on http://" + addr)
     register_mcp_tools()
     io.eprint("Memora MCP HTTP server listening on http://" + addr)
-    mcp.serve_http(addr, "memora", "1.2.1")
+    mcp.serve_http(addr, "memora", "1.2.2")
 }

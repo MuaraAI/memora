@@ -1,0 +1,13 @@
+{
+  "id": "memora",
+  "name": "Memora",
+  "version": "1.2.2",
+  "description": "Mem0-compatible persistent AI memory plugin for OpenClaw (100% Mora).",
+  "mcpServers": {
+    "memora": {
+      "transport": "stdio",
+      "command": "memora",
+      "args": ["mcp"]
+    }
+  }
+}

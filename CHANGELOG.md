@@ -4,6 +4,14 @@
 
 All notable changes to **Memora** are documented in this file.
 
+## [1.2.2] - 2026-12-10
+
+### Pi, Oh My Pi (OMP), DeepSeek Harness, OpenCode & Hermes Agent Integrations
+- **Pi + OMP Extension (`integrations/pi-plugin/`)**: One package serving both harnesses (`pi.extensions` + `omp.extensions`). Registers the `memora mcp` server for the full 15-tool MCP surface and wires always-on lifecycle hooks through `memora hook`: session-start recall held and injected at `before_agent_start`, per-prompt `user-prompt` recall as a hidden message, and `agent_end` capture via `memora hook stop`. Fail-open with hard timeouts (recall 8s / capture 15s); OMP subagents are skipped.
+- **DeepSeek Harness Bundle (`integrations/deepseek-harness/`)**: Cordis bundle (`dsh.bundle.patch` + `cordis.patch.yml`) mounting `memora mcp` through the official `@deepseek-ai/dsh-mcp-client` service, installable per profile with `dsh plugin --profile <name> add`.
+- **OpenCode Lifecycle Plugin (`integrations/opencode-plugin/memora.js`)**: V1 plugin wiring `chat.message` recall (synthetic part injection) and `session.idle` capture through `memora hook`, complementing the existing MCP config.
+- **Hermes Agent Memory Provider (`integrations/hermes-agent/`)**: Native `MemoryProvider` plugin (standard-library-only Python) over the Memora REST API: cached `prefetch` with background `queue_prefetch` recall, non-blocking `sync_turn` capture, and `memora_search`/`memora_add`/`memora_list` tools. Activate with `memory.provider: memora`.
+
 ## [1.2.1] - 2026-12-08
 
 ### Auto-Initialized `~/.memora/`, Full `.env`, Always-On Service, Logging & Graph CLI

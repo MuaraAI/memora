@@ -9,8 +9,12 @@ Memora provides ready-to-use plugins, MCP configs, and Always-On "Second Brain" 
 | **Cursor** | [`cursor-plugin/`](./cursor-plugin/) | Yes (`memora mcp`) | Yes (`SessionStart`, `UserPromptSubmit`, `Stop`, `PreCompact`, `SessionEnd`) |
 | **OpenAI Codex CLI** | [`codex-plugin/`](./codex-plugin/) | Yes (`memora mcp`) | Yes (via `memora hook`) |
 | **Kimi CLI** | [`kimi-plugin/`](./kimi-plugin/) | Yes (`memora mcp`) | Optional |
-| **OpenCode** | [`opencode-plugin/`](./opencode-plugin/) | Yes (`memora mcp`) | Optional |
+| **OpenCode** | [`opencode-plugin/`](./opencode-plugin/) | Yes (`memora mcp`) | Yes (`memora.js`: `chat.message` recall, `session.idle` capture) |
 | **OpenClaw** | [`openclaw/`](./openclaw/) | Yes (`memora mcp`) | Optional |
+| **Pi** | [`pi-plugin/`](./pi-plugin/) | Yes (`registerMcpServer` → `memora mcp`) | Yes (`session_start`, `before_agent_start`, `agent_end` via `memora hook`) |
+| **Oh My Pi (OMP)** | [`pi-plugin/`](./pi-plugin/) (`omp.extensions`) | Yes (`registerMcpServer` → `memora mcp`) | Yes (same hooks as Pi; skipped in subagents) |
+| **DeepSeek Harness (dsh)** | [`deepseek-harness/`](./deepseek-harness/) | Yes (`dsh-mcp-client` bundle → `memora mcp`) | No (explicit MCP tools only) |
+| **Hermes Agent** | [`hermes-agent/`](./hermes-agent/) | Via provider tools (`memora_search`/`memora_add`/`memora_list`) | Yes (`MemoryProvider`: `prefetch`/`queue_prefetch`/`sync_turn`) |
 
 ## Prerequisites
 Install the `memora` binary first:

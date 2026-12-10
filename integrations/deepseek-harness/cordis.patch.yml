@@ -1,0 +1,15 @@
+# Memora bundle patch for DeepSeek Harness (dsh).
+# Mounts `memora mcp` (stdio) through the official MCP client, following the
+# pattern in the DSH guide "Memory via MCP" (docs/user/guide/mcp-memory.md).
+- insert:
+    - id: memora-memory
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: memora
+        transport: stdio
+        command: memora
+        args: [mcp]
+        env:
+          MEMORA_USER_ID: default
+          MEMORA_AGENT_ID: dsh
+        cwd: !!js process.cwd()

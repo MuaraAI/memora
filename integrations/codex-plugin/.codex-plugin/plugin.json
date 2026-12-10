@@ -1,0 +1,8 @@
+{
+  "name": "memora",
+  "version": "1.2.2",
+  "description": "Always-on Second Brain memory layer for Muse (100% Mora, Mem0-compatible).",
+  "keywords": ["memory", "second-brain", "mem0", "mcp", "hooks", "mora"],
+  "mcpServers": "./.mcp.json",
+  "hooks": "./hooks/hooks.json"
+}

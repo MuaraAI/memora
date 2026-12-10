@@ -1,0 +1,16 @@
+{
+  "name": "dsh-memora",
+  "version": "1.2.2",
+  "description": "Memora persistent memory bundle for DeepSeek Harness (dsh): mounts the `memora mcp` server into a profile via the official MCP client.",
+  "license": "Apache-2.0",
+  "homepage": "https://memora.muaraai.com",
+  "type": "module",
+  "main": "index.js",
+  "files": ["index.js", "cordis.patch.yml"],
+  "keywords": ["dsh", "deepseek-harness", "cordis", "memora", "mem0", "memory", "mcp"],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

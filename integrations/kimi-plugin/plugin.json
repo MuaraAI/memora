@@ -1,7 +1,7 @@
 {
   "id": "memora",
   "displayName": "Memora",
-  "version": "1.2.0",
+  "version": "1.2.2",
   "description": "Always-on Second Brain memory layer for Kimi CLI (100% Mora, Mem0-compatible).",
   "homepage": "https://memora.muaraai.com",
   "license": "Apache-2.0",

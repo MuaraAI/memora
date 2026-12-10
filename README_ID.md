@@ -49,7 +49,7 @@ Diuji live pada `v1.0.0` dengan **`gcli/grok-4.5-medium`** + **`openrouter/opena
 - **4 Antarmuka dalam 1 Binary**:
   1. **Library Mora**: `import "./src/memory.mr"`
   2. **REST API + Web Dashboard + OpenAPI 3.0.3 (`memora serve`)**: Endpoint HTTP kompatibel Mem0 + UI bawaan (`GET /`) + autentikasi opsional Bearer `MEMORA_API_KEY`.
-  3. **Server MCP (`memora mcp`)**: `stdio` dan Streamable HTTP (`--http`) dengan 15 tool (termasuk `search_graph` & `get_graph_relations`) untuk Claude Code, Antigravity, Cursor, Codex, Kimi, OpenCode, dan OpenClaw.
+  3. **Server MCP (`memora mcp`)**: `stdio` dan Streamable HTTP (`--http`) dengan 15 tool (termasuk `search_graph` & `get_graph_relations`) untuk Claude Code, Antigravity, Cursor, Codex, Kimi, OpenCode, OpenClaw, Pi, Oh My Pi (OMP), dan DeepSeek Harness.
   4. **Hook "Second Brain" Selalu Aktif (`memora hook`)**: Recall otomatis (`SessionStart`, `UserPromptSubmit`) & simpan otomatis (`Stop`, `PreCompact`, `SessionEnd`), lokal maupun via HTTPS (`MEMORA_REMOTE_URL`).
 
 ## Prasyarat & Instalasi
@@ -132,7 +132,7 @@ mora build --native -o memora
   - [Matriks Parity Mem0 vs Memora](docs/parity-matrix_ID.md)
   - [Panduan Deploy VPS & Docker](docs/deploy_ID.md)
   - [Roadmap](docs/roadmap_ID.md)
-- **Plugin Multi-Agent (`integrations/`)**: [integrations/README.md](integrations/README.md) (Claude Code, Google Antigravity, Cursor, Codex, Kimi CLI, OpenCode, OpenClaw)
+- **Plugin Multi-Agent (`integrations/`)**: [integrations/README.md](integrations/README.md) (Claude Code, Google Antigravity, Cursor, Codex, Kimi CLI, OpenCode, OpenClaw, Pi, Oh My Pi (OMP), DeepSeek Harness)
 - **Contoh Kode (`examples/`)**: [examples/README.md](examples/README.md) (cURL, Python, TypeScript, Remote VPS Hooks, Multi-Agent)
 - **Panduan LLM & Agen**: [LLM.md](LLM.md) · [AGENTS.md](AGENTS.md) · [docs/llms.txt](docs/llms.txt)
 - **Perbandingan & Benchmark Mem0**: [compare/README_ID.md](compare/README_ID.md) ([English](compare/README.md)) — binary ELF64 native **498 KB**, cold-start **2,79 ms** (`compare/run_compare.sh`), **103 ms** vs **339 ms** (~3,3x lebih cepat dari Mem0 Python `SQLiteManager` pada beban 654 operasi)
