@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Memora: Always-On AI Second Brain in 100% Mora (&lt; 500 KB Binary)</title>
-  <meta name="description" content="Always-On AI Second Brain compatible with Mem0 API patterns in 1 native binary (&lt; 500 KB, 4.45 MB idle RAM, &lt; 10 ms cold-start, zero Python/Docker) with built-in Dashboard, 14 MCP tools, Lifecycle Hooks, and Bilingual EN/ID.">
+  <meta name="description" content="Always-On AI Second Brain compatible with Mem0 API patterns in 1 native binary (&lt; 500 KB, 4.45 MB idle RAM, &lt; 10 ms cold-start, zero Python/Docker) with built-in Dashboard, 15 MCP tools, Lifecycle Hooks, and Bilingual EN/ID.">
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#0F1115">
   <link rel="canonical" href="https://memora.muaraai.com/">
@@ -15,7 +15,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Memora">
   <meta property="og:title" content="Memora: Always-On AI Second Brain in 100% Mora">
-  <meta property="og:description" content="Mem0-compatible AI Second Brain in 1 native binary (&lt; 500 KB, 4.45 MB idle RAM, &lt; 10 ms cold-start). Built-in REST API, Web Dashboard, 14 MCP tools, Lifecycle Hooks, and Bilingual EN/ID.">
+  <meta property="og:description" content="Mem0-compatible AI Second Brain in 1 native binary (&lt; 500 KB, 4.45 MB idle RAM, &lt; 10 ms cold-start). Built-in REST API, Web Dashboard, 15 MCP tools, Lifecycle Hooks, and Bilingual EN/ID.">
   <meta property="og:url" content="https://memora.muaraai.com/">
   <meta property="og:image" content="https://memora.muaraai.com/assets/og-image.png">
   <meta property="og:image:width" content="1200">
@@ -27,7 +27,7 @@
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Memora: Always-On AI Second Brain in 100% Mora">
-  <meta name="twitter:description" content="Mem0-compatible AI Second Brain in 1 native binary (&lt; 500 KB, 4.45 MB idle RAM, &lt; 10 ms cold-start). Built-in Dashboard + 14 MCP tools + Hooks + EN/ID.">
+  <meta name="twitter:description" content="Mem0-compatible AI Second Brain in 1 native binary (&lt; 500 KB, 4.45 MB idle RAM, &lt; 10 ms cold-start). Built-in Dashboard + 15 MCP tools + Hooks + EN/ID.">
   <meta name="twitter:image" content="https://memora.muaraai.com/assets/og-image.png">
   <meta name="twitter:image:alt" content="Memora: Mem0-Compatible AI Memory Layer in 100% Mora">
 
@@ -39,8 +39,8 @@
     "name": "Memora",
     "applicationCategory": "DeveloperApplication",
     "operatingSystem": "Linux, macOS, Windows",
-    "softwareVersion": "1.0.0",
-    "description": "Always-On AI Second Brain compatible with Mem0 API patterns in 100% Mora (.mr) by MuaraAI, with REST API, Web Dashboard, 14 MCP tools, Lifecycle Hooks, and SQLite WAL / Qdrant / pgvector / Neo4j.",
+    "softwareVersion": "1.2.2",
+    "description": "Always-On AI Second Brain compatible with Mem0 API patterns in 100% Mora (.mr) by MuaraAI, with REST API, Web Dashboard, 15 MCP tools, Lifecycle Hooks, and SQLite WAL / Qdrant / pgvector / Neo4j.",
     "url": "https://memora.muaraai.com/",
     "codeRepository": "https://github.com/MuaraAI/memora",
     "license": "https://www.apache.org/licenses/LICENSE-2.0",
@@ -101,7 +101,7 @@
       <div class="container hero-grid">
         <div class="hero-copy">
           <h1 data-i18n="hero_title">Always-On AI Second Brain in one &lt; 500 KB binary</h1>
-          <p class="hero-sub" data-i18n="hero_sub">Memora is a Mem0-compatible AI memory engine written 100% in Mora (.mr). 4.45 MB idle RAM, &lt; 10 ms cold-start, zero Python or Docker required — with built-in REST API, Web Dashboard, 14 MCP tools, Lifecycle Hooks, and Bilingual EN/ID.</p>
+          <p class="hero-sub" data-i18n="hero_sub">Memora is a Mem0-compatible AI memory engine written 100% in Mora (.mr). 4.45 MB idle RAM, &lt; 10 ms cold-start, zero Python or Docker required — with built-in REST API, Web Dashboard, 15 MCP tools, Lifecycle Hooks, and Bilingual EN/ID.</p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="#interfaces" data-i18n="cta_interfaces">Run Memora Locally</a>
             <a class="btn btn-secondary" href="#benchmarks" data-i18n="cta_benchmarks">Inspect Benchmarks</a>
@@ -110,7 +110,7 @@
 
         <aside class="spec-panel" aria-label="Runtime specifications">
           <div class="spec-panel-head">
-            <span class="spec-title" data-i18n="spec_title">v1.0.0 Build &amp; Runtime Specs</span>
+            <span class="spec-title" data-i18n="spec_title">v1.2.2 Build &amp; Runtime Specs</span>
             <span class="spec-tag">Apache-2.0</span>
           </div>
           <dl class="spec-list">
@@ -132,11 +132,11 @@
             </div>
             <div class="spec-row">
               <dt data-i18n="spec_surface_k">Surfaces</dt>
-              <dd class="mono" data-i18n="spec_surface_v">REST + Dashboard + 14 MCP + Hooks + CLI</dd>
+              <dd class="mono" data-i18n="spec_surface_v">REST + Dashboard + 15 MCP + Hooks + CLI</dd>
             </div>
             <div class="spec-row">
               <dt data-i18n="spec_tests_k">Verified Tests</dt>
-              <dd class="mono" data-i18n="spec_tests_v">27 unit + 2 live E2E suites</dd>
+              <dd class="mono" data-i18n="spec_tests_v">41 unit tests (mora test)</dd>
             </div>
           </dl>
         </aside>
@@ -321,7 +321,7 @@ curl -s -X POST http://127.0.0.1:8000/memories \
           </div>
 
           <div id="panel-mcp" role="tabpanel" aria-labelledby="tab-mcp" class="tabpanel" hidden>
-            <pre><code id="code-mcp"># stdio (Claude Desktop, Cursor, Windsurf)
+            <pre><code id="code-mcp"># stdio (Claude Code, Cursor, Codex, OpenCode, Pi, OMP, Kimi, DeepSeek Harness)
 ./memora mcp
 
 # Streamable HTTP
@@ -385,6 +385,10 @@ fn main() {
             <li>
               <span class="ver mono">v1.1</span>
               <span data-i18n="road_v11">Shipped (v1.1.0): MEMORA_HTTP_TIMEOUT_MS (120s), batch embeddings, empty-scope fast-path, compact q8: SQLite vector storage, and reasoning/decision LLM routing.</span>
+            </li>
+            <li>
+              <span class="ver mono">v1.2</span>
+              <span data-i18n="road_v12">Shipped (v1.2.x): automatic ~/.memora home with full .env, always-on background service, graph CLI/MCP tools, and agent integrations for Pi, Oh My Pi, DeepSeek Harness, OpenCode lifecycle plugin, and Hermes Agent memory provider.</span>
             </li>
           </ul>
         </div>

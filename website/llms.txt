@@ -1,10 +1,10 @@
-# Memora (v1.2.0)
+# Memora (v1.2.2)
 
 > Always-On AI Second Brain compatible with Mem0 API patterns, written 100% in Mora (.mr) by MuaraAI.
 
 - Website: https://memora.muaraai.com/
 - Repository: https://github.com/MuaraAI/memora
-- Release v1.0.0: https://github.com/MuaraAI/memora/releases/tag/v1.0.0
+- Release v1.2.2: https://github.com/MuaraAI/memora/releases/tag/v1.2.2
 - One-Line Install: `curl -fsSL https://memora.muaraai.com/install.sh | sh`
 - License: Apache-2.0 (inspired by and compatible with Mem0, Copyright 2023 Taranjeet Singh)
 
@@ -22,6 +22,6 @@
 ## Surfaces
 
 - REST API + Web Dashboard + OpenAPI 3.0.3 (`memora serve --addr 127.0.0.1:8000`): Mem0-compatible endpoints (`/memories`, `/search`, `/v1/batch`, `/graph`, `/feedback`, `/exports`, `/imports`, `/users`, `/summary`, `/openapi.json`) + optional Bearer auth.
-- MCP Server (`memora mcp` / `memora mcp --http 127.0.0.1:8001`): exposes 14 tools (`add_memory`, `search_memories`, `get_all_memories`, `update_memory`, `delete_memory`, `memory_history`, `search_graph`, `batch_update_memories`, `batch_delete_memories`, `delete_graph_entity`, `delete_graph_relation`, `add_feedback`, `export_memories`, `list_entities`).
+- MCP Server (`memora mcp` / `memora mcp --http 127.0.0.1:8001`): exposes 15 tools (`add_memory`, `search_memories`, `get_all_memories`, `update_memory`, `delete_memory`, `memory_history`, `search_graph`, `get_graph_relations`, `batch_update_memories`, `batch_delete_memories`, `delete_graph_entity`, `delete_graph_relation`, `add_feedback`, `export_memories`, `list_entities`).
 - Always-On Second Brain Hooks (`memora hook <session-start|user-prompt|stop|flush>`): local SQLite or remote VPS (`MEMORA_REMOTE_URL` + `MEMORA_API_KEY`).
-- Multi-Agent Plugins (`integrations/`) & Runnable Examples (`examples/`).
+- Multi-Agent Plugins (`integrations/`) for Claude Code, Cursor, Muse, Google Antigravity, Kimi CLI, OpenCode (MCP + lifecycle plugin), OpenClaw, Pi, Oh My Pi (OMP), DeepSeek Harness (dsh bundle), and Hermes Agent (MemoryProvider); Runnable Examples (`examples/`).

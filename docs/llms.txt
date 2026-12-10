@@ -1,5 +1,5 @@
 # Memora Documentation Index (llms.txt)
-> Mem0-compatible AI memory layer in 100% Mora (v1.0.0)
+> Mem0-compatible AI memory layer in 100% Mora (v1.2.2)
 > Homepage: https://memora.muaraai.com
 > Repo: https://github.com/MuaraAI/memora
 
