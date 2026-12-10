@@ -274,8 +274,8 @@ jobs:
         run: |
           TAG="${{ inputs.tag || github.ref_name }}"
           ls -lh dist-macos/
-          gh release upload "$TAG" dist-macos/memora-*-macos-arm64.tar.gz dist-macos/memora-macos-arm64 dist-macos/memora-macos-arm64.sha256 --clobber
+          gh release upload "$TAG" -R "${{ github.repository }}" dist-macos/memora-*-macos-arm64.tar.gz dist-macos/memora-macos-arm64 dist-macos/memora-macos-arm64.sha256 --clobber
           mkdir -p sums
-          gh release download "$TAG" --pattern SHA256SUMS.txt --dir sums
+          gh release download "$TAG" -R "${{ github.repository }}" --pattern SHA256SUMS.txt --dir sums
           cat dist-macos/memora-macos-arm64.sha256 >> sums/SHA256SUMS.txt
-          gh release upload "$TAG" sums/SHA256SUMS.txt --clobber
+          gh release upload "$TAG" -R "${{ github.repository }}" sums/SHA256SUMS.txt --clobber
